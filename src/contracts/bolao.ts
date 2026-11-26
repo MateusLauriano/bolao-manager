@@ -1,0 +1,113 @@
+import { z } from 'zod';
+
+const text = (min: number, max: number) => z.string().trim().min(min).max(max);
+const id = z.string().min(1);
+const cents = z.number().int().positive().max(100_000_000_000);
+const date = z.iso.date();
+const person = {
+  name: z
+    .string()
+    .trim()
+    .transform((name) => name.replace(/\s+/g, ' '))
+    .pipe(text(2, 100)),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^(?:\(?[1-9]\d\)?[ .-]?9?\d{4}[ .-]?\d{4})?$/),
+  email: z.union([z.literal(''), z.email()]),
+};
+const payment = { amount: cents, date, description: text(2, 140) };
+const game = { description: text(2, 140), draw: date, prize: cents };
+export const individualKinds = [
+  'Recebimento',
+  'Devolução',
+  'Ajuste positivo',
+  'Ajuste negativo',
+] as const;
+export const bankKinds = ['Entrada bancária', 'Saída bancária'] as const;
+
+export const operationSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('createPerson'), ...person }),
+  z.object({ type: z.literal('editPerson'), id, ...person }),
+  z.object({ type: z.literal('setActive'), id, active: z.boolean() }),
+  z.object({ type: z.literal('individual'), id, kind: z.enum(individualKinds), ...payment }),
+  z.object({ type: z.literal('bank'), kind: z.enum(bankKinds), ...payment }),
+  z.object({ type: z.literal('collective'), ...payment }),
+  z.object({ type: z.literal('reverse'), id, ...payment }),
+  z.object({ type: z.literal('reverseCollective'), id, date, description: payment.description }),
+  z.object({ type: z.literal('createGame'), ...game, amount: cents }),
+  z.object({ type: z.literal('editGame'), id, ...game }),
+  z.object({ type: z.literal('finishGame'), id, amount: cents, date }),
+  z.object({ type: z.literal('cancelGame'), id }),
+  z.object({ type: z.literal('pix'), pix: z.string().trim().max(140) }),
+  z.object({ type: z.literal('message') }),
+]);
+
+export type Operation = z.input<typeof operationSchema>;
+export type Person = {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  active: boolean;
+  created: string;
+};
+export type Game = {
+  id: string;
+  description: string;
+  draw: string;
+  prize: number;
+  contribution: number;
+  members: string[];
+  created: string;
+  closed?: string;
+  status: 'Em andamento' | 'Finalizado' | 'Cancelado';
+};
+export type Entry = {
+  id: string;
+  personId?: string;
+  gameId?: string;
+  collectiveId?: string;
+  originalId?: string;
+  kind: string;
+  description: string;
+  date: string;
+  recorded: string;
+  value: number;
+  reversible?: boolean;
+};
+export type Event = {
+  id: string;
+  actor: string;
+  kind: Operation['type'] | 'fixture';
+  recorded: string;
+  description: string;
+  references: string[];
+  before?: object;
+  after?: object;
+  bankChange: number;
+  contributionChange: number;
+};
+export type Snapshot = {
+  revision: number;
+  people: Person[];
+  games: Game[];
+  entries: Entry[];
+  history: Event[];
+  pix: string;
+};
+export type Preview = {
+  revision: number;
+  operation: Operation;
+  lines: string[];
+  person?: { name: string; before: number; after: number };
+  before: Balances;
+  after: Balances;
+};
+export type Balances = { bank: number; contribution: number; difference: number };
+export interface BolaoSource {
+  read(): Snapshot;
+  preview(operation: Operation): Preview;
+  confirm(preview: Preview): Snapshot;
+  reset(): Snapshot;
+}

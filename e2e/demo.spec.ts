@@ -1,0 +1,173 @@
+import { expect, test, type Page } from '@playwright/test';
+
+async function enter(page: Page) {
+  await page.goto('/');
+  await expect(page.getByText('Modo demonstração')).toBeVisible();
+  await page.getByRole('button', { name: 'Entrar como administrador' }).click();
+}
+
+async function go(page: Page, section: string) {
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation').getByRole('link', { name: section, exact: true }).click();
+}
+
+const dialog = (page: Page) => page.getByRole('dialog');
+async function preview(page: Page) {
+  await dialog(page).getByRole('button', { name: 'Ver prévia' }).click();
+}
+async function confirm(page: Page) {
+  await dialog(page).getByRole('button', { name: 'Confirmar', exact: true }).click();
+  await expect(dialog(page)).toBeHidden();
+}
+
+test('individual movements, inactivation block and partial reversal', async ({ page }) => {
+  await enter(page);
+  await go(page, 'Participantes');
+  await page.getByRole('link', { name: 'Bruno Lima' }).click();
+  await page.getByRole('button', { name: 'Inativar', exact: true }).click();
+  await preview(page);
+  await expect(dialog(page).getByRole('alert')).toContainText('há jogo em andamento');
+  await dialog(page).getByRole('button', { name: 'Desistir' }).click();
+
+  await page.getByRole('button', { name: 'Nova movimentação' }).click();
+  await dialog(page).getByLabel('Valor (R$)').fill('50');
+  await dialog(page).getByLabel('Descrição').fill('Recebimento de teste');
+  await preview(page);
+  await expect(dialog(page).getByText('Saldo de Bruno Lima')).toBeVisible();
+  await expect(dialog(page).locator('.effects')).toContainText(/-R\$\s*10,50.*39,50/);
+  await confirm(page);
+
+  await page.getByRole('button', { name: 'Nova movimentação' }).click();
+  await dialog(page).getByLabel('Tipo').selectOption('Ajuste positivo');
+  await dialog(page).getByLabel('Valor (R$)').fill('10');
+  await dialog(page).getByLabel('Descrição').fill('Ajuste de teste');
+  await preview(page);
+  await expect(dialog(page).locator('.effects')).toContainText(/445,00.*445,00/);
+  await confirm(page);
+
+  await go(page, 'Estornos');
+  const original = page.getByRole('listitem').filter({ hasText: 'Recebimento de teste' });
+  await original.getByRole('button', { name: 'Estornar', exact: true }).click();
+  await dialog(page).getByLabel('Valor (R$)').fill('20');
+  await dialog(page).getByLabel('Motivo').fill('Estorno parcial de teste');
+  await preview(page);
+  await confirm(page);
+  await expect(original).toContainText('30,00');
+  await original.getByRole('button', { name: 'Estornar', exact: true }).click();
+  await dialog(page).getByLabel('Valor (R$)').fill('31');
+  await dialog(page).getByLabel('Motivo').fill('Acima do limite');
+  await preview(page);
+  await expect(dialog(page).getByRole('alert')).toContainText('acima do limite');
+});
+
+test('game lifecycle keeps members fixed and separates bank effects', async ({ page }) => {
+  await enter(page);
+  await go(page, 'Jogos');
+  await page.getByRole('button', { name: 'Novo jogo' }).click();
+  await dialog(page).getByLabel('Descrição').fill('Mega-Sena de teste');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('34000000');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('10');
+  await preview(page);
+  await expect(dialog(page)).toContainText(/5 participantes.*50,00/);
+  await expect(dialog(page).locator('.effects')).toContainText(/395,00.*395,00/);
+  await confirm(page);
+
+  await go(page, 'Participantes');
+  await page.getByRole('button', { name: 'Novo participante' }).click();
+  await dialog(page).getByLabel('Nome').fill('Gabriela Teste');
+  await preview(page);
+  await confirm(page);
+  await go(page, 'Jogos');
+  await page.getByRole('link', { name: 'Mega-Sena de teste' }).click();
+  await expect(page.getByRole('heading', { name: 'Participantes originais · 5' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Gabriela Teste' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Cancelar jogo' }).click();
+  await preview(page);
+  await expect(dialog(page)).toContainText(/Devolução de .*10,00/);
+  await confirm(page);
+  await expect(page.getByText('Cancelado', { exact: true })).toBeVisible();
+
+  await go(page, 'Jogos');
+  await page.getByRole('link', { name: /Concurso 3092/ }).click();
+  await page.getByRole('button', { name: 'Finalizar jogo' }).click();
+  await dialog(page).getByLabel('Custo real (R$)').fill('21');
+  await preview(page);
+  await expect(dialog(page).locator('.effects')).toContainText(/395,00.*374,00/);
+  await confirm(page);
+  await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Estornar', exact: true }).click();
+  await dialog(page).getByLabel('Motivo').fill('Custo devolvido');
+  await preview(page);
+  await confirm(page);
+  await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
+});
+
+test('collective, WhatsApp, audit, responsive navigation and reset', async ({ page }) => {
+  await enter(page);
+  await go(page, 'Crédito coletivo');
+  await page.getByRole('button', { name: 'Novo crédito coletivo' }).click();
+  await dialog(page).getByLabel('Valor por participante (R$)').fill('5');
+  await dialog(page).getByLabel('Descrição').fill('Rateio de teste');
+  await preview(page);
+  await expect(dialog(page)).toContainText(/5 participantes.*25,00/);
+  await confirm(page);
+  await page.getByRole('button', { name: 'Estornar integralmente' }).click();
+  await dialog(page).getByLabel('Motivo').fill('Reverter rateio');
+  await preview(page);
+  await confirm(page);
+  await expect(page.getByText(/Estornado/)).toBeVisible();
+  await go(page, 'Configurações');
+  await page.getByRole('button', { name: 'Alterar PIX' }).click();
+  await dialog(page).getByLabel('Chave PIX fictícia').fill('teste@example.com');
+  await preview(page);
+  await confirm(page);
+  await go(page, 'WhatsApp');
+  await page.getByRole('button', { name: 'Gerar mensagem' }).click();
+  const message = page.getByRole('textbox', { name: 'Texto para WhatsApp' });
+  await expect(message).toHaveValue(/Concurso 3092[\s\S]*teste@example.com[\s\S]*Bruno Lima/);
+  await expect(message).not.toHaveValue(/Saldo bancário|Saldo de contribuição|Diferença/);
+  await page.getByRole('button', { name: 'Copiar mensagem' }).click();
+  await expect(page.getByRole('status')).toHaveText(/Mensagem copiada|Texto selecionado/);
+  await go(page, 'Histórico');
+  await expect(page.getByText('Mensagem para WhatsApp gerada')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => window.innerWidth),
+  );
+  await page.getByRole('button', { name: 'Reiniciar dados' }).click();
+  await confirm(page);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await go(page, 'Histórico');
+  await expect(page.getByText('Cenário demonstrativo carregado')).toBeVisible();
+  await expect(page.getByText('Mensagem para WhatsApp gerada')).toHaveCount(0);
+});
+
+test('bank operations reject future dates and preview cash without changing contributions', async ({
+  page,
+}) => {
+  await enter(page);
+  await go(page, 'Financeiro');
+  await page.getByRole('button', { name: 'Novo lançamento bancário' }).click();
+  await dialog(page).getByLabel('Tipo').selectOption('Saída bancária');
+  await dialog(page).getByLabel('Valor (R$)').fill('30');
+  await dialog(page).getByLabel('Descrição').fill('Tarifa fictícia');
+  const effectiveDate = dialog(page).getByLabel('Data efetiva');
+  const today = await effectiveDate.inputValue();
+  await effectiveDate.fill('2099-01-01');
+  await preview(page);
+  await expect(dialog(page).getByRole('alert')).toContainText('não pode ser futura');
+  await effectiveDate.fill(today);
+  await preview(page);
+  await expect(dialog(page).locator('.effects')).toContainText(/395,00.*365,00.*202,50.*202,50/);
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Tarifa fictícia')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Novo lançamento bancário' }).click();
+  await dialog(page).getByLabel('Tipo').selectOption('Saída bancária');
+  await dialog(page).getByLabel('Valor (R$)').fill('30');
+  await dialog(page).getByLabel('Descrição').fill('Tarifa fictícia');
+  await preview(page);
+  await confirm(page);
+  await expect(page.getByRole('listitem').filter({ hasText: 'Tarifa fictícia' })).toContainText(
+    /-R\$\s*30,00/,
+  );
+});

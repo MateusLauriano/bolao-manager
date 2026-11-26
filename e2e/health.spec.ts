@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-test('initial screen checks server health', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Bootstrap técnico concluído' })).toBeVisible();
-  await expect(page.getByText('Servidor disponível.')).toBeVisible();
+test('bootstrap exposes its health endpoint', async ({ request }) => {
+  const response = await request.get('/api/health');
+  expect(response.ok()).toBe(true);
+  expect(await response.json()).toEqual({ status: 'ok' });
 });
