@@ -1,43 +1,29 @@
-# macOS
-.DS_Store
-
-# Node.js dependencies and package-manager files
 node_modules/
-.pnp/
-.pnp.js
-
-# Environment files (may contain secrets)
+.DS_Store
+.vscode/
+dist/
+coverage/
+playwright-report/
+test-results/
 .env
 .env.*
 !.env.example
-
-# Logs
+*.db
+*.db-shm
+*.db-wal
+.pnp/
+.pnp.js
 *.log
 logs/
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-
-# Build, coverage, and cache artifacts
-dist/
 build/
-coverage/
 .cache/
 .parcel-cache/
 .turbo/
 .vite/
 *.tsbuildinfo
-
-# Runtime data and local SQLite files
-*.db
 *.sqlite
 *.sqlite3
 *.db-journal
 *-journal
 *-wal
 *-shm
-
-# Test artifacts
-playwright-report/
-test-results/
