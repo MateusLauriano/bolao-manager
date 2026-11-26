@@ -1,0 +1,61 @@
+# Bolão Manager --- Plano de Implementação do MVP
+
+Versão 1.0 \| 26/11/2026
+
+## 1. Objetivo e método
+
+Chegar ao MVP com mínimo retrabalho e consumo de Codex. EN v2 define negócio; SFS v2 define aceite; ADR v2 define arquitetura. ChatGPT consolida requisitos, administrador valida, Codex implementa/testa/versiona. Uma rodada por milestone ou conjunto coeso; relatórios curtos. Não rediscutir decisões aprovadas; parar apenas diante de impedimento material. Não prometer prazo fixo.
+
+## 2. M0 --- concluída
+
+Baseline commit 32fea0480714e6c8d9ba8c77a16fd49f15785c82, push origin/main, 29 arquivos, auditorias zero e testes aprovados conforme relatório. Preservar histórico. Identidade Git automática a ajustar futuramente; Docker ainda não comprovado.
+
+## 3. M0.1 --- documentação
+
+Copiar quatro Markdown para docs/, revisar diff, registrar commit documental separado. Verificar estado do repositório e não incluir arquivos pessoais. Saída: documentos versionados e consistentes; pendências explicitadas.
+
+## 4. M0.2 --- protótipo local
+
+Reutilizar React/Vite, componentes e contratos. Implementar navegação, fixtures fictícias e adaptador mock reiniciável. Telas e fluxos RF90, incluindo confirmações, bloqueios, erros e WhatsApp. Usar cenários positivos/negativos/zero, ativos/inativos, jogos abertos/finalizados/cancelados. Nenhuma conexão Neon, deploy Render, migration ou autenticação real. Simulação de operações suficiente para UX, sem construir segundo backend. Aceite: npm run dev, testes e build aprovados, instruções de acesso local Mac/iPhone (mesma rede confiável), modo demo visível. Entregar URL local e roteiro de validação. Não avançar M1.
+
+## 5. M0.3 --- gate humano
+
+Administrador percorre dashboard, cadastro, recebimento, devolução, ajustes, inativação bloqueada, jogo, crédito coletivo, estornos, extratos, PIX e mensagem. Testar celular. Validar devolução acima do saldo, datas futuras, correções coletivas e organização visual. Consolidar alterações nos documentos e interface; aprovação explícita antes de M1.
+
+## 6. M1 --- fundação PostgreSQL e segurança
+
+Remover SQLite, configurar Drizzle/pg e migrations, modelo tenant-aware, sessão/admin, autorização, idempotência, transações e auditoria. PostgreSQL local/descartável e CI isolado; sem Neon remoto ainda. Testes de isolamento, login, rollback e concorrência. Aceite: schema reproduzível, acesso protegido, nenhuma dependência SQLite em runtime, CI verde.
+
+## 7. M2 --- participantes e financeiro
+
+RF10--32, RF50--52, extratos e auditoria: cadastro, edição, inativação, reativação, recebimento, devolução, ajustes, estornos, crédito coletivo, caixa. Integrar UI com API real. Testar matriz financeira, centavos, limites, concorrência, idempotência. Aceite: todos os cenários SFS aprovados em PostgreSQL.
+
+## 8. M3 --- jogos
+
+RF40--46: snapshot, cobrança, edição limitada, finalização, cancelamento, estorno custo e estimativas. Integrar UI. Testar transições, bloqueios, novos ativos, rollback e corrida com inativação. Aceite: exemplos financeiros SFS reproduzidos.
+
+## 9. M4 --- experiência integrada
+
+RF60--72, histórico, configurações, WhatsApp, responsividade. Substituir mock por API em todos fluxos reais; demo não disponível em produção. E2E desktop/iPhone, estados vazios, erros, acessibilidade básica. Gate local: administrador aprova aplicação integrada com dados fictícios, testes e segurança aprovados antes de criar recursos remotos.
+
+## 10. M5 --- ambiente online e recuperação
+
+Usar contas Render/Neon existentes, criar recursos exclusivos do bolão. Verificar planos, custos, região, retenção, limites e estratégia de migrations. Configurar segredos, HTTPS, health, deploy GitHub, backup e ensaio de restauração. Dados exclusivamente fictícios. Testar login, autorização, operações, reinício do serviço e persistência. Gate online: aprovação explícita, recuperação comprovada e ausência de bloqueios críticos.
+
+## 11. M6 --- carga real
+
+Backup prévio; limpar ambiente fictício por procedimento controlado, provisionar administrador/bolão definitivos. CSV real fora do Git; prévia e carga atômica, saldo bancário inicial separado. Conferir participantes, saldos individuais, SC, SB e D com controle anterior. Registrar data de corte, evitar dupla contabilização. Aprovação do administrador antes de abandonar controle anterior.
+
+## 12. Definição de concluído
+
+Cada milestone: escopo implementado, testes pertinentes aprovados, formatação/lint/typecheck/build, auditoria de dependências avaliada, diff revisado, sem segredos ou dados reais, commit identificável e push quando autorizado. Relatório: alterações, testes, riscos, hash, próximos passos. Não publicar automaticamente antes dos gates. Não ampliar escopo futuro.
+
+## 13. Próximo prompt --- M0.1 e M0.2
+
+Após copiar os quatro arquivos para docs/, instruir Codex:
+
+> Leia EN, SFS, ADR e Plano de Implementação em docs/. Confirme baseline M0 e estado Git. Registre os quatro documentos em commit separado após revisar diff. Implemente exclusivamente M0.2: protótipo navegável local React/Vite com dados fictícios reiniciáveis, contratos compartilhados e adaptador mock substituível, conforme RF90. Reutilize estrutura existente. Simule os fluxos essenciais e confirmações sem implementar backend financeiro definitivo. Não conecte Neon, não publique Render, não crie recursos remotos, não migre SQLite nesta etapa. Não use dados reais. Execute verificações e testes pertinentes; faça commit separado do protótipo e push se não houver impedimentos. Informe comandos para rodar localmente, URL, telas, roteiro de teste, resultados, hashes e pendências. Pare ao final de M0.2 para validação humana. Economize tokens; não repita os documentos.
+
+## 14. Pendências controladas
+
+Validação de UX e detalhes negociais explicitados na EN/SFS; inspeção do código real; planos e backup dos provedores; configuração Git; Docker caso utilizado. Nenhuma dessas pendências autoriza antecipar deploy ou dados reais.
