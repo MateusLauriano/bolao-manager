@@ -124,6 +124,11 @@ export function Effects({ preview }: { preview: Preview }) {
       {preview.lines.map((line) => (
         <p key={line}>{line}</p>
       ))}
+      {preview.warning && (
+        <p role="alert" className="warning">
+          {preview.warning}
+        </p>
+      )}
       <dl className="effects">
         {preview.person && (
           <div>

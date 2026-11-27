@@ -452,3 +452,22 @@ dialog .actions {
     align-items: center;
   }
 }
+
+.participant-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.3rem 0.7rem;
+  width: 100%;
+  margin-bottom: 0.4rem;
+  text-align: left;
+}
+
+.warning {
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.5rem;
+  color: #5b3b07;
+  background: #fcf0d6;
+  font-weight: 650;
+}

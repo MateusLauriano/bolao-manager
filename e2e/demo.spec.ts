@@ -171,3 +171,112 @@ test('bank operations reject future dates and preview cash without changing cont
     /-R\$\s*30,00/,
   );
 });
+
+test('dashboard participant search ignores case and accents, shows balances and supports reselection', async ({
+  page,
+}) => {
+  await enter(page);
+  await go(page, 'Participantes');
+  await page.getByRole('button', { name: 'Novo participante' }).click();
+  await dialog(page).getByLabel('Nome').fill('Ágata Teste');
+  await preview(page);
+  await confirm(page);
+  await go(page, 'Dashboard');
+
+  const quick = page.getByRole('region', { name: 'Ações rápidas' });
+  await quick.getByRole('button', { name: 'Lançamento individual' }).click();
+  const search = dialog(page).getByRole('searchbox', { name: 'Buscar participante ativo' });
+  const participants = dialog(page).getByRole('list', { name: 'Participantes ativos' });
+  await expect(participants.getByRole('listitem')).toHaveText([
+    /Ágata Teste.*0,00/,
+    /Ana Ribeiro.*118,50/,
+    /Bruno Lima.*10,50/,
+    /Camila Nunes.*34,50/,
+    /Diego Reis.*60,00/,
+    /Elisa Moura.*0,00/,
+  ]);
+  await search.fill('fAbIo');
+  await expect(dialog(page).getByText('Nenhum participante ativo encontrado.')).toBeVisible();
+  await search.fill('gAtA');
+  await expect(participants.getByRole('button')).toHaveCount(1);
+  await participants.getByRole('button', { name: /Ágata Teste/ }).click();
+  await dialog(page).getByLabel('Tipo').selectOption('Devolução');
+  await dialog(page).getByLabel('Valor (R$)').fill('10');
+  await dialog(page).getByLabel('Descrição').fill('Devolução pelo dashboard');
+  await preview(page);
+  await expect(dialog(page).getByRole('alert')).toContainText('saldo individual negativo');
+  await expect(dialog(page).getByText('Saldo de Ágata Teste')).toBeVisible();
+
+  await dialog(page).getByRole('button', { name: 'Alterar participante' }).click();
+  await search.fill('lÍsA');
+  await participants.getByRole('button', { name: /Elisa Moura/ }).click();
+  await expect(dialog(page).getByLabel('Valor (R$)')).toHaveValue('10');
+  await expect(dialog(page).getByLabel('Tipo')).toHaveValue('Devolução');
+  await preview(page);
+  await expect(dialog(page).getByText('Saldo de Elisa Moura')).toBeVisible();
+  await expect(dialog(page).getByRole('alert')).toContainText('saldo individual negativo');
+  await confirm(page);
+  await expect(page).toHaveURL(/#\/dashboard$/);
+  await expect(page.getByRole('link', { name: 'Elisa Moura' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Ágata Teste' })).toHaveCount(0);
+  await expect(page.getByText('385,00', { exact: false })).toBeVisible();
+  await quick.getByRole('button', { name: 'Lançamento individual' }).click();
+  await expect(
+    participants.getByRole('button', { name: /Elisa Moura.*-R\$\s*10,00/ }),
+  ).toBeVisible();
+  await dialog(page).getByRole('button', { name: 'Desistir' }).click();
+});
+
+test('dashboard game, bank and collective actions update in place and cancel without effects', async ({
+  page,
+}) => {
+  await enter(page);
+  await go(page, 'Dashboard');
+  const quick = page.getByRole('region', { name: 'Ações rápidas' });
+  const url = page.url();
+  const metric = (label: string) => page.getByRole('article').filter({ hasText: label });
+  const bank = metric('Saldo bancário');
+  const contributions = metric('Saldo de contribuição');
+
+  const gameName = 'Jogo pelo dashboard';
+  await quick.getByRole('button', { name: 'Novo jogo' }).click();
+  await dialog(page).getByLabel('Descrição').fill(gameName);
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('50000');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('1');
+  await preview(page);
+  await dialog(page).getByRole('button', { name: 'Fechar' }).click();
+  await expect(page.getByRole('link', { name: gameName })).toHaveCount(0);
+  await expect(contributions).toContainText('202,50');
+
+  await quick.getByRole('button', { name: 'Novo jogo' }).click();
+  await dialog(page).getByLabel('Descrição').fill(gameName);
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('50000');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('1');
+  await preview(page);
+  await confirm(page);
+  await expect(page.getByRole('link', { name: gameName })).toBeVisible();
+  await expect(contributions).toContainText('197,50');
+  await expect(bank).toContainText('395,00');
+  await expect(page).toHaveURL(url);
+
+  await quick.getByRole('button', { name: 'Lançamento bancário' }).click();
+  await dialog(page).getByLabel('Valor (R$)').fill('20');
+  await dialog(page).getByLabel('Descrição').fill('Entrada pelo dashboard');
+  await preview(page);
+  await confirm(page);
+  await expect(bank).toContainText('415,00');
+  await expect(contributions).toContainText('197,50');
+  await expect(page).toHaveURL(url);
+
+  await quick.getByRole('button', { name: 'Crédito coletivo' }).click();
+  await dialog(page).getByLabel('Valor por participante (R$)').fill('5');
+  await dialog(page).getByLabel('Descrição').fill('Crédito pelo dashboard');
+  await preview(page);
+  await confirm(page);
+  await expect(bank).toContainText('440,00');
+  await expect(contributions).toContainText('222,50');
+  await expect(page).toHaveURL(url);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => window.innerWidth),
+  );
+});

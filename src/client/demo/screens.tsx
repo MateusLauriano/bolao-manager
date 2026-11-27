@@ -47,7 +47,7 @@ function GameRows({ games }: { games: Game[] }) {
   );
 }
 
-export function Dashboard({ state }: Pick<Props, 'state'>) {
+export function Dashboard({ state, act }: Props) {
   const active = state.people.filter((person) => person.active);
   const debtors = peopleWithBalance(state)
     .filter((person) => person.balance < 0)
@@ -56,6 +56,15 @@ export function Dashboard({ state }: Pick<Props, 'state'>) {
   return (
     <div className="stack">
       <BalanceCards values={balances(state)} />
+      <section className="panel stack" aria-labelledby="quick-actions">
+        <h2 id="quick-actions">Ações rápidas</h2>
+        <div className="actions">
+          <button onClick={() => act({ type: 'createGame' })}>Novo jogo</button>
+          <button onClick={() => act({ type: 'chooseIndividual' })}>Lançamento individual</button>
+          <button onClick={() => act({ type: 'bank' })}>Lançamento bancário</button>
+          <button onClick={() => act({ type: 'collective' })}>Crédito coletivo</button>
+        </div>
+      </section>
       <div className="summary">
         <div>
           <strong>{active.length}</strong> Ativos

@@ -100,6 +100,7 @@ export type Preview = {
   revision: number;
   operation: Operation;
   lines: string[];
+  warning?: string;
   person?: { name: string; before: number; after: number };
   before: Balances;
   after: Balances;

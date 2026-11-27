@@ -20,7 +20,7 @@ Reutilizar React/Vite, componentes e contratos. Implementar navegação, fixture
 
 ## 5. M0.3 --- gate humano
 
-Administrador percorre dashboard, cadastro, recebimento, devolução, ajustes, inativação bloqueada, jogo, crédito coletivo, estornos, extratos, PIX e mensagem. Testar celular. Validar devolução acima do saldo, datas futuras, correções coletivas e organização visual. Consolidar alterações nos documentos e interface; aprovação explícita antes de M1.
+Administrador aprovou a experiência geral para o MVP e solicitou ações rápidas no dashboard com seletor pesquisável de participantes ativos. Aprovou devolução superior ao saldo com alerta se o resultado for negativo, bloqueio de datas efetivas futuras, estorno coletivo exclusivamente integral e correções pontuais por ajustes individuais e lançamentos bancários conforme necessário. Implementar os atalhos com os formulários existentes, consolidar as regras na documentação e verificar os fluxos em desktop e iPhone. A M1 fica fora do escopo desta entrega.
 
 ## 6. M1 --- fundação PostgreSQL e segurança
 
@@ -58,4 +58,4 @@ Após copiar os quatro arquivos para docs/, instruir Codex:
 
 ## 14. Pendências controladas
 
-Validação de UX e detalhes negociais explicitados na EN/SFS; inspeção do código real; planos e backup dos provedores; configuração Git; Docker caso utilizado. Nenhuma dessas pendências autoriza antecipar deploy ou dados reais.
+Inspeção do código real; planos e backup dos provedores; configuração Git; Docker caso utilizado. Nenhuma dessas pendências autoriza antecipar deploy ou dados reais.

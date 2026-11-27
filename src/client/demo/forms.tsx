@@ -10,15 +10,17 @@ import {
   type Preview,
   type Snapshot,
 } from '../../contracts/bolao';
-import { Effects, EffectiveDate, Field, Modal, Select } from './components';
-import { money, today } from './format';
+import { Amount, Empty, Effects, EffectiveDate, Field, Modal, Select } from './components';
+import { byName, money, peopleWithBalance, today } from './format';
 
-export type Action =
+type FormAction =
   | { type: 'createPerson' | 'createGame' | 'bank' | 'collective' | 'reset' }
   | { type: 'editPerson' | 'individual' | 'setActive'; person: Person }
   | { type: 'editGame' | 'finishGame' | 'cancelGame'; game: Game }
   | { type: 'reverse' | 'reverseCollective'; entry: Entry; limit: number }
   | { type: 'pix'; pix: string };
+
+export type Action = FormAction | { type: 'chooseIndividual' };
 
 const value = (data: FormData, field: string) => String(data.get(field) ?? '');
 function cents(data: FormData, field = 'amount') {
@@ -29,7 +31,7 @@ function cents(data: FormData, field = 'amount') {
   return Number(whole) * 100 + Number(decimal.padEnd(2, '0'));
 }
 
-function definition(action: Action): {
+function definition(action: FormAction): {
   title: string;
   fields?: ReactNode;
   operation?: (data: FormData) => Operation;
@@ -234,20 +236,28 @@ function definition(action: Action): {
 
 export function ActionDialog({
   action,
+  state,
   source,
   onClose,
   onSuccess,
 }: {
   action: Action;
+  state: Snapshot;
   source: BolaoSource;
   onClose: () => void;
   onSuccess: (state: Snapshot, message: string) => void;
 }) {
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState('');
-  const form = definition(action);
+  const choosingIndividual = action.type === 'chooseIndividual';
+  const [person, setPerson] = useState<Person>();
+  const [picking, setPicking] = useState(choosingIndividual);
+  const form = choosingIndividual
+    ? person && definition({ type: 'individual', person })
+    : definition(action);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!form || picking) return;
     setError('');
     try {
       if (!form.operation) {
@@ -264,37 +274,130 @@ export function ActionDialog({
     }
   }
   return (
-    <Modal title={form.title} onClose={onClose}>
-      <form className="stack" onSubmit={submit}>
-        <div className="stack" hidden={Boolean(preview)}>
-          {form.fields}
-        </div>
-        {preview && <Effects preview={preview} />}
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
-        <div className="actions">
-          <button
-            className="quiet"
-            type="button"
-            onClick={
-              preview
-                ? () => {
-                    setPreview(undefined);
-                    setError('');
-                  }
-                : onClose
-            }
-          >
-            {preview ? 'Voltar' : 'Desistir'}
-          </button>
-          <button key={preview ? 'confirm' : 'preview'} type="submit" autoFocus={Boolean(preview)}>
-            {preview || !form.operation ? 'Confirmar' : 'Ver prévia'}
-          </button>
-        </div>
-      </form>
+    <Modal
+      title={picking ? 'Selecionar participante' : (form?.title ?? 'Lançamento individual')}
+      onClose={onClose}
+    >
+      {picking && (
+        <ParticipantPicker
+          state={state}
+          onSelect={(selected) => {
+            setPerson(selected);
+            setPicking(false);
+          }}
+          onBack={person ? () => setPicking(false) : onClose}
+          backLabel={person ? 'Voltar à movimentação' : 'Desistir'}
+        />
+      )}
+      {form && (
+        <form className="stack" hidden={picking} onSubmit={submit}>
+          {choosingIndividual && (
+            <div className="actions">
+              <button
+                type="button"
+                className="quiet"
+                onClick={() => {
+                  setError('');
+                  setPreview(undefined);
+                  setPicking(true);
+                }}
+              >
+                Alterar participante
+              </button>
+            </div>
+          )}
+          <div className="stack" hidden={Boolean(preview)}>
+            {form.fields}
+          </div>
+          {preview && <Effects preview={preview} />}
+          {error && (
+            <p role="alert" className="error">
+              {error}
+            </p>
+          )}
+          <div className="actions">
+            <button
+              className="quiet"
+              type="button"
+              onClick={
+                preview
+                  ? () => {
+                      setPreview(undefined);
+                      setError('');
+                    }
+                  : onClose
+              }
+            >
+              {preview ? 'Voltar' : 'Desistir'}
+            </button>
+            <button
+              key={preview ? 'confirm' : 'preview'}
+              type="submit"
+              autoFocus={Boolean(preview)}
+            >
+              {preview || !form.operation ? 'Confirmar' : 'Ver prévia'}
+            </button>
+          </div>
+        </form>
+      )}
     </Modal>
+  );
+}
+
+const searchableName = (name: string) =>
+  name.trim().normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('pt-BR');
+
+function ParticipantPicker({
+  state,
+  onSelect,
+  onBack,
+  backLabel,
+}: {
+  state: Snapshot;
+  onSelect: (person: Person) => void;
+  onBack: () => void;
+  backLabel: string;
+}) {
+  const [query, setQuery] = useState('');
+  const search = searchableName(query);
+  const people = peopleWithBalance(state)
+    .filter((person) => person.active && searchableName(person.name).includes(search))
+    .sort((a, b) => byName(a.name, b.name));
+
+  return (
+    <div className="stack">
+      <label>
+        Buscar participante ativo
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          autoFocus
+        />
+      </label>
+      {people.length ? (
+        <ul className="rows" aria-label="Participantes ativos">
+          {people.map((person) => (
+            <li key={person.id}>
+              <button
+                type="button"
+                className="quiet participant-option"
+                onClick={() => onSelect(person)}
+              >
+                <span>{person.name}</span>
+                <Amount value={person.balance} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>Nenhum participante ativo encontrado.</Empty>
+      )}
+      <div className="actions">
+        <button type="button" className="quiet" onClick={onBack}>
+          {backLabel}
+        </button>
+      </div>
+    </div>
   );
 }

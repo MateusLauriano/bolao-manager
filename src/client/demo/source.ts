@@ -326,6 +326,14 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
       after: personBalance(next, subject.id),
     },
   };
+  if (
+    operation.type === 'individual' &&
+    operation.kind === 'Devolução' &&
+    preview.person &&
+    preview.person.after < 0
+  ) {
+    preview.warning = 'Esta devolução deixará o saldo individual negativo.';
+  }
   return { next, preview };
 }
 

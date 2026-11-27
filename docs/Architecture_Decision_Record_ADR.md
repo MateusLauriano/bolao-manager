@@ -12,7 +12,7 @@ Monólito modular TypeScript strict: React/Vite SPA servida pelo Fastify no mesm
 
 ## 3. Protótipo antes da persistência
 
-M0.2 usa interface definitiva com adaptador de dados fictícios local e contratos compartilhados. Simulações mínimas para UX, sem duplicar regras de domínio completas. Modo demo explícito, reinício de fixtures, sem acesso a banco remoto ou credenciais. Separar adaptadores mock/API; produção não pode habilitar mock inadvertidamente. M0.3 aprovação humana antes de M1. Nenhuma publicação Render/Neon até validação local integrada.
+M0.2 usa interface definitiva com adaptador de dados fictícios local e contratos compartilhados. Simulações mínimas para UX, sem duplicar regras de domínio completas. Modo demo explícito, reinício de fixtures, sem acesso a banco remoto ou credenciais. Separar adaptadores mock/API; produção não pode habilitar mock inadvertidamente. Na M0.3, o administrador aprovou a experiência do protótipo. Os atalhos do dashboard reutilizam os formulários e a prévia do mesmo adaptador. As regras financeiras aprovadas na EN e SFS incluem alerta para devolução com saldo resultante negativo, bloqueio de data efetiva futura e estorno coletivo apenas integral. Correções pontuais usam ajustes individuais e lançamentos bancários conforme necessário. Nenhuma publicação Render/Neon até validação local integrada.
 
 ## 4. Persistência PostgreSQL
 

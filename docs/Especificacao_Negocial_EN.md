@@ -31,7 +31,7 @@ Para participante ativo, informar tipo, valor positivo, descrição obrigatória
   Finalização de jogo    igual     −       −
   Crédito coletivo       \+        \+      igual
 
-Devolução representa saída real; ajuste não movimenta caixa. Exemplo: SI −10, recebimento 50, SI 40; SB e SC aumentam 50. Ajuste positivo de 10 para perdoar dívida aumenta SC em 10 sem mudar SB.
+Devolução representa saída real e pode superar o saldo individual. A prévia deve alertar quando o saldo resultante for negativo. Ajuste não movimenta caixa. Exemplo: SI −10, recebimento 50, SI 40; SB e SC aumentam 50. Ajuste positivo de 10 para perdoar dívida aumenta SC em 10 sem mudar SB.
 
 Estornos individuais e bancários totais ou parciais vinculados ao original, motivo e data efetiva obrigatórios, efeito inverso, soma dos estornos limitada ao original; não estornar estorno. Participante precisa estar ativo para estorno que afete seu saldo. Não apagar nem editar lançamento confirmado.
 
@@ -39,7 +39,7 @@ Estornos individuais e bancários totais ou parciais vinculados ao original, mot
 
 Descrição, data efetiva e valor individual positivo. Pelo menos um ativo. Na confirmação, todos os ativos recebem o mesmo valor; preservar relação original. SB aumenta pela soma dos créditos, SC igualmente; D não muda. Sem vínculo obrigatório com jogo; inativos e administrador não recebem. Mostrar quantidade, valor individual e total antes de confirmar. Um lançamento por participante e um total bancário. Exemplo: 38 × R\$ 10 = R\$ 380 de aumento em SB e SC. Parcela do administrador, se permanecer no caixa, é entrada bancária separada.
 
-Estorno integral vinculado ao crédito original, motivo e data, mesmos beneficiários; exigir reativação de inativos antes de estornar. Não duplicar estornos. Para evitar conflito entre estorno integral e parcial, proposta operacional: não permitir estorno individual vinculado ao crédito coletivo no MVP; correções pontuais por ajustes individuais e, se necessário, lançamento bancário específico, com descrição e histórico. Esta delimitação requer validação no protótipo.
+No MVP, o crédito coletivo admite um único estorno integral vinculado ao original, com motivo, data e os mesmos beneficiários. Exigir reativação de inativos antes de estornar. Fazer correções pontuais por ajustes individuais e, se necessário, lançamentos bancários específicos, com descrição e histórico.
 
 ## 6. Jogos
 
@@ -59,7 +59,7 @@ Entradas e saídas específicas com valor positivo, descrição, data efetiva; a
 
 ## 8. Dashboard e extratos
 
-Dashboard: SB, SC, D, ativos, negativos, contagens de jogos por estado, jogos em andamento com descrição, sorteio, prêmio, contribuição e estimativa individual. Negativos ordenados do maior débito ao menor. Atualização imediata após confirmação; estados vazios claros e "Não aplicável" quando não houver estimativa.
+Dashboard: SB, SC, D, ativos, negativos, contagens de jogos por estado, jogos em andamento com descrição, sorteio, prêmio, contribuição e estimativa individual. Negativos ordenados do maior débito ao menor. Atualização imediata após confirmação; estados vazios claros e "Não aplicável" quando não houver estimativa. Ações rápidas para novo jogo, lançamento individual, lançamento bancário e crédito coletivo. No lançamento individual, selecionar ou trocar um participante ativo por pesquisa parcial, ignorando caixa e acentos, em lista alfabética com o saldo atual. O administrador permanece no dashboard após confirmar ou desistir.
 
 Extratos individual e bancário: data efetiva, descrição, tipo, valor assinado, referência quando aplicável, saldo atual; data/hora de registro consultável. Filtros inclusivos por período efetivo e tipo; ordem recente padrão, opção por valor. Extrato bancário só contém operações que afetam caixa. Sem gráficos avançados ou exportação de consultas no MVP.
 
@@ -83,7 +83,7 @@ Sem jogos, ainda gerar PIX e pagamentos; sem negativos, informar ausência de pe
 
 ## 10. Integridade e datas
 
-Data efetiva manual, padrão hoje, permite passado; data/hora de registro automática e imutável. Cobrança automática usa data da confirmação. Saldos atuais atualizados na confirmação. Operações relevantes exibem efeitos antes de confirmar; desistência não altera dados. Operações compostas indivisíveis e protegidas contra duplicação. Histórico imutável de cadastros, alterações, estados, lançamentos, estornos, configurações, mensagens, carga e recuperação quando aplicável. Não apagar participantes, jogos ou lançamentos.
+Data efetiva manual, padrão hoje, aceita datas passadas e rejeita datas futuras em movimentações financeiras; data/hora de registro automática e imutável. Cobrança automática usa data da confirmação. Saldos atuais atualizados na confirmação. Operações relevantes exibem efeitos antes de confirmar; desistência não altera dados. Operações compostas indivisíveis e protegidas contra duplicação. Histórico imutável de cadastros, alterações, estados, lançamentos, estornos, configurações, mensagens, carga e recuperação quando aplicável. Não apagar participantes, jogos ou lançamentos.
 
 ## 11. Carga e recuperação
 
@@ -95,4 +95,4 @@ MVP inclui todos os fluxos acima, login, responsividade e isolamento estrutural 
 
 ## 13. Decisões e limites
 
-PN01 saldo zero e nenhum jogo aberto; PN02 bloqueio de cancelamento com inativo; PN03 quatro movimentações na interface; PN04 sorteio obrigatório; PN05 edição limitada; PN06 lista original + administrador; PN07 carga única; PN08 mensagem real; PN09 data efetiva; PN10 backup de banco; PN11 estornos bancários; PN12 crédito coletivo genérico somente ativos; PN13 administrador sem SI; PN14 contatos opcionais; PN15 isolamento por bolão. A última decisão sobre crédito coletivo substitui premiação vinculada e reativação para recebimento. Estorno coletivo integral, PIX editável, ausência de jogos e exportações adiadas são complementos anteriormente apresentados. A regra de correção parcial coletiva da seção 5 é proposta explícita para eliminar ambiguidade, não decisão original do administrador.
+PN01 saldo zero e nenhum jogo aberto; PN02 bloqueio de cancelamento com inativo; PN03 quatro movimentações na interface; PN04 sorteio obrigatório; PN05 edição limitada; PN06 lista original + administrador; PN07 carga única; PN08 mensagem real; PN09 data efetiva; PN10 backup de banco; PN11 estornos bancários; PN12 crédito coletivo genérico somente ativos; PN13 administrador sem SI; PN14 contatos opcionais; PN15 isolamento por bolão. A última decisão sobre crédito coletivo substitui premiação vinculada e reativação para recebimento. Estorno coletivo integral, PIX editável, ausência de jogos e exportações adiadas são complementos anteriormente apresentados. A M0.3 aprovou a devolução com alerta de saldo negativo, o bloqueio de datas efetivas futuras, o estorno coletivo exclusivamente integral e as correções pontuais da seção 5.

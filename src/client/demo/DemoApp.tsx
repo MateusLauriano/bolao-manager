@@ -90,7 +90,7 @@ export default function DemoApp({ source: supplied }: { source?: BolaoSource }) 
   function renderScreen() {
     switch (route) {
       case 'dashboard':
-        return <Dashboard state={state} />;
+        return <Dashboard {...props} />;
       case 'participantes':
         return id ? <PersonDetail key={id} {...props} id={id} /> : <People {...props} />;
       case 'jogos':
@@ -215,6 +215,7 @@ export default function DemoApp({ source: supplied }: { source?: BolaoSource }) 
       {action && (
         <ActionDialog
           action={action}
+          state={state}
           source={source}
           onClose={() => setAction(undefined)}
           onSuccess={(next, feedback) => {
