@@ -12,7 +12,6 @@ const fieldLabels: Record<string, string> = {
 };
 
 export function createApiSource(onUnauthorized: () => void) {
-  const keys = new WeakMap<Preview, string>();
   async function request<T>(path: string, body?: object, key?: string): Promise<T> {
     const response = await fetch(
       '/api/bolao' + path,
@@ -42,12 +41,12 @@ export function createApiSource(onUnauthorized: () => void) {
     audit: (page: number) => request<AuditPage>(`/audit?page=${page}`),
     preview: (operation: Operation) => request<Preview>('/preview', operation),
     async confirm(preview: Preview) {
-      let key = keys.get(preview);
-      if (!key) {
-        key = crypto.randomUUID();
-        keys.set(preview, key);
-      }
-      await request('/confirm', { operation: preview.operation, token: preview.token }, key);
+      if (!preview.token || !preview.idempotencyKey) throw new Error('Gere uma nova prévia.');
+      await request(
+        '/confirm',
+        { operation: preview.operation, token: preview.token },
+        preview.idempotencyKey,
+      );
       return read();
     },
   } satisfies WorkspaceSource & {

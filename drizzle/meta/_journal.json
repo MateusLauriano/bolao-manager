@@ -22,6 +22,13 @@
       "when": 1795801171596,
       "tag": "0002_pool_revision",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1795801756043,
+      "tag": "0003_unique_game_events",
+      "breakpoints": true
     }
   ]
 }

@@ -1,3 +1,4 @@
+import { displayShare } from '../contracts/prize';
 import { describe, expect, it } from 'vitest';
 import { exactNumber, moneyCents, planOperation, type PoolState } from './bolao';
 
@@ -58,4 +59,10 @@ describe('regras financeiras', () => {
       ),
     ).toThrow('Jogo fictício');
   });
+});
+
+it('inclui o administrador no divisor e arredonda apenas os centavos exibidos', () => {
+  expect(displayShare(3_400_000_000, 38)).toBe(87_179_487);
+  expect(displayShare(1, 1)).toBe(1);
+  expect(displayShare(1, 2)).toBe(0);
 });

@@ -1,3 +1,4 @@
+import { displayShare } from '../contracts/prize.js';
 import type { Game, ValidatedOperation, Person } from '../contracts/bolao.js';
 
 export type FinancialKind =
@@ -67,6 +68,7 @@ export type FinancialDraft = Omit<Movement, 'id' | 'recorded' | 'postings'> & {
 export type Plan = {
   description: string;
   person?: { before?: Person; after: Person };
+  game?: { before?: Game; after: Game };
   movement?: FinancialDraft;
   subject?: Person;
   lines?: string[];
@@ -135,10 +137,108 @@ const individualTypes: Record<string, FinancialKind> = {
   'Ajuste negativo': 'negative_adjustment',
 };
 const individualReversible = new Set<FinancialKind>(Object.values(individualTypes));
-const bankReversible = new Set<FinancialKind>(['bank_deposit', 'bank_withdrawal']);
+const bankReversible = new Set<FinancialKind>(['bank_deposit', 'bank_withdrawal', 'game_finalize']);
 
 export function reversible(type: FinancialKind, personId?: string) {
   return personId ? individualReversible.has(type) : bankReversible.has(type);
+}
+
+function findGame(state: PoolState, id: string) {
+  const game = state.games.find((item) => item.id === id);
+  if (!game) throw new RuleError('Jogo não encontrado.', 404);
+  return game;
+}
+
+function gamePlan(
+  state: PoolState,
+  operation: Extract<
+    ValidatedOperation,
+    { type: 'createGame' | 'editGame' | 'finishGame' | 'cancelGame' }
+  >,
+  date: string,
+  id: string,
+): Plan {
+  if (operation.type === 'createGame') {
+    const members = state.people.filter((person) => person.active).map((person) => person.id);
+    if (!members.length) throw new RuleError('Cadastre ou reative pelo menos um participante.');
+    const after: Game = {
+      id,
+      description: operation.description,
+      draw: operation.draw,
+      prize: operation.prize,
+      contribution: operation.amount,
+      members,
+      created: date,
+      status: 'Em andamento',
+    };
+    const contribution = BigInt(after.contribution);
+    const estimated = BigInt(displayShare(after.prize, members.length));
+    return {
+      game: { after },
+      description: `Cadastro de jogo · ${after.description}`,
+      lines: [
+        `${members.length} participantes × ${moneyCents(contribution)} = ${moneyCents(contribution * BigInt(members.length))}`,
+        `Prêmio estimado por pessoa: ${moneyCents(estimated)} (inclui o administrador no rateio).`,
+      ],
+      movement: {
+        type: 'game_charge',
+        gameId: id,
+        date,
+        description: after.description,
+        postings: members.map((personId) => ({ personId, value: -contribution })),
+      },
+    };
+  }
+  const before = findGame(state, operation.id);
+  if (before.status !== 'Em andamento') throw new RuleError('O jogo já foi encerrado.');
+  if (operation.type === 'editGame') {
+    const after = {
+      ...before,
+      description: operation.description,
+      draw: operation.draw,
+      prize: operation.prize,
+    };
+    return {
+      game: { before, after },
+      description: `Edição de jogo · ${after.description}`,
+      lines: [
+        `Prêmio estimado por pessoa: ${moneyCents(BigInt(displayShare(after.prize, after.members.length)))}.`,
+      ],
+    };
+  }
+  if (operation.type === 'finishGame') {
+    return {
+      game: { before, after: { ...before, status: 'Finalizado', closed: date } },
+      description: `Finalização de jogo · ${before.description}`,
+      movement: {
+        type: 'game_finalize',
+        gameId: before.id,
+        date: operation.date,
+        description: before.description,
+        postings: [{ value: -BigInt(operation.amount) }],
+      },
+    };
+  }
+  requireActive(state, before.members);
+  const charge = state.movements.find(
+    (movement) => movement.gameId === before.id && movement.type === 'game_charge',
+  );
+  if (!charge) throw new RuleError('Cobrança original do jogo não encontrada.');
+  return {
+    game: { before, after: { ...before, status: 'Cancelado', closed: date } },
+    description: `Cancelamento de jogo · ${before.description}`,
+    lines: [
+      `Devolução de ${moneyCents(BigInt(before.contribution))} para cada participante original.`,
+    ],
+    movement: {
+      type: 'game_cancel',
+      gameId: before.id,
+      date,
+      description: before.description,
+      originalId: charge.id,
+      postings: charge.postings.map(({ personId, value }) => ({ personId, value: -value })),
+    },
+  };
 }
 
 export function planOperation(
@@ -235,6 +335,11 @@ export function planOperation(
         lines: [`${active.length} participantes × ${moneyCents(value)} = ${moneyCents(total)}`],
       };
     }
+    case 'createGame':
+    case 'editGame':
+    case 'finishGame':
+    case 'cancelGame':
+      return gamePlan(state, operation, date, id);
     case 'reverse':
     case 'reverseCollective': {
       const original = state.movements.find((movement) =>
@@ -264,6 +369,12 @@ export function planOperation(
       }
       if (!reversible(original.type, selected.personId))
         throw new RuleError('O lançamento selecionado não permite estorno.');
+      if (
+        original.type === 'game_finalize' &&
+        (!original.gameId || findGame(state, original.gameId).status !== 'Finalizado')
+      ) {
+        throw new RuleError('Só é possível estornar o custo de um jogo finalizado.');
+      }
       const subject = selected.personId ? findPerson(state, selected.personId) : undefined;
       if (subject) requireActive(state, [subject.id]);
       const sign = selected.value > 0n ? 1n : -1n;
@@ -279,7 +390,12 @@ export function planOperation(
       return {
         subject,
         movement: {
-          type: subject ? 'individual_reversal' : 'bank_reversal',
+          type: subject
+            ? 'individual_reversal'
+            : original.type === 'game_finalize'
+              ? 'game_cost_reversal'
+              : 'bank_reversal',
+          gameId: original.gameId,
           date: operation.date,
           description,
           originalId: original.id,
@@ -300,6 +416,9 @@ export function financialEffects(state: PoolState, plan: Plan) {
   const before = state.movements.flatMap((movement) => movement.postings);
   const additions = plan.movement?.postings ?? [];
   for (const entry of additions) exactNumber(entry.value);
+  const changes = balances(additions);
+  exactNumber(changes.bank);
+  exactNumber(changes.contribution);
   const after = [...before, ...additions];
   const asNumbers = (postings: readonly Omit<Posting, 'id'>[]) => {
     const totals = balances(postings);

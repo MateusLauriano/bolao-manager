@@ -68,6 +68,7 @@ export type Game = {
   members: string[];
   created: string;
   closed?: string;
+  registered?: string;
   status: 'Em andamento' | 'Finalizado' | 'Cancelado';
 };
 export type Entry = {
@@ -106,6 +107,7 @@ export type Snapshot = {
 export type Preview = {
   revision: number;
   token?: string;
+  idempotencyKey?: string;
   operation: Operation;
   lines: string[];
   warning?: string;

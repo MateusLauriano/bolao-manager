@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "operations_unique_game_event" ON "financial_operations" USING btree ("pool_id","game_id","type") WHERE type in ('game_charge', 'game_finalize', 'game_cancel');

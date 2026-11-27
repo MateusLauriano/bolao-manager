@@ -9,6 +9,7 @@ let server: ReturnType<typeof buildServer>;
 test.beforeAll(async ({ baseURL }) => {
   db = await isolatedPostgres();
   await provisionTestPool(db.db, 'ficticio-browser');
+  await provisionTestPool(db.db, 'ficticio-jogos');
   server = buildServer({ db: db.db, origin: baseURL!, secure: false });
   await server.listen({ host: '127.0.0.1', port: 43003 });
 });
@@ -17,9 +18,9 @@ test.afterAll(async () => {
   await db?.close();
 });
 
-async function login(page: Page) {
+async function login(page: Page, user = 'ficticio-browser') {
   await page.goto('/');
-  await page.getByLabel('Login', { exact: true }).fill('ficticio-browser');
+  await page.getByLabel('Login', { exact: true }).fill(user);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
@@ -100,4 +101,50 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await save(page, /30,01/);
   await section(page, 'Histórico');
   await expect(page.getByText(/Estorno de Recebimento/)).toBeVisible();
+});
+
+test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async ({ page }) => {
+  await login(page, 'ficticio-jogos');
+  await participant(page, 'Camila Fictícia');
+  await section(page, 'Dashboard');
+  await page.getByRole('button', { name: 'Novo jogo' }).click();
+  await dialog(page).getByLabel('Descrição').fill('Jogo fictício principal');
+  await dialog(page).getByLabel('Data do sorteio').fill('2099-02-10');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('50');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('10');
+  await save(page, /Prêmio estimado por pessoa:.*25,00/);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await participant(page, 'Daniel Fictício');
+  await section(page, 'Jogos');
+  await page.getByLabel('De', { exact: true }).fill('2099-02-10');
+  await page.getByLabel('Até', { exact: true }).fill('2099-02-10');
+  await page.getByRole('link', { name: 'Jogo fictício principal' }).click();
+  await expect(page.getByRole('heading', { name: 'Participantes originais · 1' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Daniel Fictício' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Editar jogo' }).click();
+  await expect(dialog(page).getByLabel('Contribuição individual (R$)')).toHaveCount(0);
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('60');
+  await save(page, /30,00/);
+  await page.getByRole('button', { name: 'Finalizar jogo' }).click();
+  await dialog(page).getByLabel('Custo real (R$)').fill('21');
+  await save(page, /21,00/);
+  await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Estornar', exact: true }).click();
+  await dialog(page).getByLabel('Valor (R$)').fill('5');
+  await dialog(page).getByLabel('Motivo').fill('Parte do custo devolvida');
+  await save(page, /16,00/);
+  await page.reload();
+  await expect(page.getByText('Parte do custo devolvida')).toBeVisible();
+  await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
+
+  await section(page, 'Jogos');
+  await page.getByRole('button', { name: 'Novo jogo' }).click();
+  await dialog(page).getByLabel('Descrição').fill('Jogo fictício alternativo');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('60');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('10');
+  await save(page, /2 participantes/);
+  await page.getByRole('link', { name: 'Jogo fictício alternativo' }).click();
+  await page.getByRole('button', { name: 'Cancelar jogo' }).click();
+  await save(page, /Devolução de.*10,00/);
+  await expect(page.getByText('Cancelado', { exact: true })).toBeVisible();
 });

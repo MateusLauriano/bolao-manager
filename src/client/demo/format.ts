@@ -1,3 +1,4 @@
+import { displayShare } from '../../contracts/prize';
 import type { Entry, Game, Snapshot } from '../../contracts/bolao';
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -23,7 +24,7 @@ export function balances(state: Snapshot) {
   const contribution = sum(state.entries.filter((entry) => entry.personId));
   return { bank, contribution, difference: bank - contribution };
 }
-export const share = (game: Game) => game.prize / (game.members.length + 1);
+export const share = (game: Game) => displayShare(game.prize, game.members.length);
 export const openGames = (state: Snapshot) =>
   state.games.filter((game) => game.status === 'Em andamento');
 export const peopleWithBalance = (state: Snapshot) =>

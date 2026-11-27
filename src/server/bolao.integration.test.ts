@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { sql } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
+import { participants } from '../infrastructure/persistence/schema.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { password, provisionTestPool } from '../../test/fixtures.js';
 import { isolatedPostgres } from '../../test/postgres.js';
@@ -19,7 +20,7 @@ const asTotals = (state: Snapshot) => {
   return [bank, contribution, bank - contribution];
 };
 
-describe('M2 no PostgreSQL', () => {
+describe('M2 e M3 no PostgreSQL', () => {
   let db: Awaited<ReturnType<typeof isolatedPostgres>>;
   let app: ReturnType<typeof buildServer>;
   beforeAll(async () => {
@@ -144,6 +145,16 @@ describe('M2 no PostgreSQL', () => {
     expect((await a.confirm(stale)).statusCode).toBe(409);
     const current = await a.preview(credit);
     const key = randomUUID();
+    await db.db.execute(
+      sql`ALTER TABLE bank_entries ADD CONSTRAINT reject_fixture_collective CHECK (amount_cents <> 38000) NOT VALID`,
+    );
+    try {
+      expect((await a.confirm(current, key)).statusCode).toBe(503);
+      expect((await a.read()).entries).toEqual([]);
+      expect((await a.read()).revision).toBe(current.revision);
+    } finally {
+      await db.db.execute(sql`ALTER TABLE bank_entries DROP CONSTRAINT reject_fixture_collective`);
+    }
     const first = await a.confirm(current, key);
     const repeated = await a.confirm(current, key);
     expect(first.statusCode).toBe(200);
@@ -213,4 +224,165 @@ describe('M2 no PostgreSQL', () => {
     expect((await a.post('preview', reverse)).statusCode).toBe(409);
     expect(asTotals(await a.read())).toEqual([4000, 4000, 0]);
   }, 10_000);
+  it('reproduz a matriz SFS dos jogos, preserva snapshots e limita estornos de custo', async () => {
+    const a = await tenant('jogos');
+    const foreign = await tenant('jogos-isolado');
+    const game = {
+      type: 'createGame',
+      description: 'Jogo fictício da matriz',
+      draw: '2099-01-01',
+      prize: 3_400_000_000,
+      amount: 1000,
+    } as const;
+    expect((await a.post('preview', game)).statusCode).toBe(409);
+    for (let i = 1; i <= 20; i++)
+      await a.execute({ type: 'createPerson', name: `Pessoa fictícia ${i}` });
+    await a.execute({ type: 'collective', amount: 4000, ...payment });
+    await a.execute({ type: 'bank', kind: 'Entrada bancária', amount: 20000, ...payment });
+    expect(asTotals(await a.read())).toEqual([100000, 80000, 20000]);
+    const estimate = await a.preview(game);
+    expect(estimate.lines.join(' ')).toContain('1.619.047,62');
+    const key = randomUUID();
+    const first = await a.confirm(estimate, key);
+    expect(first.statusCode, first.body).toBe(200);
+    const { id } = first.json<{ id: string }>();
+    expect((await a.confirm(estimate, key)).body).toBe(first.body);
+    expect(asTotals(await a.read())).toEqual([100000, 60000, 40000]);
+    const preparedBeforeNewMember = await a.preview(game);
+    const outsider = await a.execute({ type: 'createPerson', name: 'Depois do jogo' });
+    expect((await a.confirm(preparedBeforeNewMember)).statusCode).toBe(409);
+    const original = (await a.read()).games.find((item) => item.id === id)!;
+    expect(original.members).toHaveLength(20);
+    expect(original.members).not.toContain(outsider);
+    expect((await foreign.read()).games).toEqual([]);
+    expect((await foreign.post('preview', { type: 'cancelGame', id })).statusCode).toBe(404);
+    const edit = {
+      type: 'editGame',
+      id,
+      description: 'Jogo fictício editado',
+      draw: '2099-01-02',
+      prize: 42000,
+    } as const;
+    expect((await a.post('preview', { ...edit, amount: 2000 })).statusCode).toBe(400);
+    expect((await a.preview(edit)).lines.join(' ')).toContain('20,00');
+    await a.execute(edit);
+    const edited = (await a.read()).games.find((item) => item.id === id)!;
+    expect(edited.members).toEqual(original.members);
+    expect(edited.contribution).toBe(1000);
+    const charge = (await a.read()).entries.find(
+      (entry) => entry.gameId === id && entry.kind === 'Cobrança de jogo',
+    )!;
+    expect(
+      (await a.post('preview', { type: 'reverse', id: charge.id, amount: 1000, ...payment }))
+        .statusCode,
+    ).toBe(409);
+    const cancellation = await a.preview({ type: 'cancelGame', id });
+    const cancelKey = randomUUID();
+    await db.db.execute(
+      sql`ALTER TABLE individual_entries ADD CONSTRAINT reject_fixture_cancellation CHECK (amount_cents <> 1000) NOT VALID`,
+    );
+    try {
+      expect((await a.confirm(cancellation, cancelKey)).statusCode).toBe(503);
+      expect((await a.read()).games.find((item) => item.id === id)?.status).toBe('Em andamento');
+      expect(asTotals(await a.read())).toEqual([100000, 60000, 40000]);
+    } finally {
+      await db.db.execute(
+        sql`ALTER TABLE individual_entries DROP CONSTRAINT reject_fixture_cancellation`,
+      );
+    }
+    expect((await a.confirm(cancellation, cancelKey)).statusCode).toBe(200);
+    expect(asTotals(await a.read())).toEqual([100000, 80000, 20000]);
+    const cancelled = await a.read();
+    expect(cancelled.games.find((item) => item.id === id)?.status).toBe('Cancelado');
+    expect(
+      cancelled.entries.filter(
+        (entry) => entry.gameId === id && entry.kind === 'Cancelamento de jogo',
+      ),
+    ).toHaveLength(20);
+    expect((await a.post('preview', { type: 'cancelGame', id })).statusCode).toBe(409);
+
+    await a.execute({ type: 'setActive', id: outsider, active: false });
+    const closing = await a.execute({ ...game, description: 'Jogo fictício para finalizar' });
+    const finish = { type: 'finishGame', id: closing, date, amount: 21000 } as const;
+    await a.execute(finish);
+    expect(asTotals(await a.read())).toEqual([79000, 60000, 19000]);
+    expect((await a.post('preview', finish)).statusCode).toBe(409);
+    expect((await a.post('preview', { ...edit, id: closing })).statusCode).toBe(409);
+    expect((await a.post('preview', { type: 'cancelGame', id: closing })).statusCode).toBe(409);
+    const cost = (await a.read()).entries.find(
+      (entry) => entry.gameId === closing && entry.kind === 'Custo de jogo',
+    )!;
+    const reverse = { type: 'reverse', id: cost.id, amount: 5000, ...payment } as const;
+    await a.execute(reverse);
+    expect(asTotals(await a.read())).toEqual([84000, 60000, 24000]);
+    expect((await a.post('preview', { ...reverse, amount: 16001 })).statusCode).toBe(409);
+    await a.execute({ ...reverse, amount: 16000 });
+    expect(asTotals(await a.read())).toEqual([100000, 60000, 40000]);
+    expect((await a.post('preview', reverse)).statusCode).toBe(409);
+    expect((await a.read()).games.find((item) => item.id === closing)?.status).toBe('Finalizado');
+    const audit = (await a.get('/api/bolao/audit')).json<AuditPage>();
+    const event = audit.events.find((item) => item.kind === 'finishGame');
+    expect(event?.before).toMatchObject({ status: 'Em andamento' });
+    expect(event?.after).toMatchObject({ status: 'Finalizado' });
+    expect(event?.bankChange).toBe(-21000);
+  }, 20_000);
+
+  it('reverte jogo, snapshot e cobrança em falha e serializa cadastro contra inativação', async () => {
+    const a = await tenant('jogo-corrida');
+    const member = await a.execute({ type: 'createPerson', name: 'Pessoa original' });
+    const game = {
+      type: 'createGame',
+      description: 'Jogo concorrente',
+      draw: date,
+      prize: 10000,
+      amount: 1000,
+    } as const;
+    const preview = await a.preview(game);
+    const key = randomUUID();
+    await db.db.execute(
+      sql`ALTER TABLE individual_entries ADD CONSTRAINT reject_fixture_charge CHECK (amount_cents <> -1000) NOT VALID`,
+    );
+    try {
+      expect((await a.confirm(preview, key)).statusCode).toBe(503);
+      expect(await a.read()).toMatchObject({ games: [], entries: [], revision: preview.revision });
+    } finally {
+      await db.db.execute(
+        sql`ALTER TABLE individual_entries DROP CONSTRAINT reject_fixture_charge`,
+      );
+    }
+    const deactivate = { type: 'setActive', id: member, active: false } as const;
+    const ready = await a.preview(deactivate);
+    const results = await Promise.all([a.confirm(preview, key), a.confirm(ready)]);
+    expect(results.map((response) => response.statusCode).sort()).toEqual([200, 409]);
+    if (results[0].statusCode === 409) {
+      expect((await a.post('preview', game)).statusCode).toBe(409);
+      await a.execute({ ...deactivate, active: true });
+      await a.execute(game);
+    }
+    const live = await a.read();
+    expect(live.games).toHaveLength(1);
+    expect(live.entries.filter((entry) => entry.kind === 'Cobrança de jogo')).toHaveLength(1);
+    const id = live.games[0].id;
+    await a.execute({
+      type: 'individual',
+      kind: 'Ajuste positivo',
+      id: member,
+      amount: 1000,
+      ...payment,
+    });
+    const blocked = await a.post('preview', deactivate);
+    expect(blocked.statusCode).toBe(409);
+    expect(blocked.json().message).toContain('Jogo concorrente');
+
+    // A legacy inactive snapshot must block cancellation but still allow finalization.
+    await db.db
+      .update(participants)
+      .set({ status: 'inactive' })
+      .where(and(eq(participants.poolId, a.poolId), eq(participants.id, member)));
+    const cancel = await a.post('preview', { type: 'cancelGame', id });
+    expect(cancel.statusCode).toBe(409);
+    expect(cancel.json().message).toContain('Pessoa original');
+    await a.execute({ type: 'finishGame', id, date, amount: 100 });
+    expect((await a.read()).games[0].status).toBe('Finalizado');
+  }, 12_000);
 });

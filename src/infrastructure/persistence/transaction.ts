@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type SessionScope } from '../security/sessions.js';
 import { type Database, type Transaction } from './postgres.js';
@@ -73,9 +73,13 @@ export async function runPoolMutation<Result extends Json>(
 
     const { result, audit } = await execute(tx, poolId);
     const validated = resultSchema.parse(result);
-    await tx
-      .insert(auditEvents)
-      .values({ ...audit, details: z.json().parse(audit.details), poolId, administratorId });
+    await tx.insert(auditEvents).values({
+      ...audit,
+      details: z.json().parse(audit.details),
+      poolId,
+      administratorId,
+      createdAt: sql`clock_timestamp()`,
+    });
     await tx
       .insert(idempotencyKeys)
       .values({ poolId, operation, key, requestHash, result: z.json().parse(validated) });

@@ -47,7 +47,7 @@ function GameRows({ games }: { games: Game[] }) {
   );
 }
 
-export function Dashboard({ state, act, gamesEnabled = true }: Props & { gamesEnabled?: boolean }) {
+export function Dashboard({ state, act }: Props) {
   const active = state.people.filter((person) => person.active);
   const debtors = peopleWithBalance(state)
     .filter((person) => person.balance < 0)
@@ -59,7 +59,7 @@ export function Dashboard({ state, act, gamesEnabled = true }: Props & { gamesEn
       <section className="panel stack" aria-labelledby="quick-actions">
         <h2 id="quick-actions">Ações rápidas</h2>
         <div className="actions">
-          {gamesEnabled && <button onClick={() => act({ type: 'createGame' })}>Novo jogo</button>}
+          <button onClick={() => act({ type: 'createGame' })}>Novo jogo</button>
           <button onClick={() => act({ type: 'chooseIndividual' })}>Lançamento individual</button>
           <button onClick={() => act({ type: 'bank' })}>Lançamento bancário</button>
           <button onClick={() => act({ type: 'collective' })}>Crédito coletivo</button>
@@ -72,25 +72,21 @@ export function Dashboard({ state, act, gamesEnabled = true }: Props & { gamesEn
         <div>
           <strong>{debtors.length}</strong> Com saldo negativo
         </div>
-        {gamesEnabled &&
-          gameStates.map((status) => (
-            <div key={status}>
-              <strong>{state.games.filter((game) => game.status === status).length}</strong>{' '}
-              {status}
-            </div>
-          ))}
+        {gameStates.map((status) => (
+          <div key={status}>
+            <strong>{state.games.filter((game) => game.status === status).length}</strong> {status}
+          </div>
+        ))}
       </div>
       <div className="split">
-        {gamesEnabled && (
-          <section className="panel">
-            <div className="section-heading">
-              <h2>Jogos em andamento</h2>
-              <a href="#/jogos">Todos os jogos</a>
-            </div>
-            <GameRows games={games} />
-            {!games.length && <p className="muted">Estimativa por pessoa: Não aplicável.</p>}
-          </section>
-        )}
+        <section className="panel">
+          <div className="section-heading">
+            <h2>Jogos em andamento</h2>
+            <a href="#/jogos">Todos os jogos</a>
+          </div>
+          <GameRows games={games} />
+          {!games.length && <p className="muted">Estimativa por pessoa: Não aplicável.</p>}
+        </section>
         <section className="panel">
           <h2>Saldos negativos</h2>
           {debtors.length ? (
@@ -248,7 +244,8 @@ export function Games({ state, act }: Props) {
     })
     .sort(
       (a, b) =>
-        b.created.localeCompare(a.created) || b.id.localeCompare(a.id, 'pt-BR', { numeric: true }),
+        (b.registered ?? b.created).localeCompare(a.registered ?? a.created) ||
+        b.id.localeCompare(a.id, 'pt-BR', { numeric: true }),
     );
   return (
     <section className="panel">

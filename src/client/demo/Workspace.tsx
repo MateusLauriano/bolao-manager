@@ -56,7 +56,6 @@ export function Workspace({
   logoutError,
 }: WorkspaceProps) {
   const demo = Boolean(source.reset);
-  const gamesEnabled = demo;
   const [action, setAction] = useState<Action>();
   const [notice, setNotice] = useState('');
   const [message, setMessage] = useState('');
@@ -64,7 +63,7 @@ export function Workspace({
   const location = useSyncExternalStore(subscribe, hash);
   const [, path, id] = location.split('/');
   const enabled = ([key]: [Route, string]) =>
-    demo || (key !== 'whatsapp' && key !== 'configuracoes' && (gamesEnabled || key !== 'jogos'));
+    demo || (key !== 'whatsapp' && key !== 'configuracoes');
   const visibleRoutes = routeEntries.filter(enabled);
   const route: Route = visibleRoutes.find(([key]) => key === path)?.[0] ?? 'dashboard';
   useEffect(() => {
@@ -95,7 +94,7 @@ export function Workspace({
   function renderScreen() {
     switch (route) {
       case 'dashboard':
-        return <Dashboard {...props} gamesEnabled={gamesEnabled} />;
+        return <Dashboard {...props} />;
       case 'participantes':
         return id ? <PersonDetail key={id} {...props} id={id} /> : <People {...props} />;
       case 'jogos':

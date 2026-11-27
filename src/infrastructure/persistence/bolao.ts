@@ -45,7 +45,8 @@ export async function loadPool(tx: Transaction, poolId: string): Promise<PoolSta
   const members = await tx
     .select()
     .from(gameParticipants)
-    .where(eq(gameParticipants.poolId, poolId));
+    .where(eq(gameParticipants.poolId, poolId))
+    .orderBy(asc(gameParticipants.participantId));
   const movementRows = await tx
     .select()
     .from(operations)
@@ -92,7 +93,8 @@ export async function loadPool(tx: Transaction, poolId: string): Promise<PoolSta
     contribution: exactNumber(row.contributionCents),
     status: statuses[row.status],
     created: localDay(row.createdAt),
-    closed: row.closedAt ? localDay(row.closedAt) : undefined,
+    ...(row.closedAt && { closed: localDay(row.closedAt) }),
+    registered: row.createdAt.toISOString(),
     members: [],
   }));
   const gamesById = new Map(mappedGames.map((game) => [game.id, game]));
@@ -178,10 +180,50 @@ export async function persistPlan(
       await tx.insert(participants).values({ ...fields, id: person.id, poolId, createdAt: now });
     }
   }
-  const draft = plan.movement;
+  const game = plan.game?.after;
   const references: string[] = [];
+  if (game) {
+    references.push(game.id);
+    const details = {
+      description: game.description,
+      drawOn: game.draw,
+      prizeCents: BigInt(game.prize),
+    };
+    if (!plan.game?.before) {
+      await tx.insert(games).values({
+        ...details,
+        id: game.id,
+        poolId,
+        contributionCents: BigInt(game.contribution),
+        createdAt: now,
+      });
+      await tx.insert(gameParticipants).values(
+        game.members.map((participantId) => ({
+          poolId,
+          gameId: game.id,
+          participantId,
+        })),
+      );
+      references.push(...game.members);
+    } else {
+      const fields =
+        game.status === 'Em andamento'
+          ? details
+          : {
+              status:
+                game.status === 'Finalizado' ? ('finalized' as const) : ('cancelled' as const),
+              closedAt: now,
+            };
+      await tx
+        .update(games)
+        .set(fields)
+        .where(and(eq(games.poolId, poolId), eq(games.id, game.id)));
+    }
+  }
+  const draft = plan.movement;
   let movementId: string | undefined;
   if (draft) {
+    if (draft.gameId && !game) references.push(draft.gameId);
     const [movement] = await tx
       .insert(operations)
       .values({
@@ -249,7 +291,7 @@ export async function persistPlan(
     .update(pools)
     .set({ revision: sql`${pools.revision} + 1` })
     .where(eq(pools.id, poolId));
-  return { id: movementId ?? person!.id, references };
+  return { id: game?.id ?? movementId ?? person!.id, references };
 }
 
 const detailsSchema = z.object({

@@ -12,6 +12,7 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
@@ -179,6 +180,9 @@ export const operations = pgTable(
     ),
     index().on(t.poolId, t.effectiveOn),
     index().on(t.poolId, t.gameId),
+    uniqueIndex('operations_unique_game_event')
+      .on(t.poolId, t.gameId, t.type)
+      .where(sql`type in ('game_charge', 'game_finalize', 'game_cancel')`),
   ],
 );
 

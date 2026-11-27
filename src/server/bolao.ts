@@ -35,6 +35,10 @@ const supported = new Set([
   'collective',
   'reverse',
   'reverseCollective',
+  'createGame',
+  'editGame',
+  'finishGame',
+  'cancelGame',
 ]);
 
 function verifyOperation(operation: ValidatedOperation) {
@@ -107,6 +111,7 @@ export function registerBolao(
         revision: exactNumber(state.revision),
         operation,
         token: token(scope, state.revision, operation, date),
+        idempotencyKey: randomUUID(),
         lines: [plan.description, ...(plan.lines ?? [])],
         warning: plan.warning,
       };
@@ -142,15 +147,19 @@ export function registerBolao(
           result: { id },
           audit: {
             type: operation.type,
-            entity: plan.movement ? 'movement' : 'participant',
+            entity: plan.game ? 'game' : plan.movement ? 'movement' : 'participant',
             entityId: id,
             description: plan.description,
             details: {
               references,
               before:
-                plan.person?.before ?? (effect.person ? { balance: effect.person.before } : null),
+                plan.game?.before ??
+                plan.person?.before ??
+                (effect.person ? { balance: effect.person.before } : null),
               after:
-                plan.person?.after ?? (effect.person ? { balance: effect.person.after } : null),
+                plan.game?.after ??
+                plan.person?.after ??
+                (effect.person ? { balance: effect.person.after } : null),
               bankChange: exactNumber(BigInt(effect.after.bank) - BigInt(effect.before.bank)),
               contributionChange: exactNumber(
                 BigInt(effect.after.contribution) - BigInt(effect.before.contribution),

@@ -37,8 +37,10 @@ npm run dev
 ```
 
 Abra [localhost:5173](http://localhost:5173) para entrar com o administrador provisionado.
-A sessão dura oito horas e pode ser encerrada pelo botão **Sair**. A interface autenticada permite cadastrar participantes e registrar movimentações fictícias
-no PostgreSQL. Reabra a aplicação com a mesma `DATABASE_URL` para consultar os dados persistidos. Use a mesma origem configurada em `APP_ORIGIN` no navegador.
+A sessão dura oito horas e pode ser encerrada pelo botão **Sair**. A interface autenticada permite cadastrar participantes, registrar movimentações e gerir jogos fictícios
+no PostgreSQL. Para um teste manual, cadastre dois participantes fictícios, registre um recebimento e crie um jogo
+pelo dashboard. Reinicie a aplicação com o mesmo cluster e a mesma `DATABASE_URL` para conferir
+o extrato e o jogo persistidos. Use a mesma origem configurada em `APP_ORIGIN` no navegador.
 Ao terminar, encerre o Vite e rode `pg_ctl -D "$bolao_dir/data" -w stop`.
 
 Mantenha URLs e senhas fora do Git. `MIGRATION_DATABASE_URL` pode apontar para uma conexão direta
