@@ -1,10 +1,49 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { healthResponseSchema, type HealthResponse } from '../contracts/health.js';
+import { Forbidden, IdempotencyConflict } from '../infrastructure/persistence/transaction.js';
+import { registerAuth } from './auth.js';
 
-export function buildServer(): FastifyInstance {
-  const server = Fastify({ logger: { level: process.env.LOG_LEVEL ?? 'info' } });
+export function buildServer(options?: Parameters<typeof registerAuth>[1]): FastifyInstance {
+  const server = Fastify({
+    logger: { level: process.env.LOG_LEVEL ?? 'info' },
+    logController: new Fastify.LogController({ disableRequestLogging: true }),
+  });
+  server.addHook('onRequest', async (request, reply) => {
+    reply.headers({
+      'X-Content-Type-Options': 'nosniff',
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Content-Security-Policy':
+        "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+    });
+    if (request.url.startsWith('/api/')) reply.header('Cache-Control', 'no-store');
+    if (options?.secure) reply.header('Strict-Transport-Security', 'max-age=31536000');
+  });
+  server.addHook('onResponse', async (request, reply) => {
+    request.log.info(
+      { status: reply.statusCode, durationMs: reply.elapsedTime },
+      'request completed',
+    );
+  });
+  server.setErrorHandler((error, request, reply) => {
+    if (error instanceof Forbidden) return reply.code(403).send({ code: 'forbidden' });
+    if (error instanceof IdempotencyConflict) return reply.code(409).send({ code: 'conflict' });
+    if (
+      typeof error === 'object' &&
+      error &&
+      'statusCode' in error &&
+      typeof error.statusCode === 'number' &&
+      error.statusCode >= 400 &&
+      error.statusCode < 500
+    ) {
+      return reply.code(error.statusCode).send({ code: 'invalid_request' });
+    }
+    request.log.error('request failed');
+    return reply.code(503).send({ code: 'unavailable' });
+  });
   server.get('/api/health', async (): Promise<HealthResponse> =>
     healthResponseSchema.parse({ status: 'ok' }),
   );
+  registerAuth(server, options ?? { origin: 'http://localhost:5173', secure: false });
   return server;
 }

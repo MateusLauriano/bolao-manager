@@ -8,9 +8,10 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
-    port: 5173,
+    port: Number(process.env.VITE_PORT ?? 5173),
+    strictPort: true,
     proxy: {
-      '/api': 'http://localhost:3000',
+      '/api': `http://127.0.0.1:${process.env.PORT ?? 3000}`,
     },
   },
 });

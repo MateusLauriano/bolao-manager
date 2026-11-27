@@ -4,7 +4,10 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import './styles.css';
 
-const DemoApp = import.meta.env.DEV ? lazy(() => import('./demo/DemoApp')) : App;
+const DemoApp =
+  import.meta.env.DEV && import.meta.env.VITE_DEMO === '1'
+    ? lazy(() => import('./demo/DemoApp'))
+    : App;
 
 const queryClient = new QueryClient();
 

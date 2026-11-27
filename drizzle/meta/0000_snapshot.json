@@ -1,0 +1,1353 @@
+{
+  "id": "882663e8-d6d7-4b85-85be-103940f8ec2b",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.administrators": {
+      "name": "administrators",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "login": {
+          "name": "login",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "administrators_login_unique": {
+          "name": "administrators_login_unique",
+          "nullsNotDistinct": false,
+          "columns": ["login"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.audit_events": {
+      "name": "audit_events",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "administrator_id": {
+          "name": "administrator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "type": {
+          "name": "type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity": {
+          "name": "entity",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "entity_id": {
+          "name": "entity_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "details": {
+          "name": "details",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "audit_events_pool_id_created_at_id_index": {
+          "name": "audit_events_pool_id_created_at_id_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "audit_events_pool_id_pools_id_fk": {
+          "name": "audit_events_pool_id_pools_id_fk",
+          "tableFrom": "audit_events",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "audit_events_administrator_id_administrators_id_fk": {
+          "name": "audit_events_administrator_id_administrators_id_fk",
+          "tableFrom": "audit_events",
+          "tableTo": "administrators",
+          "columnsFrom": ["administrator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.bank_entries": {
+      "name": "bank_entries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation_id": {
+          "name": "operation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "bank_entries_pool_id_pools_id_fk": {
+          "name": "bank_entries_pool_id_pools_id_fk",
+          "tableFrom": "bank_entries",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "bank_entries_pool_id_operation_id_financial_operations_pool_id_id_fk": {
+          "name": "bank_entries_pool_id_operation_id_financial_operations_pool_id_id_fk",
+          "tableFrom": "bank_entries",
+          "tableTo": "financial_operations",
+          "columnsFrom": ["pool_id", "operation_id"],
+          "columnsTo": ["pool_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "bank_entries_pool_id_operation_id_unique": {
+          "name": "bank_entries_pool_id_operation_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["pool_id", "operation_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "bank_entries_nonzero": {
+          "name": "bank_entries_nonzero",
+          "value": "\"bank_entries\".\"amount_cents\" <> 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.collective_beneficiaries": {
+      "name": "collective_beneficiaries",
+      "schema": "",
+      "columns": {
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation_id": {
+          "name": "operation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "participant_id": {
+          "name": "participant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "collective_beneficiaries_pool_id_pools_id_fk": {
+          "name": "collective_beneficiaries_pool_id_pools_id_fk",
+          "tableFrom": "collective_beneficiaries",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "collective_beneficiaries_pool_id_operation_id_participant_id_individual_entries_pool_id_operation_id_participant_id_fk": {
+          "name": "collective_beneficiaries_pool_id_operation_id_participant_id_individual_entries_pool_id_operation_id_participant_id_fk",
+          "tableFrom": "collective_beneficiaries",
+          "tableTo": "individual_entries",
+          "columnsFrom": ["pool_id", "operation_id", "participant_id"],
+          "columnsTo": ["pool_id", "operation_id", "participant_id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "collective_beneficiaries_pool_id_operation_id_participant_id_pk": {
+          "name": "collective_beneficiaries_pool_id_operation_id_participant_id_pk",
+          "columns": ["pool_id", "operation_id", "participant_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.game_participants": {
+      "name": "game_participants",
+      "schema": "",
+      "columns": {
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "game_id": {
+          "name": "game_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "participant_id": {
+          "name": "participant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "game_participants_pool_id_participant_id_index": {
+          "name": "game_participants_pool_id_participant_id_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "participant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "game_participants_pool_id_pools_id_fk": {
+          "name": "game_participants_pool_id_pools_id_fk",
+          "tableFrom": "game_participants",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "game_participants_pool_id_game_id_games_pool_id_id_fk": {
+          "name": "game_participants_pool_id_game_id_games_pool_id_id_fk",
+          "tableFrom": "game_participants",
+          "tableTo": "games",
+          "columnsFrom": ["pool_id", "game_id"],
+          "columnsTo": ["pool_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "game_participants_pool_id_participant_id_participants_pool_id_id_fk": {
+          "name": "game_participants_pool_id_participant_id_participants_pool_id_id_fk",
+          "tableFrom": "game_participants",
+          "tableTo": "participants",
+          "columnsFrom": ["pool_id", "participant_id"],
+          "columnsTo": ["pool_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "game_participants_pool_id_game_id_participant_id_pk": {
+          "name": "game_participants_pool_id_game_id_participant_id_pk",
+          "columns": ["pool_id", "game_id", "participant_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.games": {
+      "name": "games",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "varchar(140)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "draw_on": {
+          "name": "draw_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "prize_cents": {
+          "name": "prize_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "contribution_cents": {
+          "name": "contribution_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "game_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'open'"
+        },
+        "closed_at": {
+          "name": "closed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "games_pool_id_status_draw_on_index": {
+          "name": "games_pool_id_status_draw_on_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "draw_on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "games_pool_id_created_at_index": {
+          "name": "games_pool_id_created_at_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "games_pool_id_closed_at_index": {
+          "name": "games_pool_id_closed_at_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "closed_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "games_pool_id_pools_id_fk": {
+          "name": "games_pool_id_pools_id_fk",
+          "tableFrom": "games",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "games_pool_id_id_unique": {
+          "name": "games_pool_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["pool_id", "id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "games_positive_amounts": {
+          "name": "games_positive_amounts",
+          "value": "\"games\".\"prize_cents\" > 0 and \"games\".\"contribution_cents\" > 0"
+        },
+        "games_description_length": {
+          "name": "games_description_length",
+          "value": "char_length(btrim(\"games\".\"description\")) >= 2"
+        },
+        "games_closed_state": {
+          "name": "games_closed_state",
+          "value": "(\"games\".\"status\" = 'open') = (\"games\".\"closed_at\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.idempotency_keys": {
+      "name": "idempotency_keys",
+      "schema": "",
+      "columns": {
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation": {
+          "name": "operation",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "varchar(128)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "request_hash": {
+          "name": "request_hash",
+          "type": "varchar(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "result": {
+          "name": "result",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "idempotency_keys_pool_id_pools_id_fk": {
+          "name": "idempotency_keys_pool_id_pools_id_fk",
+          "tableFrom": "idempotency_keys",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "idempotency_keys_pool_id_operation_key_pk": {
+          "name": "idempotency_keys_pool_id_operation_key_pk",
+          "columns": ["pool_id", "operation", "key"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.individual_entries": {
+      "name": "individual_entries",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation_id": {
+          "name": "operation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "participant_id": {
+          "name": "participant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "amount_cents": {
+          "name": "amount_cents",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "individual_entries_pool_id_participant_id_index": {
+          "name": "individual_entries_pool_id_participant_id_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "participant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "individual_entries_pool_id_pools_id_fk": {
+          "name": "individual_entries_pool_id_pools_id_fk",
+          "tableFrom": "individual_entries",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "individual_entries_pool_id_operation_id_financial_operations_pool_id_id_fk": {
+          "name": "individual_entries_pool_id_operation_id_financial_operations_pool_id_id_fk",
+          "tableFrom": "individual_entries",
+          "tableTo": "financial_operations",
+          "columnsFrom": ["pool_id", "operation_id"],
+          "columnsTo": ["pool_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "individual_entries_pool_id_participant_id_participants_pool_id_id_fk": {
+          "name": "individual_entries_pool_id_participant_id_participants_pool_id_id_fk",
+          "tableFrom": "individual_entries",
+          "tableTo": "participants",
+          "columnsFrom": ["pool_id", "participant_id"],
+          "columnsTo": ["pool_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "individual_entries_pool_id_operation_id_participant_id_unique": {
+          "name": "individual_entries_pool_id_operation_id_participant_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["pool_id", "operation_id", "participant_id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "individual_entries_nonzero": {
+          "name": "individual_entries_nonzero",
+          "value": "\"individual_entries\".\"amount_cents\" <> 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.memberships": {
+      "name": "memberships",
+      "schema": "",
+      "columns": {
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "administrator_id": {
+          "name": "administrator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "memberships_administrator_id_index": {
+          "name": "memberships_administrator_id_index",
+          "columns": [
+            {
+              "expression": "administrator_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "memberships_pool_id_pools_id_fk": {
+          "name": "memberships_pool_id_pools_id_fk",
+          "tableFrom": "memberships",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "memberships_administrator_id_administrators_id_fk": {
+          "name": "memberships_administrator_id_administrators_id_fk",
+          "tableFrom": "memberships",
+          "tableTo": "administrators",
+          "columnsFrom": ["administrator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "memberships_pool_id_administrator_id_pk": {
+          "name": "memberships_pool_id_administrator_id_pk",
+          "columns": ["pool_id", "administrator_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.financial_operations": {
+      "name": "financial_operations",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "administrator_id": {
+          "name": "administrator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "game_id": {
+          "name": "game_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "type": {
+          "name": "type",
+          "type": "operation_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "effective_on": {
+          "name": "effective_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "financial_operations_pool_id_effective_on_index": {
+          "name": "financial_operations_pool_id_effective_on_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "effective_on",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "financial_operations_pool_id_game_id_index": {
+          "name": "financial_operations_pool_id_game_id_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "game_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "financial_operations_pool_id_pools_id_fk": {
+          "name": "financial_operations_pool_id_pools_id_fk",
+          "tableFrom": "financial_operations",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "financial_operations_administrator_id_administrators_id_fk": {
+          "name": "financial_operations_administrator_id_administrators_id_fk",
+          "tableFrom": "financial_operations",
+          "tableTo": "administrators",
+          "columnsFrom": ["administrator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "financial_operations_pool_id_game_id_games_pool_id_id_fk": {
+          "name": "financial_operations_pool_id_game_id_games_pool_id_id_fk",
+          "tableFrom": "financial_operations",
+          "tableTo": "games",
+          "columnsFrom": ["pool_id", "game_id"],
+          "columnsTo": ["pool_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "financial_operations_pool_id_id_unique": {
+          "name": "financial_operations_pool_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["pool_id", "id"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "operations_description_required": {
+          "name": "operations_description_required",
+          "value": "btrim(\"financial_operations\".\"description\") <> ''"
+        },
+        "operations_game_required": {
+          "name": "operations_game_required",
+          "value": "(\"financial_operations\".\"type\" in ('game_charge', 'game_finalize', 'game_cancel', 'game_cost_reversal')) = (\"financial_operations\".\"game_id\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.participants": {
+      "name": "participants",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "normalized_name": {
+          "name": "normalized_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "as": "lower(btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g')))",
+            "type": "stored"
+          }
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "participant_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "participants_pool_id_status_index": {
+          "name": "participants_pool_id_status_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "participants_pool_id_pools_id_fk": {
+          "name": "participants_pool_id_pools_id_fk",
+          "tableFrom": "participants",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "participants_pool_id_id_unique": {
+          "name": "participants_pool_id_id_unique",
+          "nullsNotDistinct": false,
+          "columns": ["pool_id", "id"]
+        },
+        "participants_pool_id_normalized_name_unique": {
+          "name": "participants_pool_id_normalized_name_unique",
+          "nullsNotDistinct": false,
+          "columns": ["pool_id", "normalized_name"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {
+        "participants_name_length": {
+          "name": "participants_name_length",
+          "value": "char_length(\"participants\".\"normalized_name\") between 2 and 100"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.pix_settings": {
+      "name": "pix_settings",
+      "schema": "",
+      "columns": {
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "pix_settings_pool_id_pools_id_fk": {
+          "name": "pix_settings_pool_id_pools_id_fk",
+          "tableFrom": "pix_settings",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.pools": {
+      "name": "pools",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.reversals": {
+      "name": "reversals",
+      "schema": "",
+      "columns": {
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "operation_id": {
+          "name": "operation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "original_operation_id": {
+          "name": "original_operation_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "reversals_pool_id_original_operation_id_index": {
+          "name": "reversals_pool_id_original_operation_id_index",
+          "columns": [
+            {
+              "expression": "pool_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "original_operation_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "reversals_pool_id_pools_id_fk": {
+          "name": "reversals_pool_id_pools_id_fk",
+          "tableFrom": "reversals",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reversals_pool_id_operation_id_financial_operations_pool_id_id_fk": {
+          "name": "reversals_pool_id_operation_id_financial_operations_pool_id_id_fk",
+          "tableFrom": "reversals",
+          "tableTo": "financial_operations",
+          "columnsFrom": ["pool_id", "operation_id"],
+          "columnsTo": ["pool_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "reversals_pool_id_original_operation_id_financial_operations_pool_id_id_fk": {
+          "name": "reversals_pool_id_original_operation_id_financial_operations_pool_id_id_fk",
+          "tableFrom": "reversals",
+          "tableTo": "financial_operations",
+          "columnsFrom": ["pool_id", "original_operation_id"],
+          "columnsTo": ["pool_id", "id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "reversals_pool_id_operation_id_pk": {
+          "name": "reversals_pool_id_operation_id_pk",
+          "columns": ["pool_id", "operation_id"]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "reversals_distinct_operations": {
+          "name": "reversals_distinct_operations",
+          "value": "\"reversals\".\"operation_id\" <> \"reversals\".\"original_operation_id\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.sessions": {
+      "name": "sessions",
+      "schema": "",
+      "columns": {
+        "token_hash": {
+          "name": "token_hash",
+          "type": "varchar(64)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "pool_id": {
+          "name": "pool_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "administrator_id": {
+          "name": "administrator_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "revoked_at": {
+          "name": "revoked_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "sessions_expires_at_index": {
+          "name": "sessions_expires_at_index",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "sessions_pool_id_pools_id_fk": {
+          "name": "sessions_pool_id_pools_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "pools",
+          "columnsFrom": ["pool_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sessions_administrator_id_administrators_id_fk": {
+          "name": "sessions_administrator_id_administrators_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "administrators",
+          "columnsFrom": ["administrator_id"],
+          "columnsTo": ["id"],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "sessions_pool_id_administrator_id_memberships_pool_id_administrator_id_fk": {
+          "name": "sessions_pool_id_administrator_id_memberships_pool_id_administrator_id_fk",
+          "tableFrom": "sessions",
+          "tableTo": "memberships",
+          "columnsFrom": ["pool_id", "administrator_id"],
+          "columnsTo": ["pool_id", "administrator_id"],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.game_status": {
+      "name": "game_status",
+      "schema": "public",
+      "values": ["open", "finalized", "cancelled"]
+    },
+    "public.operation_type": {
+      "name": "operation_type",
+      "schema": "public",
+      "values": [
+        "opening",
+        "receipt",
+        "refund",
+        "positive_adjustment",
+        "negative_adjustment",
+        "bank_deposit",
+        "bank_withdrawal",
+        "collective_credit",
+        "collective_reversal",
+        "game_charge",
+        "game_finalize",
+        "game_cancel",
+        "individual_reversal",
+        "bank_reversal",
+        "game_cost_reversal"
+      ]
+    },
+    "public.participant_status": {
+      "name": "participant_status",
+      "schema": "public",
+      "values": ["active", "inactive"]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

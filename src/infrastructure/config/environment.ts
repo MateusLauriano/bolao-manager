@@ -21,9 +21,10 @@ function parseNodeEnvironment(value: string | undefined): Environment['nodeEnv']
 }
 
 export function loadEnvironment(source: NodeJS.ProcessEnv = process.env): Environment {
+  const nodeEnv = parseNodeEnvironment(source.NODE_ENV);
   return {
-    host: source.HOST ?? '0.0.0.0',
+    host: source.HOST ?? (nodeEnv === 'production' ? '0.0.0.0' : '127.0.0.1'),
     port: parsePort(source.PORT),
-    nodeEnv: parseNodeEnvironment(source.NODE_ENV),
+    nodeEnv,
   };
 }
