@@ -12,43 +12,53 @@ o adaptador demonstrativo.
 No iPhone, na mesma rede confiável do Mac, abra o endereço **Network** mostrado pelo Vite.
 Se o navegador bloquear a área de transferência, selecione e copie o texto manualmente.
 
-## Aplicação local com PostgreSQL
+## Validação do MVP com dados fictícios
 
-Use PostgreSQL 17. Em um Mac com Homebrew e PostgreSQL 17 instalado, a opção abaixo usa um cluster
-descartável que aceita conexões apenas pelo socket Unix no diretório privado criado pelo `mktemp`.
-Use dados fictícios.
+No Mac, use Node 24, npm 11 e PostgreSQL 17 instalado pelo Homebrew. Execute na raiz:
 
 ```sh
-export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
-bolao_dir=$(mktemp -d /tmp/bolao-dev.XXXXXX)
-initdb -D "$bolao_dir/data" --auth-local=trust --auth-host=scram-sha-256
-pg_ctl -D "$bolao_dir/data" -l "$bolao_dir/server.log" -o "-h '' -k $bolao_dir" -w start
-createdb -h "$bolao_dir" bolao_dev
-export DATABASE_URL="postgresql:///bolao_dev?host=$bolao_dir"
-export APP_ORIGIN=http://localhost:5173
-npm run db:migrate
-export ADMIN_LOGIN=admin-ficticio POOL_NAME='Bolão Fictício'
-# No zsh, leia uma senha fictícia sem eco e forneça-a via stdin.
-read -rs 'bolao_password?Senha fictícia (12–256 caracteres): '
-printf '\n'
-printf '%s\n' "$bolao_password" | npm run db:provision
-unset bolao_password
-npm run dev
+npm ci
+npm run local:validation -- up
 ```
 
-Abra [localhost:5173](http://localhost:5173) para entrar com o administrador provisionado.
-A sessão dura oito horas e pode ser encerrada pelo botão **Sair**. A interface autenticada permite cadastrar participantes, registrar movimentações e gerir jogos fictícios
-no PostgreSQL. Para um teste manual, cadastre dois participantes fictícios, registre um recebimento e crie um jogo
-pelo dashboard. Reinicie a aplicação com o mesmo cluster e a mesma `DATABASE_URL` para conferir
-o extrato e o jogo persistidos. Use a mesma origem configurada em `APP_ORIGIN` no navegador.
-Ao terminar, encerre o Vite e rode `pg_ctl -D "$bolao_dir/data" -w stop`.
+Abra [localhost:5174](http://localhost:5174). Use o login `admin-ficticio` e guarde a senha
+aleatória exibida na primeira preparação. O banco exclusivo é criado em um diretório privado
+sob `/private/tmp`, acessível ao PostgreSQL apenas por socket Unix. O cenário inclui participantes
+com saldos diferentes, jogos abertos, finalizado e cancelado, caixa e PIX fictício.
 
-Mantenha URLs e senhas fora do Git. `MIGRATION_DATABASE_URL` pode apontar para uma conexão direta
-com privilégios de migração. Rode `npm run db:migrate` uma vez por ambiente antes de iniciar a
-aplicação. Gere migrações novas com `npm run db:generate -- --name=descricao`, revise o SQL e
-versione também os metadados em `drizzle/`. Em produção, configure `DATABASE_URL` e
-`APP_ORIGIN` com a origem HTTPS pública. Execute o provisionamento por CLI usando a conexão de
-administração em `DATABASE_URL`. O limite de login da M1 é por IP e por processo.
+Para testar no iPhone, encerre a sessão de terminal com Ctrl+C e execute na mesma rede Wi-Fi
+confiável:
+
+```sh
+bolao_ip=$(ipconfig getifaddr en0)
+npm run local:validation -- up "http://${bolao_ip}:5174"
+```
+
+Se `en0` não for a interface Wi-Fi, obtenha o IPv4 em **Ajustes do Sistema › Wi-Fi › Detalhes**.
+Abra o endereço impresso tanto no Mac quanto no Safari do iPhone. A validação na rede local usa
+HTTP. Se o navegador bloquear a cópia automática, a aplicação seleciona o texto para cópia manual.
+
+Ctrl+C encerra os servidores da sessão. Execute `up` novamente para reutilizar o mesmo banco,
+a senha e os dados persistidos. Confira o dashboard, ajuste um participante, registre um lançamento
+e gere a mensagem. Reinicie com `up` e verifique extratos, jogos, PIX e histórico.
+
+Para voltar ao cenário inicial, encerre `up` antes de executar:
+
+```sh
+npm run local:validation -- reset
+```
+
+O reset substitui o cluster fictício e emite uma nova senha. O procedimento gera sua própria
+conexão e só substitui um cluster de validação privado, identificado e parado. Ele recusa
+`NODE_ENV=production`. Se o macOS já limpou o diretório temporário e o script informar um cluster
+inválido, confirme que o caminho registrado em `.bolao-validation` deixou de existir, remova
+apenas esse arquivo e rode `up` novamente.
+
+Para desenvolvimento com outro banco local fictício, configure `DATABASE_URL` e `APP_ORIGIN`,
+aplique `npm run db:migrate`, provisione o administrador com `npm run db:provision` e rode
+`npm run dev`. Mantenha URLs e senhas fora do Git. Use `MIGRATION_DATABASE_URL` se a conta de
+migração for distinta. Para alterações de schema, gere e revise as novas migrações e seus
+metadados em `drizzle/`.
 
 ## Verificações
 
@@ -64,11 +74,15 @@ pg_ctl -D "$bolao_test_dir/data" -l "$bolao_test_dir/server.log" \
   -o "-h 127.0.0.1 -p 55437 -k $bolao_test_dir" -w start
 export TEST_DATABASE_URL=postgresql://bolao_test@127.0.0.1:55437/postgres
 npm run format:check && npm run lint && npm run typecheck
+npm exec drizzle-kit check
 npm test
 npx playwright install chromium webkit
 npm run test:e2e
 npm run test:e2e:real
-npm run build
+VITE_DEMO=1 npm run build
+npm run test:production
+# Opcional, execute o benchmark separado das outras suítes.
+LOG_LEVEL=silent npm run test:performance
 npm audit --omit=dev --audit-level=high
 npm audit --audit-level=high
 pg_ctl -D "$bolao_test_dir/data" -w stop
@@ -77,3 +91,22 @@ pg_ctl -D "$bolao_test_dir/data" -w stop
 Os valores são calculados em centavos com inteiros exatos. A API usa inteiros seguros no JSON e
 limita cada entrada informada a 100.000.000.000 centavos. Saldos e lançamentos resultantes também
 precisam caber no intervalo dos inteiros seguros. Os saldos são derivados dos lançamentos.
+
+### Medição local da M4
+
+O roteiro `npm run test:performance` cria uma base descartável por cenário, com 50 participantes.
+Mede HTTP real em loopback, incluindo leitura e análise do JSON. A consulta, o recebimento e o
+WhatsApp têm 20 amostras após três aquecimentos. As etapas de escrita são prévia e confirmação,
+sem a consulta de atualização posterior. Crédito coletivo e cadastro de jogo têm cinco
+amostras cada. Os volumes representam os lançamentos existentes no início de cada cenário.
+
+| Lançamentos | Consulta p50/p95 (ms) | Resposta sem gzip → com gzip | Recebimento prévia / confirmação p95 (ms) | Crédito coletivo p95 (ms) | Cadastro de jogo p95 (ms) | WhatsApp p95 (ms) |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1.000 | 10 / 13 | 272 → 31 kB | 12 / 11 | 14 / 24 | 11 / 21 | 8 / 11 |
+| 10.000 | 71 / 90 | 2,56 → 0,28 MB | 55 / 63 | 50 / 55 | 56 / 52 | 54 / 56 |
+| 50.000 | 378 / 552 | 12,72 → 1,38 MB | 348 / 330 | 262 / 323 | 276 / 290 | 362 / 399 |
+
+Os números são de uma execução local. A compressão reduziu a transferência em cerca de 89% no
+maior cenário. Antes dela, a consulta de 50.000 lançamentos teve p95 de 454 ms no loopback. O custo
+de consultar e processar o conjunto completo permanece. O roteiro não mede renderização do
+navegador nem latência de Wi-Fi.

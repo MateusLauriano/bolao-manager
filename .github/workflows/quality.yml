@@ -44,5 +44,9 @@ jobs:
       - run: npm run test:e2e
       - run: npm run test:e2e:real
       - run: npm run build
+        env:
+          VITE_DEMO: '1'
+      - run: npm run test:production
+      - run: npm exec drizzle-kit check
       - run: npm audit --omit=dev --audit-level=high
       - run: npm audit --audit-level=high

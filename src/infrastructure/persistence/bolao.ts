@@ -22,6 +22,7 @@ import {
   operations,
   participants,
   pools,
+  pixSettings,
   reversals,
 } from './schema.js';
 
@@ -99,7 +100,12 @@ export async function loadPool(tx: Transaction, poolId: string): Promise<PoolSta
   }));
   const gamesById = new Map(mappedGames.map((game) => [game.id, game]));
   for (const row of members) gamesById.get(row.gameId)!.members.push(row.participantId);
+  const [pix] = await tx
+    .select({ key: pixSettings.key })
+    .from(pixSettings)
+    .where(eq(pixSettings.poolId, poolId));
   return {
+    pix: pix?.key ?? '',
     revision: pool.revision,
     games: mappedGames,
     movements,
@@ -152,7 +158,7 @@ export function presentSnapshot(state: PoolState): Snapshot {
     games: state.games,
     entries,
     history: [],
-    pix: '',
+    pix: state.pix ?? '',
   };
 }
 
@@ -163,6 +169,12 @@ export async function persistPlan(
   plan: Plan,
   now: Date,
 ) {
+  if (plan.pix !== undefined) {
+    await tx
+      .insert(pixSettings)
+      .values({ poolId, key: plan.pix, updatedAt: now })
+      .onConflictDoUpdate({ target: pixSettings.poolId, set: { key: plan.pix, updatedAt: now } });
+  }
   const person = plan.person?.after;
   if (person) {
     const fields = {
@@ -291,7 +303,7 @@ export async function persistPlan(
     .update(pools)
     .set({ revision: sql`${pools.revision} + 1` })
     .where(eq(pools.id, poolId));
-  return { id: game?.id ?? movementId ?? person!.id, references };
+  return { id: game?.id ?? movementId ?? person?.id ?? poolId, references };
 }
 
 const detailsSchema = z.object({

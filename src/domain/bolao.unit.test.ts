@@ -1,6 +1,7 @@
+import { moneyCents } from '../contracts/money';
 import { displayShare } from '../contracts/prize';
 import { describe, expect, it } from 'vitest';
-import { exactNumber, moneyCents, planOperation, type PoolState } from './bolao';
+import { exactNumber, planOperation, type PoolState } from './bolao';
 
 const date = '2026-04-01';
 const state: PoolState = {

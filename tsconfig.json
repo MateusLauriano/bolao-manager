@@ -22,6 +22,8 @@
     "src/contracts",
     "src/**/*.test.ts",
     "src/**/*.test.tsx",
+    "scripts",
+    "test",
     "e2e",
     "e2e-real",
     "playwright*.config.ts",

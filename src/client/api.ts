@@ -1,6 +1,7 @@
 import type { AuditPage, Operation, Preview, Snapshot, WorkspaceSource } from '../contracts/bolao';
 
 const fieldLabels: Record<string, string> = {
+  pix: 'Chave PIX',
   name: 'Nome',
   email: 'E-mail',
   phone: 'Telefone',
@@ -20,7 +21,9 @@ export function createApiSource(onUnauthorized: () => void) {
         headers: { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) },
         body: JSON.stringify(body),
       },
-    );
+    ).catch(() => {
+      throw new Error('Servidor indisponível. Tente novamente.');
+    });
     if (response.ok) return response.json();
     if (response.status === 401) {
       onUnauthorized();
@@ -36,18 +39,30 @@ export function createApiSource(onUnauthorized: () => void) {
   }
 
   const read = () => request<Snapshot>('');
+  const preview = (operation: Operation) => request<Preview>('/preview', operation);
+  function submit<T>(review: Preview) {
+    if (!review.token || !review.idempotencyKey) throw new Error('Gere uma nova prévia.');
+    return request<T>(
+      '/confirm',
+      { operation: review.operation, token: review.token },
+      review.idempotencyKey,
+    );
+  }
   const source = {
     read,
     audit: (page: number) => request<AuditPage>(`/audit?page=${page}`),
-    preview: (operation: Operation) => request<Preview>('/preview', operation),
-    async confirm(preview: Preview) {
-      if (!preview.token || !preview.idempotencyKey) throw new Error('Gere uma nova prévia.');
-      await request(
-        '/confirm',
-        { operation: preview.operation, token: preview.token },
-        preview.idempotencyKey,
+    preview,
+    async confirm(review: Preview) {
+      await submit(review);
+      return read().catch(() => {
+        throw new Error('Operação registrada. Confirme novamente para atualizar a tela.');
+      });
+    },
+    async generateMessage() {
+      const result = await submit<{ message: string; revision: number }>(
+        await preview({ type: 'message' }),
       );
-      return read();
+      return { text: result.message, revision: result.revision, state: await read() };
     },
   } satisfies WorkspaceSource & {
     read(): Promise<Snapshot>;

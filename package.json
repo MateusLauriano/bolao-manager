@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "concurrently -k -n server,client -c blue,green \"npm:dev:server\" \"npm:dev:client\"",
     "dev:server": "tsx watch src/server/index.ts",
-    "dev:client": "vite --host 0.0.0.0",
+    "dev:client": "vite",
     "build": "npm run build:client && npm run build:server",
     "build:client": "vite build",
     "build:server": "tsc -p tsconfig.server.json",
@@ -29,7 +29,10 @@
     "db:migrate": "tsx src/infrastructure/persistence/migrate.ts",
     "db:provision": "tsx src/infrastructure/security/provision.ts",
     "dev:demo": "VITE_DEMO=1 npm run dev",
-    "test:e2e:real": "playwright test --config playwright.real.config.ts"
+    "test:e2e:real": "playwright test --config playwright.real.config.ts",
+    "test:performance": "tsx test/performance.ts",
+    "local:validation": "tsx scripts/validation.ts",
+    "test:production": "node test/check-production.mjs"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",

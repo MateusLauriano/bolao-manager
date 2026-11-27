@@ -15,6 +15,7 @@ async function getSession() {
 
 export function App() {
   const queryClient = useQueryClient();
+  const [sessionExpired, setSessionExpired] = useState(false);
   const session = useQuery({ queryKey: sessionKey, queryFn: getSession, retry: false });
   const login = useMutation({
     mutationFn: async (form: HTMLFormElement) => {
@@ -31,7 +32,10 @@ export function App() {
       if (response.status === 400) throw new Error('Verifique o login e a senha informados.');
       if (!response.ok) throw new Error('Servidor indisponível.');
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: sessionKey }),
+    onSuccess: () => {
+      setSessionExpired(false);
+      return queryClient.invalidateQueries({ queryKey: sessionKey });
+    },
   });
   const logout = useMutation({
     mutationFn: async () => {
@@ -56,6 +60,7 @@ export function App() {
         key={session.data.pool.id}
         poolId={session.data.pool.id}
         logout={() => logout.mutate()}
+        onExpire={() => setSessionExpired(true)}
         logoutPending={logout.isPending}
         logoutError={logout.error?.message}
       />
@@ -74,6 +79,7 @@ export function App() {
         )}
         {!session.isError && session.data === null && (
           <form onSubmit={submit}>
+            {sessionExpired && <p role="alert">A sessão expirou. Entre novamente.</p>}
             <p>
               <label>
                 Login <input name="login" autoComplete="username" required maxLength={100} />
@@ -103,17 +109,20 @@ export function App() {
 function Authenticated({
   poolId,
   logout,
+  onExpire,
   logoutPending,
   logoutError,
 }: {
   poolId: string;
   logout: () => void;
+  onExpire: () => void;
   logoutPending: boolean;
   logoutError?: string;
 }) {
   const client = useQueryClient();
   const [source] = useState(() =>
     createApiSource(() => {
+      onExpire();
       client.setQueryData(sessionKey, null);
       client.removeQueries({ queryKey: ['bolao'] });
       client.removeQueries({ queryKey: ['audit'] });
@@ -144,7 +153,12 @@ function Authenticated({
     <Workspace
       source={source}
       state={snapshot.data}
-      onChange={(next) => client.setQueryData(queryKey, next)}
+      onChange={(next) => {
+        void client.cancelQueries({ queryKey });
+        client.setQueryData(queryKey, (current: typeof next | undefined) =>
+          current && current.revision > next.revision ? current : next,
+        );
+      }}
       onLogout={logout}
       logoutPending={logoutPending}
       logoutError={logoutError}

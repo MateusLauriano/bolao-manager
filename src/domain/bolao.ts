@@ -1,3 +1,5 @@
+import { moneyCents } from '../contracts/money.js';
+import { whatsappMessage } from '../contracts/whatsapp.js';
 import { displayShare } from '../contracts/prize.js';
 import type { Game, ValidatedOperation, Person } from '../contracts/bolao.js';
 
@@ -56,6 +58,7 @@ export type Movement = {
 
 export type PoolState = {
   revision: bigint;
+  pix?: string;
   people: Person[];
   games: Game[];
   movements: Movement[];
@@ -73,6 +76,8 @@ export type Plan = {
   subject?: Person;
   lines?: string[];
   warning?: string;
+  pix?: string;
+  message?: string;
 };
 
 export class RuleError extends Error {
@@ -102,17 +107,6 @@ export function exactNumber(value: bigint) {
   if (!Number.isSafeInteger(result))
     throw new RuleError('O valor ultrapassa o limite de centavos da aplicação.');
   return result;
-}
-
-const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
-export function moneyCents(value: bigint) {
-  const magnitude = value < 0n ? -value : value;
-  return money
-    .formatToParts(value < 0n && magnitude < 100n ? -0 : value / 100n)
-    .map((part) =>
-      part.type === 'fraction' ? String(magnitude % 100n).padStart(2, '0') : part.value,
-    )
-    .join('');
 }
 
 const day = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' });
@@ -405,6 +399,26 @@ export function planOperation(
           })),
         },
         description: `Estorno de ${labels[original.type]} · ${description}`,
+      };
+    }
+    case 'pix':
+      return { pix: operation.pix, description: 'Configuração de PIX atualizada' };
+    case 'message': {
+      const balances = new Map<string, bigint>();
+      for (const entry of postings) {
+        if (entry.personId)
+          balances.set(entry.personId, (balances.get(entry.personId) ?? 0n) + entry.value);
+      }
+      return {
+        description: 'Mensagem para WhatsApp gerada',
+        message: whatsappMessage(
+          state.games,
+          state.pix ?? '',
+          state.people.map((person) => ({
+            ...person,
+            balance: balances.get(person.id) ?? 0n,
+          })),
+        ),
       };
     }
     default:

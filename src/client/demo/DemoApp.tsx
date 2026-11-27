@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { BolaoSource } from '../../contracts/bolao';
+import { whatsapp } from './format';
 import { Workspace } from './Workspace';
 import { createDemoSource } from './source';
 
@@ -11,7 +12,13 @@ export default function DemoApp({ source: supplied }: { source?: BolaoSource }) 
   if (loggedIn)
     return (
       <Workspace
-        source={source}
+        source={{
+          ...source,
+          async generateMessage() {
+            const state = source.confirm(source.preview({ type: 'message' }));
+            return { state, text: whatsapp(state), revision: state.revision };
+          },
+        }}
         state={state}
         onChange={setState}
         onLogout={() => setLoggedIn(false)}

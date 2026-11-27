@@ -18,7 +18,7 @@ type FormAction =
   | { type: 'editPerson' | 'individual' | 'setActive'; person: Person }
   | { type: 'editGame' | 'finishGame' | 'cancelGame'; game: Game }
   | { type: 'reverse' | 'reverseCollective'; entry: Entry; limit: number }
-  | { type: 'pix'; pix: string };
+  | { type: 'pix'; pix: string; demo?: boolean };
 
 export type Action = FormAction | { type: 'chooseIndividual' };
 
@@ -223,7 +223,14 @@ function definition(action: FormAction): {
     case 'pix':
       return {
         title: 'Alterar PIX',
-        fields: <Field label="Chave PIX fictícia" name="pix" value={action.pix} required={false} />,
+        fields: (
+          <Field
+            label={action.demo ? 'Chave PIX fictícia' : 'Chave PIX'}
+            name="pix"
+            value={action.pix}
+            required={false}
+          />
+        ),
         operation: (data) => ({ type: 'pix', pix: value(data, 'pix') }),
       };
     case 'reset':

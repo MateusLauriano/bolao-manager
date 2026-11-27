@@ -1,8 +1,7 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AuditPage, Snapshot, WorkspaceSource } from '../../contracts/bolao';
 import { useQuery } from '@tanstack/react-query';
 import { ActionDialog, type Action } from './forms';
-import { whatsapp } from './format';
 import {
   Collective,
   Dashboard,
@@ -58,37 +57,45 @@ export function Workspace({
   const demo = Boolean(source.reset);
   const [action, setAction] = useState<Action>();
   const [notice, setNotice] = useState('');
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<{ text: string; revision: number }>();
+  const [generating, setGenerating] = useState(false);
+  const [messageError, setMessageError] = useState('');
+  const messageField = useRef<HTMLTextAreaElement>(null);
   const [menu, setMenu] = useState(false);
   const location = useSyncExternalStore(subscribe, hash);
   const [, path, id] = location.split('/');
-  const enabled = ([key]: [Route, string]) =>
-    demo || (key !== 'whatsapp' && key !== 'configuracoes');
-  const visibleRoutes = routeEntries.filter(enabled);
-  const route: Route = visibleRoutes.find(([key]) => key === path)?.[0] ?? 'dashboard';
+  const route = routeEntries.find(([key]) => key === path)?.[0] ?? 'dashboard';
   useEffect(() => {
     document.title = `${routes[route]} | Bolão Manager`;
   }, [route]);
 
   const props = { state, act: setAction };
-  const generated = message && message === whatsapp(state);
+  const generated = message && message.revision === state.revision;
   async function copy() {
+    if (!generated) return;
     try {
-      await navigator.clipboard.writeText(message);
+      await navigator.clipboard.writeText(message.text);
       setNotice('Mensagem copiada.');
     } catch {
-      document.querySelector<HTMLTextAreaElement>('#whatsapp-message')?.select();
+      messageField.current?.focus();
+      messageField.current?.select();
       setNotice('Texto selecionado. Use o comando Copiar do dispositivo.');
     }
   }
   async function generate() {
+    setGenerating(true);
+    setMessageError('');
     try {
-      const next = await source.confirm(await source.preview({ type: 'message' }));
-      onChange(next);
-      setMessage(whatsapp(next));
+      const result = await source.generateMessage();
+      onChange(result.state);
+      setMessage({ text: result.text, revision: result.revision });
       setNotice('Mensagem gerada.');
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Não foi possível gerar a mensagem.');
+      setMessageError(
+        error instanceof Error ? error.message : 'Não foi possível gerar a mensagem.',
+      );
+    } finally {
+      setGenerating(false);
     }
   }
   function renderScreen() {
@@ -117,7 +124,7 @@ export function Workspace({
             <h2>Chave PIX da mensagem</h2>
             <p>{state.pix || 'Não configurada'}</p>
             <div className="actions">
-              <button onClick={() => setAction({ type: 'pix', pix: state.pix })}>
+              <button onClick={() => setAction({ type: 'pix', pix: state.pix, demo })}>
                 Alterar PIX
               </button>
             </div>
@@ -129,17 +136,24 @@ export function Workspace({
             <h2>Mensagem do bolão</h2>
             <p>Gere um texto com os jogos em andamento, a chave PIX e os pagamentos pendentes.</p>
             <div className="actions">
-              <button onClick={generate}>Gerar mensagem</button>
+              <button disabled={generating} onClick={() => void generate()}>
+                {generating ? 'Gerando…' : 'Gerar mensagem'}
+              </button>
               {generated && (
                 <button className="quiet" onClick={() => void copy()}>
                   Copiar mensagem
                 </button>
               )}
             </div>
+            {messageError && (
+              <p role="alert" className="error">
+                {messageError}
+              </p>
+            )}
             {generated && (
               <label>
                 Texto para WhatsApp
-                <textarea id="whatsapp-message" value={message} readOnly rows={12} />
+                <textarea ref={messageField} value={message.text} readOnly rows={12} />
               </label>
             )}
             {message && !generated && (
@@ -178,7 +192,7 @@ export function Workspace({
           </button>
         </div>
         <nav id="sections" className={menu ? 'expanded' : ''} aria-label="Seções">
-          {visibleRoutes.map(([key, label]) => (
+          {routeEntries.map(([key, label]) => (
             <a
               href={'#/' + key}
               key={key}
@@ -229,7 +243,8 @@ export function Workspace({
           onSuccess={(next, feedback) => {
             if (action.type === 'reset') {
               window.location.hash = '/dashboard';
-              setMessage('');
+              setMessage(undefined);
+              setMessageError('');
             }
             onChange(next);
             setAction(undefined);

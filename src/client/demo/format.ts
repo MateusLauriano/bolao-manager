@@ -1,16 +1,10 @@
+import { moneyCents } from '../../contracts/money';
+import { whatsappMessage } from '../../contracts/whatsapp';
 import { displayShare } from '../../contracts/prize';
 import type { Entry, Game, Snapshot } from '../../contracts/bolao';
 
-const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const zone = 'America/Sao_Paulo';
-export function money(value: number) {
-  const cents = BigInt(Math.round(value));
-  const part = (cents < 0n ? -cents : cents) % 100n;
-  return currency
-    .formatToParts(cents < 0n && cents > -100n ? -0 : cents / 100n)
-    .map((item) => (item.type === 'fraction' ? String(part).padStart(2, '0') : item.value))
-    .join('');
-}
+export const money = (value: number) => moneyCents(BigInt(Math.round(value)));
 export const day = (value: string) => value.split('-').reverse().join('/');
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date());
 export const time = (value: string) => new Date(value).toLocaleString('pt-BR', { timeZone: zone });
@@ -29,28 +23,15 @@ export const openGames = (state: Snapshot) =>
   state.games.filter((game) => game.status === 'Em andamento');
 export const peopleWithBalance = (state: Snapshot) =>
   state.people.map((person) => ({ ...person, balance: personBalance(state, person.id) }));
-export function whatsapp(state: Snapshot) {
-  const games = openGames(state)
-    .sort((a, b) => a.draw.localeCompare(b.draw) || a.id.localeCompare(b.id))
-    .map((game) =>
-      [
-        `🍀 ${game.description}`,
-        `📅 Sorteio: ${day(game.draw)}`,
-        `💰 Estimativa: ${money(game.prize)}`,
-        `👤 Por pessoa: ${money(share(game))}`,
-        `💵 Contribuição: ${money(game.contribution)}`,
-      ].join('\n'),
-    );
-  const debtors = peopleWithBalance(state)
-    .filter((person) => person.balance < 0)
-    .sort((a, b) => byName(a.name, b.name))
-    .map((person) => `❌ ${person.name}: ${money(person.balance)}`);
-  return [
-    ...games,
-    `⚠️ PIX: ${state.pix || 'Não configurado'} ⚠️`,
-    ['📋 Situação dos pagamentos:', ...(debtors.length ? debtors : ['Sem pendências.'])].join('\n'),
-  ].join('\n\n');
-}
+export const whatsapp = (state: Snapshot) =>
+  whatsappMessage(
+    state.games,
+    state.pix,
+    peopleWithBalance(state).map((person) => ({
+      ...person,
+      balance: BigInt(person.balance),
+    })),
+  );
 export const collectives = (state: Snapshot) =>
   state.entries.filter((entry) => entry.kind === 'Crédito coletivo' && !entry.personId);
 export const reversed = (state: Snapshot, id: string) =>

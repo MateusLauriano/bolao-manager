@@ -20,7 +20,7 @@ const asTotals = (state: Snapshot) => {
   return [bank, contribution, bank - contribution];
 };
 
-describe('M2 e M3 no PostgreSQL', () => {
+describe('MVP no PostgreSQL', () => {
   let db: Awaited<ReturnType<typeof isolatedPostgres>>;
   let app: ReturnType<typeof buildServer>;
   beforeAll(async () => {
@@ -64,7 +64,7 @@ describe('M2 e M3 no PostgreSQL', () => {
     };
     const get = (url: string) => app.inject({ method: 'GET', url, headers: { cookie } });
     const read = async () => (await get('/api/bolao')).json<Snapshot>();
-    return { poolId, post, preview, confirm, execute, get, read };
+    return { poolId, cookie, post, preview, confirm, execute, get, read };
   }
 
   it('aplica a matriz de saldos, datas, limites, estornos e autorização de participantes', async () => {
@@ -384,5 +384,58 @@ describe('M2 e M3 no PostgreSQL', () => {
     expect(cancel.json().message).toContain('Pessoa original');
     await a.execute({ type: 'finishGame', id, date, amount: 100 });
     expect((await a.read()).games[0].status).toBe('Finalizado');
+  }, 12_000);
+  it('persiste PIX isolado, gera a mensagem uma vez e conserva dados e sessão ao reiniciar', async () => {
+    const a = await tenant('mensagem');
+    const b = await tenant('mensagem-isolada');
+    const key = 'whatsapp-ficticio@example.test';
+    await a.execute({ type: 'pix', pix: key });
+    await b.execute({ type: 'pix', pix: 'outro-bolao@example.test' });
+    expect(asTotals(await a.read())).toEqual([0, 0, 0]);
+    const initial = await a.confirm(await a.preview({ type: 'message' }));
+    expect(initial.json().message).toMatch(
+      /PIX: whatsapp-ficticio@example.test.*\n\n.*\nSem pendências\./,
+    );
+    await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
+    const game = {
+      type: 'createGame',
+      amount: 450,
+      prize: 3_400_000_000,
+      draw: '2099-01-02',
+    } as const;
+    await a.execute({ ...game, description: 'Sorteio posterior' });
+    await a.execute({ ...game, draw: '2099-01-01', description: 'Primeiro sorteio' });
+    const closed = await a.execute({ ...game, description: 'Sorteio cancelado' });
+    await a.execute({ type: 'cancelGame', id: closed });
+    const review = await a.preview({ type: 'message' });
+    const idempotencyKey = randomUUID();
+    const first = await a.confirm(review, idempotencyKey);
+    expect(first.statusCode).toBe(200);
+    expect((await a.confirm(review, idempotencyKey)).body).toBe(first.body);
+    const message: string = first.json().message;
+    expect(message.match(/🍀 .+/g)).toEqual(['🍀 Primeiro sorteio', '🍀 Sorteio posterior']);
+    expect(message.match(/PIX:/g)).toHaveLength(1);
+    expect(message).toMatch(/Pessoa fictícia: R\$\s*-9,00/);
+    expect(message).not.toMatch(/Sorteio cancelado|outro-bolao|Saldo bancário|Diferença/);
+    const audit = (await a.get('/api/bolao/audit')).json<AuditPage>();
+    expect(audit.events.filter((event) => event.kind === 'message')).toHaveLength(2);
+    expect(JSON.stringify(audit)).not.toContain(key);
+    expect((await b.confirm(await b.preview({ type: 'message' }))).json().message).not.toContain(
+      key,
+    );
+    const restarted = buildServer({ db: db.db, origin, secure: false });
+    try {
+      const response = await restarted.inject({
+        method: 'GET',
+        url: '/api/bolao',
+        headers: { cookie: a.cookie },
+      });
+      expect(response.statusCode).toBe(200);
+      expect(response.json<Snapshot>()).toEqual(await a.read());
+    } finally {
+      await restarted.close();
+    }
+    await a.execute({ type: 'pix', pix: '' });
+    expect((await a.read()).pix).toBe('');
   }, 12_000);
 });

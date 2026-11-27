@@ -1,3 +1,5 @@
+import { eq } from 'drizzle-orm';
+import { sessions } from '../src/infrastructure/persistence/schema.js';
 import { expect, test, type Page } from '@playwright/test';
 import { buildServer } from '../src/server/app.js';
 import { isolatedPostgres } from '../test/postgres.js';
@@ -5,11 +7,13 @@ import { password, provisionTestPool } from '../test/fixtures.js';
 
 let db: Awaited<ReturnType<typeof isolatedPostgres>>;
 let server: ReturnType<typeof buildServer>;
+let messagePool: string;
 
 test.beforeAll(async ({ baseURL }) => {
   db = await isolatedPostgres();
   await provisionTestPool(db.db, 'ficticio-browser');
   await provisionTestPool(db.db, 'ficticio-jogos');
+  messagePool = await provisionTestPool(db.db, 'ficticio-mensagem');
   server = buildServer({ db: db.db, origin: baseURL!, secure: false });
   await server.listen({ host: '127.0.0.1', port: 43003 });
 });
@@ -147,4 +151,105 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await page.getByRole('button', { name: 'Cancelar jogo' }).click();
   await save(page, /Devolução de.*10,00/);
   await expect(page.getByText('Cancelado', { exact: true })).toBeVisible();
+  await section(page, 'Dashboard');
+  for (const text of [
+    '2 Ativos',
+    '1 Com saldo negativo',
+    '0 Em andamento',
+    '1 Finalizado',
+    '1 Cancelado',
+  ]) {
+    await expect(page.locator('.summary')).toContainText(text);
+  }
+  const metrics = page.getByRole('article');
+  for (const [name, value] of [
+    ['Saldo bancário', '16,00'],
+    ['Saldo de contribuição', '10,00'],
+    ['Diferença', '6,00'],
+  ]) {
+    await expect(metrics.filter({ hasText: name })).toContainText(new RegExp('-R\\$\\s*' + value));
+  }
+  await expect(page.getByRole('link', { name: 'Camila Fictícia' })).toBeVisible();
+});
+
+test('integra PIX, WhatsApp, cópia, dashboard e recuperação de falhas', async ({ page }) => {
+  await login(page, 'ficticio-mensagem');
+  const metrics = page.getByRole('article');
+  for (const title of ['Saldo bancário', 'Saldo de contribuição', 'Diferença']) {
+    await expect(metrics.filter({ hasText: title })).toContainText('0,00');
+  }
+  for (const text of [
+    '0 Ativos',
+    '0 Com saldo negativo',
+    '0 Em andamento',
+    '0 Finalizado',
+    '0 Cancelado',
+  ]) {
+    await expect(page.locator('.summary')).toContainText(text);
+  }
+  await expect(page.getByText('Estimativa por pessoa: Não aplicável.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Reiniciar dados' })).toHaveCount(0);
+  await section(page, 'Configurações');
+  await page.getByRole('button', { name: 'Alterar PIX' }).click();
+  await dialog(page).getByLabel('Chave PIX', { exact: true }).fill('validacao@example.test');
+  await save(page);
+  await page.reload();
+  await expect(page.getByText('validacao@example.test')).toBeVisible();
+  await section(page, 'WhatsApp');
+  await page.getByRole('button', { name: 'Gerar mensagem' }).click();
+  const output = page.getByRole('textbox', { name: 'Texto para WhatsApp' });
+  await expect(output).toHaveValue(/PIX: validacao@example.test.*\n\n.*\nSem pendências\./);
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          window.name = text;
+        },
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Copiar mensagem' }).click();
+  await expect(page.getByRole('status')).toContainText('Mensagem copiada');
+  expect(await page.evaluate(() => window.name)).toBe(await output.inputValue());
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async () => {
+          throw new Error('clipboard bloqueado');
+        },
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Copiar mensagem' }).click();
+  await expect(page.getByRole('status')).toContainText('Texto selecionado');
+  await expect(output).toBeFocused();
+  expect(
+    await output.evaluate(
+      (field: HTMLTextAreaElement) => field.selectionEnd - field.selectionStart,
+    ),
+  ).toBe((await output.inputValue()).length);
+  await section(page, 'Histórico');
+  await expect(page.getByText('Mensagem para WhatsApp gerada')).toBeVisible();
+
+  await page.route('**/api/bolao', (route) => route.fulfill({ status: 503 }));
+  await page.reload();
+  await expect(page.getByRole('alert')).toContainText('Não foi possível consultar o bolão');
+  await expect(page.getByText('Modo demonstração')).toHaveCount(0);
+  await page.unroute('**/api/bolao');
+  await page.getByRole('button', { name: 'Tentar novamente' }).click();
+  await expect(page.getByText('Mensagem para WhatsApp gerada')).toBeVisible();
+  await section(page, 'WhatsApp');
+  await db.db
+    .update(sessions)
+    .set({ expiresAt: new Date(0) })
+    .where(eq(sessions.poolId, messagePool));
+  await page.getByRole('button', { name: 'Gerar mensagem' }).click();
+  await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('A sessão expirou');
+  await expect(page.getByText('Modo demonstração')).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    await page.evaluate(() => window.innerWidth),
+  );
 });

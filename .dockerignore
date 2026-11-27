@@ -6,3 +6,5 @@ test-results
 .git
 .env
 .env.*
+.bolao-validation
+.bolao-validation.lock

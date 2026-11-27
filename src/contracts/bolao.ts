@@ -45,7 +45,14 @@ export const operationSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('editGame'), id, ...game }),
   z.strictObject({ type: z.literal('finishGame'), id, amount: cents, date }),
   z.strictObject({ type: z.literal('cancelGame'), id }),
-  z.strictObject({ type: z.literal('pix'), pix: z.string().trim().max(140) }),
+  z.strictObject({
+    type: z.literal('pix'),
+    pix: z
+      .string()
+      .trim()
+      .max(140)
+      .regex(/^[^\p{Cc}\p{Zl}\p{Zp}]*$/u),
+  }),
   z.strictObject({ type: z.literal('message') }),
 ]);
 
@@ -125,6 +132,7 @@ export interface BolaoSource {
 
 export type AuditPage = { events: Event[]; page: number; pages: number };
 export interface WorkspaceSource {
+  generateMessage(): Promise<{ text: string; revision: number; state: Snapshot }>;
   preview(operation: Operation): Preview | Promise<Preview>;
   confirm(preview: Preview): Snapshot | Promise<Snapshot>;
   reset?(): Snapshot;
