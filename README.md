@@ -16,7 +16,7 @@ Se o navegador bloquear a área de transferência, selecione e copie o texto man
 
 Use PostgreSQL 17. Em um Mac com Homebrew e PostgreSQL 17 instalado, a opção abaixo usa um cluster
 descartável que aceita conexões apenas pelo socket Unix no diretório privado criado pelo `mktemp`.
-Use dados fictícios durante a M1.
+Use dados fictícios.
 
 ```sh
 export PATH="/opt/homebrew/opt/postgresql@17/bin:$PATH"
@@ -37,8 +37,8 @@ npm run dev
 ```
 
 Abra [localhost:5173](http://localhost:5173) para entrar com o administrador provisionado.
-A sessão dura oito horas e pode ser encerrada pelo botão **Sair**. A interface autenticada da M1
-exibe o bolão da sessão. Use a mesma origem configurada em `APP_ORIGIN` no navegador.
+A sessão dura oito horas e pode ser encerrada pelo botão **Sair**. A interface autenticada permite cadastrar participantes e registrar movimentações fictícias
+no PostgreSQL. Reabra a aplicação com a mesma `DATABASE_URL` para consultar os dados persistidos. Use a mesma origem configurada em `APP_ORIGIN` no navegador.
 Ao terminar, encerre o Vite e rode `pg_ctl -D "$bolao_dir/data" -w stop`.
 
 Mantenha URLs e senhas fora do Git. `MIGRATION_DATABASE_URL` pode apontar para uma conexão direta
@@ -65,13 +65,13 @@ npm run format:check && npm run lint && npm run typecheck
 npm test
 npx playwright install chromium webkit
 npm run test:e2e
+npm run test:e2e:real
 npm run build
 npm audit --omit=dev --audit-level=high
 npm audit --audit-level=high
 pg_ctl -D "$bolao_test_dir/data" -w stop
 ```
 
-Valores persistidos usam centavos inteiros de 64 bits. Lançamentos assinados excluem o menor
-inteiro negativo para permitir inverter o sinal. Passe valores monetários em JSON como strings
-decimais para preservar a precisão, inclusive nos resultados de idempotência. Os saldos são
-derivados dos lançamentos.
+Os valores são calculados em centavos com inteiros exatos. A API usa inteiros seguros no JSON e
+limita cada entrada informada a 100.000.000.000 centavos. Saldos e lançamentos resultantes também
+precisam caber no intervalo dos inteiros seguros. Os saldos são derivados dos lançamentos.

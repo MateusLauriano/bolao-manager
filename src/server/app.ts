@@ -1,6 +1,8 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import { healthResponseSchema, type HealthResponse } from '../contracts/health.js';
 import { Forbidden, IdempotencyConflict } from '../infrastructure/persistence/transaction.js';
+import { registerBolao } from './bolao.js';
+import { RuleError } from '../domain/bolao.js';
 import { registerAuth } from './auth.js';
 
 export function buildServer(options?: Parameters<typeof registerAuth>[1]): FastifyInstance {
@@ -26,6 +28,11 @@ export function buildServer(options?: Parameters<typeof registerAuth>[1]): Fasti
     );
   });
   server.setErrorHandler((error, request, reply) => {
+    if (error instanceof RuleError)
+      return reply.code(error.status).send({
+        code: error.status === 409 ? 'conflict' : error.status === 404 ? 'not_found' : 'validation',
+        message: error.message,
+      });
     if (error instanceof Forbidden) return reply.code(403).send({ code: 'forbidden' });
     if (error instanceof IdempotencyConflict) return reply.code(409).send({ code: 'conflict' });
     if (
@@ -44,6 +51,10 @@ export function buildServer(options?: Parameters<typeof registerAuth>[1]): Fasti
   server.get('/api/health', async (): Promise<HealthResponse> =>
     healthResponseSchema.parse({ status: 'ok' }),
   );
-  registerAuth(server, options ?? { origin: 'http://localhost:5173', secure: false });
+  const authenticate = registerAuth(
+    server,
+    options ?? { origin: 'http://localhost:5173', secure: false },
+  );
+  registerBolao(server, options?.db, authenticate);
   return server;
 }

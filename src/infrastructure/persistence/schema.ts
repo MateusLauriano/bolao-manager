@@ -31,6 +31,9 @@ export const administrators = pgTable('administrators', {
 export const pools = pgTable('pools', {
   id: id(),
   name: text('name').notNull(),
+  revision: bigint('revision', { mode: 'bigint' })
+    .default(sql`0`)
+    .notNull(),
   createdAt: createdAt(),
 });
 

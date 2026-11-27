@@ -1,0 +1,164 @@
+import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import type { FastifyInstance } from 'fastify';
+import { z } from 'zod';
+import { operationSchema, type Preview, type ValidatedOperation } from '../contracts/bolao.js';
+import {
+  exactNumber,
+  financialEffects,
+  localDay,
+  planOperation,
+  RuleError,
+} from '../domain/bolao.js';
+import {
+  loadPool,
+  persistPlan,
+  presentSnapshot,
+  readAudit,
+} from '../infrastructure/persistence/bolao.js';
+import type { Database } from '../infrastructure/persistence/postgres.js';
+import { runPoolMutation } from '../infrastructure/persistence/transaction.js';
+import type { registerAuth } from './auth.js';
+
+const readOnly = { isolationLevel: 'repeatable read', accessMode: 'read only' } as const;
+const confirmSchema = z.strictObject({
+  operation: operationSchema,
+  token: z.string().regex(/^[a-f0-9]{64}$/),
+});
+const resultSchema = z.object({ id: z.uuid() });
+const auditPage = z.object({ page: z.coerce.number().int().min(1).max(100_000).default(1) });
+const supported = new Set([
+  'createPerson',
+  'editPerson',
+  'setActive',
+  'individual',
+  'bank',
+  'collective',
+  'reverse',
+  'reverseCollective',
+]);
+
+function verifyOperation(operation: ValidatedOperation) {
+  if (!supported.has(operation.type)) throw new RuleError('Operação indisponível.', 400);
+  if ('id' in operation && !z.uuid().safeParse(operation.id).success) {
+    throw new RuleError('Referência inválida.', 400);
+  }
+  return operation;
+}
+
+function fields(error: z.ZodError) {
+  const result: Record<string, string> = Object.create(null);
+  for (const issue of error.issues) {
+    const field = String(issue.path.at(-1) ?? 'operation');
+    result[field] = 'Verifique o valor informado.';
+  }
+  return { code: 'validation', fields: result };
+}
+
+export function registerBolao(
+  server: FastifyInstance,
+  db: Database | undefined,
+  authenticate: ReturnType<typeof registerAuth>,
+) {
+  const secret = randomBytes(32);
+  const token = (
+    scope: { poolId: string; administratorId: string },
+    revision: bigint,
+    operation: ValidatedOperation,
+    date: string,
+  ) =>
+    createHmac('sha256', secret)
+      .update(
+        JSON.stringify([scope.poolId, scope.administratorId, revision.toString(), operation, date]),
+      )
+      .digest('hex');
+
+  server.get('/api/bolao', async (request, reply) => {
+    if (!db) return reply.code(503).send({ code: 'unavailable' });
+    const scope = await authenticate(request);
+    if (!scope) return reply.code(401).send({ code: 'unauthenticated' });
+    return db.transaction(
+      async (tx) => presentSnapshot(await loadPool(tx, scope.poolId)),
+      readOnly,
+    );
+  });
+
+  server.get('/api/bolao/audit', async (request, reply) => {
+    if (!db) return reply.code(503).send({ code: 'unavailable' });
+    const scope = await authenticate(request);
+    if (!scope) return reply.code(401).send({ code: 'unauthenticated' });
+    const query = auditPage.safeParse(request.query);
+    if (!query.success) return reply.code(400).send(fields(query.error));
+    return readAudit(db, scope.poolId, query.data.page);
+  });
+
+  server.post('/api/bolao/preview', { bodyLimit: 4096 }, async (request, reply) => {
+    if (!db) return reply.code(503).send({ code: 'unavailable' });
+    const scope = await authenticate(request);
+    if (!scope) return reply.code(401).send({ code: 'unauthenticated' });
+    const parsed = operationSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send(fields(parsed.error));
+    const operation = verifyOperation(parsed.data);
+    return db.transaction(async (tx): Promise<Preview> => {
+      const state = await loadPool(tx, scope.poolId);
+      const date = localDay(new Date());
+      const plan = planOperation(state, operation, date, randomUUID());
+      return {
+        ...financialEffects(state, plan),
+        revision: exactNumber(state.revision),
+        operation,
+        token: token(scope, state.revision, operation, date),
+        lines: [plan.description, ...(plan.lines ?? [])],
+        warning: plan.warning,
+      };
+    }, readOnly);
+  });
+
+  server.post('/api/bolao/confirm', { bodyLimit: 4096 }, async (request, reply) => {
+    if (!db) return reply.code(503).send({ code: 'unavailable' });
+    const scope = await authenticate(request);
+    if (!scope) return reply.code(401).send({ code: 'unauthenticated' });
+    const parsed = confirmSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send(fields(parsed.error));
+    const key = z.uuid().safeParse(request.headers['idempotency-key']);
+    if (!key.success) return reply.code(400).send(fields(key.error));
+    const operation = verifyOperation(parsed.data.operation);
+    return runPoolMutation(
+      db,
+      scope,
+      { operation: operation.type, key: key.data, payload: operation },
+      resultSchema,
+      async (tx, poolId) => {
+        const state = await loadPool(tx, poolId);
+        const now = new Date();
+        const date = localDay(now);
+        const expected = token(scope, state.revision, operation, date);
+        if (!timingSafeEqual(Buffer.from(expected), Buffer.from(parsed.data.token))) {
+          throw new RuleError('A prévia está desatualizada. Volte e gere uma nova prévia.');
+        }
+        const plan = planOperation(state, operation, date, randomUUID());
+        const effect = financialEffects(state, plan);
+        const { id, references } = await persistPlan(tx, poolId, scope.administratorId, plan, now);
+        return {
+          result: { id },
+          audit: {
+            type: operation.type,
+            entity: plan.movement ? 'movement' : 'participant',
+            entityId: id,
+            description: plan.description,
+            details: {
+              references,
+              before:
+                plan.person?.before ?? (effect.person ? { balance: effect.person.before } : null),
+              after:
+                plan.person?.after ?? (effect.person ? { balance: effect.person.after } : null),
+              bankChange: exactNumber(BigInt(effect.after.bank) - BigInt(effect.before.bank)),
+              contributionChange: exactNumber(
+                BigInt(effect.after.contribution) - BigInt(effect.before.contribution),
+              ),
+            },
+          },
+        };
+      },
+    );
+  });
+}

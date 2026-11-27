@@ -1,5 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
+import { createApiSource } from './api';
+import { Workspace } from './demo/Workspace';
 import { sessionSchema } from '../contracts/auth';
 
 const sessionKey = ['administrator-session'];
@@ -36,7 +38,11 @@ export function App() {
       const response = await fetch('/api/auth/logout', { method: 'POST' });
       if (!response.ok) throw new Error('Não foi possível encerrar a sessão. Tente novamente.');
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: sessionKey }),
+    onSuccess: () => {
+      queryClient.setQueryData(sessionKey, null);
+      queryClient.removeQueries({ queryKey: ['bolao'] });
+      queryClient.removeQueries({ queryKey: ['audit'] });
+    },
   });
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -44,6 +50,16 @@ export function App() {
     login.mutate(event.currentTarget);
   }
 
+  if (session.data && !session.isError)
+    return (
+      <Authenticated
+        key={session.data.pool.id}
+        poolId={session.data.pool.id}
+        logout={() => logout.mutate()}
+        logoutPending={logout.isPending}
+        logoutError={logout.error?.message}
+      />
+    );
   return (
     <main className="app-shell">
       <section aria-labelledby="page-title" className="bootstrap-card">
@@ -79,16 +95,61 @@ export function App() {
             {login.isError && <p role="alert">{login.error.message}</p>}
           </form>
         )}
-        {!session.isError && session.data && (
-          <>
-            <p>Sessão de administrador ativa.</p>
-            <button disabled={logout.isPending} onClick={() => logout.mutate()}>
-              Sair
-            </button>
-            {logout.isError && <p role="alert">{logout.error.message}</p>}
-          </>
-        )}
       </section>
     </main>
+  );
+}
+
+function Authenticated({
+  poolId,
+  logout,
+  logoutPending,
+  logoutError,
+}: {
+  poolId: string;
+  logout: () => void;
+  logoutPending: boolean;
+  logoutError?: string;
+}) {
+  const client = useQueryClient();
+  const [source] = useState(() =>
+    createApiSource(() => {
+      client.setQueryData(sessionKey, null);
+      client.removeQueries({ queryKey: ['bolao'] });
+      client.removeQueries({ queryKey: ['audit'] });
+    }),
+  );
+  const queryKey = ['bolao', poolId];
+  const snapshot = useQuery({ queryKey, queryFn: source.read, retry: false, gcTime: 0 });
+  if (snapshot.isError || snapshot.isPending)
+    return (
+      <main className="login">
+        <section className="login-card stack">
+          {snapshot.isPending ? (
+            <p role="status">Carregando bolão…</p>
+          ) : (
+            <>
+              <p role="alert">Não foi possível consultar o bolão.</p>
+              <button onClick={() => void snapshot.refetch()}>Tentar novamente</button>
+            </>
+          )}
+          <button className="quiet" disabled={logoutPending} onClick={logout}>
+            Sair
+          </button>
+          {logoutError && <p role="alert">{logoutError}</p>}
+        </section>
+      </main>
+    );
+  return (
+    <Workspace
+      source={source}
+      state={snapshot.data}
+      onChange={(next) => client.setQueryData(queryKey, next)}
+      onLogout={logout}
+      logoutPending={logoutPending}
+      logoutError={logoutError}
+      audit={source.audit}
+      poolId={poolId}
+    />
   );
 }

@@ -13,10 +13,11 @@ const person = {
   phone: z
     .string()
     .trim()
-    .regex(/^(?:\(?[1-9]\d\)?[ .-]?9?\d{4}[ .-]?\d{4})?$/),
-  email: z.union([z.literal(''), z.email()]),
+    .regex(/^(?:(?:\([1-9]\d\)|[1-9]\d)[ .-]?9?\d{4}[ .-]?\d{4})?$/)
+    .default(''),
+  email: z.union([z.literal(''), z.email()]).default(''),
 };
-const payment = { amount: cents, date, description: text(2, 140) };
+const payment = { amount: cents, date, description: text(1, 140) };
 const game = { description: text(2, 140), draw: date, prize: cents };
 export const individualKinds = [
   'Recebimento',
@@ -27,23 +28,29 @@ export const individualKinds = [
 export const bankKinds = ['Entrada bancária', 'Saída bancária'] as const;
 
 export const operationSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('createPerson'), ...person }),
-  z.object({ type: z.literal('editPerson'), id, ...person }),
-  z.object({ type: z.literal('setActive'), id, active: z.boolean() }),
-  z.object({ type: z.literal('individual'), id, kind: z.enum(individualKinds), ...payment }),
-  z.object({ type: z.literal('bank'), kind: z.enum(bankKinds), ...payment }),
-  z.object({ type: z.literal('collective'), ...payment }),
-  z.object({ type: z.literal('reverse'), id, ...payment }),
-  z.object({ type: z.literal('reverseCollective'), id, date, description: payment.description }),
-  z.object({ type: z.literal('createGame'), ...game, amount: cents }),
-  z.object({ type: z.literal('editGame'), id, ...game }),
-  z.object({ type: z.literal('finishGame'), id, amount: cents, date }),
-  z.object({ type: z.literal('cancelGame'), id }),
-  z.object({ type: z.literal('pix'), pix: z.string().trim().max(140) }),
-  z.object({ type: z.literal('message') }),
+  z.strictObject({ type: z.literal('createPerson'), ...person }),
+  z.strictObject({ type: z.literal('editPerson'), id, ...person }),
+  z.strictObject({ type: z.literal('setActive'), id, active: z.boolean() }),
+  z.strictObject({ type: z.literal('individual'), id, kind: z.enum(individualKinds), ...payment }),
+  z.strictObject({ type: z.literal('bank'), kind: z.enum(bankKinds), ...payment }),
+  z.strictObject({ type: z.literal('collective'), ...payment }),
+  z.strictObject({ type: z.literal('reverse'), id, ...payment }),
+  z.strictObject({
+    type: z.literal('reverseCollective'),
+    id,
+    date,
+    description: payment.description,
+  }),
+  z.strictObject({ type: z.literal('createGame'), ...game, amount: cents }),
+  z.strictObject({ type: z.literal('editGame'), id, ...game }),
+  z.strictObject({ type: z.literal('finishGame'), id, amount: cents, date }),
+  z.strictObject({ type: z.literal('cancelGame'), id }),
+  z.strictObject({ type: z.literal('pix'), pix: z.string().trim().max(140) }),
+  z.strictObject({ type: z.literal('message') }),
 ]);
 
 export type Operation = z.input<typeof operationSchema>;
+export type ValidatedOperation = z.output<typeof operationSchema>;
 export type Person = {
   id: string;
   name: string;
@@ -79,7 +86,7 @@ export type Entry = {
 export type Event = {
   id: string;
   actor: string;
-  kind: Operation['type'] | 'fixture';
+  kind: string;
   recorded: string;
   description: string;
   references: string[];
@@ -98,6 +105,7 @@ export type Snapshot = {
 };
 export type Preview = {
   revision: number;
+  token?: string;
   operation: Operation;
   lines: string[];
   warning?: string;
@@ -111,4 +119,11 @@ export interface BolaoSource {
   preview(operation: Operation): Preview;
   confirm(preview: Preview): Snapshot;
   reset(): Snapshot;
+}
+
+export type AuditPage = { events: Event[]; page: number; pages: number };
+export interface WorkspaceSource {
+  preview(operation: Operation): Preview | Promise<Preview>;
+  confirm(preview: Preview): Snapshot | Promise<Snapshot>;
+  reset?(): Snapshot;
 }

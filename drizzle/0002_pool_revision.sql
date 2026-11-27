@@ -1,0 +1,1 @@
+ALTER TABLE "pools" ADD COLUMN "revision" bigint DEFAULT 0 NOT NULL;

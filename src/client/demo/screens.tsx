@@ -47,7 +47,7 @@ function GameRows({ games }: { games: Game[] }) {
   );
 }
 
-export function Dashboard({ state, act }: Props) {
+export function Dashboard({ state, act, gamesEnabled = true }: Props & { gamesEnabled?: boolean }) {
   const active = state.people.filter((person) => person.active);
   const debtors = peopleWithBalance(state)
     .filter((person) => person.balance < 0)
@@ -59,7 +59,7 @@ export function Dashboard({ state, act }: Props) {
       <section className="panel stack" aria-labelledby="quick-actions">
         <h2 id="quick-actions">Ações rápidas</h2>
         <div className="actions">
-          <button onClick={() => act({ type: 'createGame' })}>Novo jogo</button>
+          {gamesEnabled && <button onClick={() => act({ type: 'createGame' })}>Novo jogo</button>}
           <button onClick={() => act({ type: 'chooseIndividual' })}>Lançamento individual</button>
           <button onClick={() => act({ type: 'bank' })}>Lançamento bancário</button>
           <button onClick={() => act({ type: 'collective' })}>Crédito coletivo</button>
@@ -72,21 +72,25 @@ export function Dashboard({ state, act }: Props) {
         <div>
           <strong>{debtors.length}</strong> Com saldo negativo
         </div>
-        {gameStates.map((status) => (
-          <div key={status}>
-            <strong>{state.games.filter((game) => game.status === status).length}</strong> {status}
-          </div>
-        ))}
+        {gamesEnabled &&
+          gameStates.map((status) => (
+            <div key={status}>
+              <strong>{state.games.filter((game) => game.status === status).length}</strong>{' '}
+              {status}
+            </div>
+          ))}
       </div>
       <div className="split">
-        <section className="panel">
-          <div className="section-heading">
-            <h2>Jogos em andamento</h2>
-            <a href="#/jogos">Todos os jogos</a>
-          </div>
-          <GameRows games={games} />
-          {!games.length && <p className="muted">Estimativa por pessoa: Não aplicável.</p>}
-        </section>
+        {gamesEnabled && (
+          <section className="panel">
+            <div className="section-heading">
+              <h2>Jogos em andamento</h2>
+              <a href="#/jogos">Todos os jogos</a>
+            </div>
+            <GameRows games={games} />
+            {!games.length && <p className="muted">Estimativa por pessoa: Não aplicável.</p>}
+          </section>
+        )}
         <section className="panel">
           <h2>Saldos negativos</h2>
           {debtors.length ? (
@@ -456,17 +460,29 @@ export function Reversals({ state, act }: Props) {
   );
 }
 
-export function History({ state }: Pick<Props, 'state'>) {
+export function History({
+  state,
+  pagination,
+  onPage,
+}: {
+  state: Pick<Snapshot, 'history'>;
+  pagination?: { page: number; pages: number };
+  onPage?: (page: number) => void;
+}) {
   const [page, setPage] = useState(1);
-  const pages = Math.max(1, Math.ceil(state.history.length / 8));
-  const current = Math.min(page, pages);
-  const events = state.history
-    .slice()
-    .reverse()
-    .slice((current - 1) * 8, current * 8);
+  const pages = pagination?.pages ?? Math.max(1, Math.ceil(state.history.length / 8));
+  const current = pagination?.page ?? Math.min(page, pages);
+  const events = pagination
+    ? state.history
+    : state.history
+        .slice()
+        .reverse()
+        .slice((current - 1) * 8, current * 8);
+  const changePage = onPage ?? setPage;
   return (
     <section className="panel stack">
       <h2>Atividade do administrador</h2>
+      {events.length === 0 && <Empty>Nenhuma operação registrada.</Empty>}
       <ul className="rows">
         {events.map((event) => (
           <li key={event.id} className="row">
@@ -502,7 +518,11 @@ export function History({ state }: Pick<Props, 'state'>) {
       </ul>
       {pages > 1 && (
         <div className="actions">
-          <button className="quiet" disabled={current === 1} onClick={() => setPage(current - 1)}>
+          <button
+            className="quiet"
+            disabled={current === 1}
+            onClick={() => changePage(current - 1)}
+          >
             Anterior
           </button>
           <span>
@@ -511,7 +531,7 @@ export function History({ state }: Pick<Props, 'state'>) {
           <button
             className="quiet"
             disabled={current === pages}
-            onClick={() => setPage(current + 1)}
+            onClick={() => changePage(current + 1)}
           >
             Próxima
           </button>

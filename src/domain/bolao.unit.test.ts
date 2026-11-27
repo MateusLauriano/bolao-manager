@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { exactNumber, moneyCents, planOperation, type PoolState } from './bolao';
+
+const date = '2026-04-01';
+const state: PoolState = {
+  revision: 0n,
+  movements: [],
+  games: [],
+  people: [{ id: 'p', name: 'Pessoa fictícia', active: true, created: date, phone: '', email: '' }],
+};
+
+describe('regras financeiras', () => {
+  it.each([
+    ['Recebimento', 100n, 100n],
+    ['Devolução', -100n, -100n],
+    ['Ajuste positivo', 100n, 0n],
+    ['Ajuste negativo', -100n, 0n],
+  ] as const)('%s gera os efeitos individuais e bancários previstos', (kind, individual, bank) => {
+    const plan = planOperation(
+      state,
+      { type: 'individual', id: 'p', kind, amount: 100, date, description: 'Teste' },
+      date,
+      'test',
+    );
+    expect(plan.movement?.postings.find((entry) => entry.personId)?.value).toBe(individual);
+    expect(plan.movement?.postings.find((entry) => !entry.personId)?.value ?? 0n).toBe(bank);
+    expect(Boolean(plan.warning)).toBe(kind === 'Devolução');
+  });
+
+  it('mantém precisão até o limite do contrato e rejeita valores acima dele', () => {
+    const value = BigInt(Number.MAX_SAFE_INTEGER);
+    expect(BigInt(exactNumber(value))).toBe(value);
+    expect(moneyCents(value)).toContain('90.071.992.547.409,91');
+    expect(() => exactNumber(value + 1n)).toThrow('limite');
+  });
+
+  it('bloqueia inativação com jogo aberto mesmo com saldo zero', () => {
+    expect(() =>
+      planOperation(
+        {
+          ...state,
+          games: [
+            {
+              id: 'j',
+              status: 'Em andamento',
+              description: 'Jogo fictício',
+              draw: date,
+              created: date,
+              contribution: 100,
+              prize: 200,
+              members: ['p'],
+            },
+          ],
+        },
+        { type: 'setActive', id: 'p', active: false },
+        date,
+        'test',
+      ),
+    ).toThrow('Jogo fictício');
+  });
+});

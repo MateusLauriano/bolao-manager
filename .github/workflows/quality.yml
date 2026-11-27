@@ -28,8 +28,10 @@ jobs:
           --health-timeout 5s
           --health-retries 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
         with:
           node-version: 24.13.0
           cache: npm
@@ -40,6 +42,7 @@ jobs:
       - run: npm run test
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
+      - run: npm run test:e2e:real
       - run: npm run build
       - run: npm audit --omit=dev --audit-level=high
       - run: npm audit --audit-level=high

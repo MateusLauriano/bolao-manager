@@ -2,12 +2,20 @@ import type { Entry, Game, Snapshot } from '../../contracts/bolao';
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
 const zone = 'America/Sao_Paulo';
-export const money = (value: number) => currency.format(value / 100);
+export function money(value: number) {
+  const cents = BigInt(Math.round(value));
+  const part = (cents < 0n ? -cents : cents) % 100n;
+  return currency
+    .formatToParts(cents < 0n && cents > -100n ? -0 : cents / 100n)
+    .map((item) => (item.type === 'fraction' ? String(part).padStart(2, '0') : item.value))
+    .join('');
+}
 export const day = (value: string) => value.split('-').reverse().join('/');
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date());
 export const time = (value: string) => new Date(value).toLocaleString('pt-BR', { timeZone: zone });
 export const byName = new Intl.Collator('pt-BR', { sensitivity: 'base' }).compare;
-export const sum = (entries: Entry[]) => entries.reduce((total, entry) => total + entry.value, 0);
+export const sum = (entries: Entry[]) =>
+  Number(entries.reduce((total, entry) => total + BigInt(entry.value), 0n));
 export const personBalance = (state: Snapshot, id: string) =>
   sum(state.entries.filter((entry) => entry.personId === id));
 export function balances(state: Snapshot) {

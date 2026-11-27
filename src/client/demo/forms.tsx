@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react';
 import {
   bankKinds,
   individualKinds,
-  type BolaoSource,
+  type WorkspaceSource,
   type Entry,
   type Game,
   type Operation,
@@ -243,40 +243,46 @@ export function ActionDialog({
 }: {
   action: Action;
   state: Snapshot;
-  source: BolaoSource;
+  source: WorkspaceSource;
   onClose: () => void;
   onSuccess: (state: Snapshot, message: string) => void;
 }) {
   const [preview, setPreview] = useState<Preview>();
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
   const choosingIndividual = action.type === 'chooseIndividual';
   const [person, setPerson] = useState<Person>();
   const [picking, setPicking] = useState(choosingIndividual);
   const form = choosingIndividual
     ? person && definition({ type: 'individual', person })
     : definition(action);
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!form || picking) return;
+    if (!form || picking || pending) return;
     setError('');
+    setPending(true);
     try {
-      if (!form.operation) {
+      if (!form.operation && source.reset) {
         onSuccess(source.reset(), 'Dados de demonstração reiniciados.');
       } else if (preview) {
-        onSuccess(source.confirm(preview), 'Operação registrada.');
-      } else {
-        setPreview(source.preview(form.operation(new FormData(event.currentTarget))));
+        onSuccess(await source.confirm(preview), 'Operação registrada.');
+      } else if (form.operation) {
+        setPreview(await source.preview(form.operation(new FormData(event.currentTarget))));
       }
     } catch (problem) {
       setError(
         problem instanceof Error ? problem.message : 'Não foi possível realizar a operação.',
       );
+    } finally {
+      setPending(false);
     }
   }
   return (
     <Modal
       title={picking ? 'Selecionar participante' : (form?.title ?? 'Lançamento individual')}
-      onClose={onClose}
+      onClose={() => {
+        if (!pending) onClose();
+      }}
     >
       {picking && (
         <ParticipantPicker
@@ -296,6 +302,7 @@ export function ActionDialog({
               <button
                 type="button"
                 className="quiet"
+                disabled={pending}
                 onClick={() => {
                   setError('');
                   setPreview(undefined);
@@ -319,6 +326,7 @@ export function ActionDialog({
             <button
               className="quiet"
               type="button"
+              disabled={pending}
               onClick={
                 preview
                   ? () => {
@@ -333,6 +341,7 @@ export function ActionDialog({
             <button
               key={preview ? 'confirm' : 'preview'}
               type="submit"
+              disabled={pending}
               autoFocus={Boolean(preview)}
             >
               {preview || !form.operation ? 'Confirmar' : 'Ver prévia'}

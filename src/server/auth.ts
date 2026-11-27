@@ -40,10 +40,14 @@ export function registerAuth(server: FastifyInstance, { db, origin, secure }: Au
     }
   });
 
+  async function authenticate(request: FastifyRequest) {
+    const token = readToken(request, cookieName);
+    return db && token ? await readSession(db, token) : undefined;
+  }
+
   server.get('/api/auth/session', async (request, reply) => {
     if (!db) return reply.code(503).send({ code: 'unavailable' });
-    const token = readToken(request, cookieName);
-    const scope = token && (await readSession(db, token));
+    const scope = await authenticate(request);
     if (!scope) return reply.code(401).send({ code: 'unauthenticated' });
     return sessionSchema.parse({ pool: { id: scope.poolId, name: scope.poolName } });
   });
@@ -88,4 +92,5 @@ export function registerAuth(server: FastifyInstance, { db, origin, secure }: Au
     if (token) await revokeSession(db, token);
     return reply.header('Set-Cookie', cookie('', 0)).code(204).send();
   });
+  return authenticate;
 }
