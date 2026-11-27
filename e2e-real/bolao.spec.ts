@@ -133,13 +133,31 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await dialog(page).getByLabel('Custo real (R$)').fill('21');
   await save(page, /21,00/);
   await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Estornar', exact: true }).click();
-  await dialog(page).getByLabel('Valor (R$)').fill('5');
-  await dialog(page).getByLabel('Motivo').fill('Parte do custo devolvida');
+  await page.getByRole('button', { name: 'Corrigir custo real' }).click();
+  await dialog(page).getByLabel('Novo custo real (R$)').fill('16');
+  await dialog(page).getByLabel('Motivo').fill('Custo corrigido');
   await save(page, /16,00/);
   await page.reload();
-  await expect(page.getByText('Parte do custo devolvida')).toBeVisible();
-  await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Custo corrigido/)).toBeVisible();
+  await section(page, 'Dashboard');
+  await page.getByRole('button', { name: 'Faturas em aberto' }).click();
+  await dialog(page)
+    .getByRole('checkbox', { name: /Jogo fictício principal/ })
+    .check();
+  await dialog(page).getByLabel('Descrição').fill('Pagamento da fatura');
+  await save(page, /saldo bancário negativo/);
+  await expect(page.locator('.summary')).toContainText('1 Baixado');
+  await section(page, 'Financeiro');
+  const settlement = page.getByRole('listitem').filter({ hasText: 'Pagamento da fatura' });
+  await settlement.getByText('Registro e referências').click();
+  await expect(settlement.getByRole('link', { name: 'Jogo fictício principal' })).toBeVisible();
+  await expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
+    true,
+  );
+  await section(page, 'Estornos');
+  await page.getByRole('button', { name: 'Estornar integralmente' }).click();
+  await dialog(page).getByLabel('Motivo').fill('Restabelecer obrigação');
+  await save(page, /voltam para Finalizado/);
 
   await section(page, 'Jogos');
   await page.getByRole('button', { name: 'Novo jogo' }).click();
@@ -162,13 +180,10 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
     await expect(page.locator('.summary')).toContainText(text);
   }
   const metrics = page.getByRole('article');
-  for (const [name, value] of [
-    ['Saldo bancário', '16,00'],
-    ['Saldo de contribuição', '10,00'],
-    ['Diferença', '6,00'],
-  ]) {
-    await expect(metrics.filter({ hasText: name })).toContainText(new RegExp('-R\\$\\s*' + value));
-  }
+  await expect(metrics.filter({ hasText: 'Saldo bancário' })).toContainText('0,00');
+  await expect(metrics.filter({ hasText: 'Faturas em aberto' })).toContainText('16,00');
+  await expect(metrics.filter({ hasText: 'Saldo de contribuição' })).toContainText(/-R\$\s*10,00/);
+  await expect(metrics.filter({ hasText: 'Diferença' })).toContainText(/-R\$\s*6,00/);
   await expect(page.getByRole('link', { name: 'Camila Fictícia' })).toBeVisible();
 });
 

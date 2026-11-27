@@ -4,6 +4,7 @@ import { day, money, time, today } from './format';
 
 const balanceLabels = {
   bank: 'Saldo bancário',
+  invoices: 'Faturas em aberto',
   contribution: 'Saldo de contribuição',
   difference: 'Diferença',
 } as const;
@@ -11,15 +12,23 @@ const balanceLabels = {
 export function BalanceCards({
   values,
   dashboard = false,
+  onInvoices,
 }: {
   values: Balances;
   dashboard?: boolean;
+  onInvoices?: () => void;
 }) {
   return (
     <div className={dashboard ? 'metrics dashboard-metrics' : 'metrics'}>
       {(Object.keys(balanceLabels) as (keyof Balances)[]).map((key) => (
         <article className="metric" key={key}>
-          <span>{balanceLabels[key]}</span>
+          {key === 'invoices' && onInvoices ? (
+            <button className="quiet" onClick={onInvoices}>
+              {balanceLabels[key]}
+            </button>
+          ) : (
+            <span>{balanceLabels[key]}</span>
+          )}
           <Amount value={values[key]} />
         </article>
       ))}
@@ -156,8 +165,8 @@ export function Modal({
 export function Effects({ preview }: { preview: Preview }) {
   return (
     <div className="stack">
-      {preview.lines.map((line) => (
-        <p key={line}>{line}</p>
+      {preview.lines.map((line, index) => (
+        <p key={line + index}>{line}</p>
       ))}
       {preview.warning && (
         <p role="alert" className="warning">
@@ -216,10 +225,12 @@ export function Ledger({
   total,
   onReverse,
   canReverse,
+  gameNames,
 }: {
   entries: Entry[];
   total?: number;
   onReverse?: (entry: Entry) => void;
+  gameNames?: Record<string, string>;
   canReverse?: (entry: Entry) => boolean;
 }) {
   const [kind, setKind] = useState('');
@@ -284,6 +295,15 @@ export function Ledger({
                   <p>
                     {entry.id} · {time(entry.recorded)}
                   </p>
+                  {entry.gameIds?.length && (
+                    <ul>
+                      {entry.gameIds.map((id) => (
+                        <li key={id}>
+                          <a href={'#/jogos/' + id}>{gameNames?.[id] ?? id}</a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {(entry.originalId || entry.gameId || entry.collectiveId) && (
                     <p>
                       Vínculos{' '}

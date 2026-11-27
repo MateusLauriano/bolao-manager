@@ -1,7 +1,7 @@
 import { moneyCents } from '../contracts/money';
 import { displayShare } from '../contracts/prize';
 import { describe, expect, it } from 'vitest';
-import { exactNumber, planOperation, type PoolState } from './bolao';
+import { balances, exactNumber, planOperation, type PoolState } from './bolao';
 
 const date = '2026-04-01';
 const state: PoolState = {
@@ -27,6 +27,15 @@ describe('regras financeiras', () => {
     expect(plan.movement?.postings.find((entry) => entry.personId)?.value).toBe(individual);
     expect(plan.movement?.postings.find((entry) => !entry.personId)?.value ?? 0n).toBe(bank);
     expect(Boolean(plan.warning)).toBe(kind === 'Devolução');
+  });
+
+  it('desconta faturas e contribuições do saldo bancário', () => {
+    expect(balances([{ value: 1000n }, { personId: 'p', value: 600n }], 210n)).toEqual({
+      bank: 1000n,
+      invoices: 210n,
+      contribution: 600n,
+      difference: 190n,
+    });
   });
 
   it('mantém precisão até o limite do contrato e rejeita valores acima dele', () => {

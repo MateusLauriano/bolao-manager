@@ -15,7 +15,7 @@ import { join } from 'node:path';
 import { buildServer } from '../src/server/app.js';
 import { openPostgres } from '../src/infrastructure/persistence/postgres.js';
 import { localDay } from '../src/domain/bolao.js';
-import type { Operation, Preview } from '../src/contracts/bolao.js';
+import type { Operation, Preview, Snapshot } from '../src/contracts/bolao.js';
 
 const pointer = '.bolao-validation';
 const lock = '.bolao-validation.lock';
@@ -135,8 +135,8 @@ async function seed(databaseUrl: string, password: string) {
     if (session.statusCode !== 204) throw new Error('Falha ao autenticar no banco de validação.');
     const cookie = String(session.headers['set-cookie']).split(';')[0];
     const date = localDay(new Date());
+    const headers = { origin: origin.origin, cookie };
     async function execute(operation: Operation) {
-      const headers = { origin: origin.origin, cookie };
       const preview = await app.inject({
         method: 'POST',
         url: '/api/bolao/preview',
@@ -179,6 +179,36 @@ async function seed(databaseUrl: string, password: string) {
     await game('Sorteio fictício B');
     const completed = await game('Sorteio fictício finalizado');
     await execute({ type: 'finishGame', id: completed, amount: 2100, date });
+    await execute({
+      type: 'correctGameCost',
+      id: completed,
+      amount: 2300,
+      date,
+      description: 'Correção fictícia de custo',
+    });
+    const settled = await game('Sorteio fictício baixado');
+    await execute({ type: 'finishGame', id: settled, amount: 1750, date });
+    const payment = await execute({
+      type: 'settleGames',
+      ids: [settled],
+      date,
+      description: 'Pagamento fictício',
+    });
+    const snapshot = await app.inject({ url: '/api/bolao', headers });
+    const bank = snapshot.json<Snapshot>().entries.find((entry) => entry.operationId === payment);
+    if (!bank) throw new Error('Baixa fictícia ausente no extrato.');
+    await execute({
+      type: 'reverseSettlement',
+      id: bank.id,
+      date,
+      description: 'Estorno fictício',
+    });
+    await execute({
+      type: 'settleGames',
+      ids: [settled],
+      date,
+      description: 'Novo pagamento fictício',
+    });
     const cancelled = await game('Sorteio fictício cancelado');
     await execute({ type: 'cancelGame', id: cancelled });
     await participant('Camila Fictícia');

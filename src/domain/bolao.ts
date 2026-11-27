@@ -18,7 +18,10 @@ export type FinancialKind =
   | 'game_charge'
   | 'game_finalize'
   | 'game_cancel'
-  | 'game_cost_reversal';
+  | 'game_cost_reversal'
+  | 'game_cost_correction'
+  | 'game_settlement'
+  | 'game_settlement_reversal';
 
 export const labels: Record<FinancialKind, string> = {
   opening: 'Saldo Inicial',
@@ -36,6 +39,9 @@ export const labels: Record<FinancialKind, string> = {
   game_finalize: 'Custo de jogo',
   game_cancel: 'Cancelamento de jogo',
   game_cost_reversal: 'Estorno',
+  game_cost_correction: 'Correção de custo',
+  game_settlement: 'Baixa financeira de jogos',
+  game_settlement_reversal: 'Estorno de baixa financeira',
 };
 
 export type Posting = {
@@ -54,6 +60,7 @@ export type Movement = {
   description: string;
   postings: Posting[];
   beneficiaries?: string[];
+  obligations?: { gameId: string; value: bigint }[];
 };
 
 export type PoolState = {
@@ -73,6 +80,7 @@ export type Plan = {
   person?: { before?: Person; after: Person };
   game?: { before?: Game; after: Game };
   movement?: FinancialDraft;
+  financialGames?: { ids: string[]; status: 'Finalizado' | 'Baixado' };
   subject?: Person;
   lines?: string[];
   warning?: string;
@@ -92,14 +100,14 @@ export class RuleError extends Error {
 export const sumCents = (entries: readonly { value: bigint }[]) =>
   entries.reduce((total, entry) => total + entry.value, 0n);
 
-export function balances(postings: readonly Omit<Posting, 'id'>[]) {
+export function balances(postings: readonly Omit<Posting, 'id'>[], invoices = 0n) {
   let bank = 0n;
   let contribution = 0n;
   for (const entry of postings) {
     if (entry.personId) contribution += entry.value;
     else bank += entry.value;
   }
-  return { bank, contribution, difference: bank - contribution };
+  return { bank, invoices, contribution, difference: bank - invoices - contribution };
 }
 
 export function exactNumber(value: bigint) {
@@ -131,7 +139,7 @@ const individualTypes: Record<string, FinancialKind> = {
   'Ajuste negativo': 'negative_adjustment',
 };
 const individualReversible = new Set<FinancialKind>(Object.values(individualTypes));
-const bankReversible = new Set<FinancialKind>(['bank_deposit', 'bank_withdrawal', 'game_finalize']);
+const bankReversible = new Set<FinancialKind>(['bank_deposit', 'bank_withdrawal']);
 
 export function reversible(type: FinancialKind, personId?: string) {
   return personId ? individualReversible.has(type) : bankReversible.has(type);
@@ -209,7 +217,8 @@ function gamePlan(
         gameId: before.id,
         date: operation.date,
         description: before.description,
-        postings: [{ value: -BigInt(operation.amount) }],
+        postings: [],
+        obligations: [{ gameId: before.id, value: BigInt(operation.amount) }],
       },
     };
   }
@@ -363,12 +372,6 @@ export function planOperation(
       }
       if (!reversible(original.type, selected.personId))
         throw new RuleError('O lançamento selecionado não permite estorno.');
-      if (
-        original.type === 'game_finalize' &&
-        (!original.gameId || findGame(state, original.gameId).status !== 'Finalizado')
-      ) {
-        throw new RuleError('Só é possível estornar o custo de um jogo finalizado.');
-      }
       const subject = selected.personId ? findPerson(state, selected.personId) : undefined;
       if (subject) requireActive(state, [subject.id]);
       const sign = selected.value > 0n ? 1n : -1n;
@@ -384,11 +387,7 @@ export function planOperation(
       return {
         subject,
         movement: {
-          type: subject
-            ? 'individual_reversal'
-            : original.type === 'game_finalize'
-              ? 'game_cost_reversal'
-              : 'bank_reversal',
+          type: subject ? 'individual_reversal' : 'bank_reversal',
           gameId: original.gameId,
           date: operation.date,
           description,
@@ -401,6 +400,10 @@ export function planOperation(
         description: `Estorno de ${labels[original.type]} · ${description}`,
       };
     }
+    case 'correctGameCost':
+    case 'settleGames':
+    case 'reverseSettlement':
+      return obligationPlan(state, operation);
     case 'pix':
       return { pix: operation.pix, description: 'Configuração de PIX atualizada' };
     case 'message': {
@@ -426,6 +429,95 @@ export function planOperation(
   }
 }
 
+export function obligationPlan(
+  state: PoolState,
+  operation: Extract<
+    ValidatedOperation,
+    { type: 'correctGameCost' | 'settleGames' | 'reverseSettlement' }
+  >,
+): Plan {
+  const { date, description } = operation;
+  if (operation.type === 'reverseSettlement') {
+    const original = state.movements.find(
+      (movement) =>
+        movement.type === 'game_settlement' &&
+        movement.postings.some((posting) => posting.id === operation.id),
+    );
+    if (!original?.obligations?.length)
+      throw new RuleError('Baixa financeira não encontrada.', 404);
+    if (state.movements.some((movement) => movement.originalId === original.id))
+      throw new RuleError('Esta baixa já foi estornada.');
+    if (date < original.date)
+      throw new RuleError('A data do estorno deve ser igual ou posterior à da baixa.');
+    const ids = original.obligations.map(({ gameId }) => gameId);
+    if (ids.some((id) => findGame(state, id).status !== 'Baixado'))
+      throw new RuleError('Os jogos da baixa precisam estar baixados.');
+    return {
+      description: `Estorno de baixa financeira · ${description}`,
+      lines: [`${ids.length} jogo(s) voltam para Finalizado.`],
+      financialGames: { ids, status: 'Finalizado' },
+      movement: {
+        type: 'game_settlement_reversal',
+        date,
+        description,
+        originalId: original.id,
+        postings: original.postings.map(({ value }) => ({ value: -value })),
+        obligations: original.obligations.map(({ gameId, value }) => ({ gameId, value: -value })),
+      },
+    };
+  }
+  const ids = operation.type === 'correctGameCost' ? [operation.id] : operation.ids;
+  if (new Set(ids).size !== ids.length) throw new RuleError('Há jogos repetidos na seleção.');
+  const selected = ids.map((id) => {
+    const game = findGame(state, id);
+    if (game.status !== 'Finalizado' || !game.obligation)
+      throw new RuleError('A operação exige jogos finalizados com obrigação em aberto.');
+    if (date < game.obligation.date)
+      throw new RuleError(
+        'A data efetiva deve ser igual ou posterior à constituição da obrigação.',
+      );
+    return { game, obligation: game.obligation };
+  });
+  if (operation.type === 'correctGameCost') {
+    const [{ game, obligation }] = selected;
+    const change = BigInt(operation.amount) - BigInt(obligation.current);
+    if (!change) throw new RuleError('Informe um custo diferente do custo vigente.');
+    return {
+      description: `Correção de custo · ${game.description} · ${description}`,
+      lines: [
+        `Custo vigente: ${moneyCents(BigInt(obligation.current))} → ${moneyCents(BigInt(operation.amount))}`,
+      ],
+      movement: {
+        type: 'game_cost_correction',
+        date,
+        description,
+        postings: [],
+        obligations: [{ gameId: game.id, value: change }],
+      },
+    };
+  }
+  const obligations = selected.map(({ game, obligation }) => ({
+    gameId: game.id,
+    value: -BigInt(obligation.current),
+  }));
+  const value = sumCents(obligations);
+  return {
+    description: `Baixa financeira de jogos · ${description}`,
+    lines: [
+      `${ids.length} jogo(s) · ${moneyCents(-value)}`,
+      ...selected.map(
+        ({ game, obligation }) => `${game.description} · ${moneyCents(BigInt(obligation.current))}`,
+      ),
+    ],
+    warning:
+      balances(state.movements.flatMap((movement) => movement.postings)).bank + value < 0n
+        ? 'Esta baixa deixará o saldo bancário negativo.'
+        : undefined,
+    financialGames: { ids, status: 'Baixado' },
+    movement: { type: 'game_settlement', date, description, postings: [{ value }], obligations },
+  };
+}
+
 export function financialEffects(state: PoolState, plan: Plan) {
   const before = state.movements.flatMap((movement) => movement.postings);
   const additions = plan.movement?.postings ?? [];
@@ -434,10 +526,14 @@ export function financialEffects(state: PoolState, plan: Plan) {
   exactNumber(changes.bank);
   exactNumber(changes.contribution);
   const after = [...before, ...additions];
-  const asNumbers = (postings: readonly Omit<Posting, 'id'>[]) => {
-    const totals = balances(postings);
+  const openInvoices = sumCents(state.movements.flatMap((movement) => movement.obligations ?? []));
+  const nextInvoices = openInvoices + sumCents(plan.movement?.obligations ?? []);
+  if (nextInvoices < 0n) throw new RuleError('Saldo de faturas inválido.');
+  const asNumbers = (postings: readonly Omit<Posting, 'id'>[], invoices: bigint) => {
+    const totals = balances(postings, invoices);
     return {
       bank: exactNumber(totals.bank),
+      invoices: exactNumber(totals.invoices),
       contribution: exactNumber(totals.contribution),
       difference: exactNumber(totals.difference),
     };
@@ -452,8 +548,8 @@ export function financialEffects(state: PoolState, plan: Plan) {
   for (const value of individual.values()) exactNumber(value);
   const subject = plan.subject;
   return {
-    before: asNumbers(before),
-    after: asNumbers(after),
+    before: asNumbers(before, openInvoices),
+    after: asNumbers(after, nextInvoices),
     person: subject
       ? {
           name: subject.name,

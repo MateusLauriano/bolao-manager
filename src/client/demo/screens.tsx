@@ -18,7 +18,7 @@ import {
 import type { Action } from './forms';
 
 type Props = { state: Snapshot; act: (action: Action) => void };
-const gameStates = ['Em andamento', 'Finalizado', 'Cancelado'] as const;
+const gameStates = ['Em andamento', 'Finalizado', 'Baixado', 'Cancelado'] as const;
 const gameUrl = (id: string) => '#/jogos/' + id;
 const personUrl = (id: string) => '#/participantes/' + id;
 
@@ -90,7 +90,11 @@ export function Dashboard({ state, act }: Props) {
   const games = openGames(state).sort((a, b) => a.draw.localeCompare(b.draw));
   return (
     <div className="stack">
-      <BalanceCards values={balances(state)} dashboard />
+      <BalanceCards
+        values={balances(state)}
+        dashboard
+        onInvoices={() => act({ type: 'settleGames' })}
+      />
       <section className="panel stack" aria-labelledby="quick-actions">
         <h2 id="quick-actions">Ações rápidas</h2>
         <div className="actions quick-actions">
@@ -336,7 +340,7 @@ export function Games({ state, act }: Props) {
 export function GameDetail({ state, act, id }: Props & { id: string }) {
   const game = state.games.find((item) => item.id === id);
   if (!game) return <Empty>Jogo não encontrado.</Empty>;
-  const entries = state.entries.filter((entry) => entry.gameId === id && !entry.personId);
+  const obligation = game.obligation;
   return (
     <div className="stack">
       <a href="#/jogos">← Jogos</a>
@@ -392,13 +396,48 @@ export function GameDetail({ state, act, id }: Props & { id: string }) {
         </ul>
         <p className="muted">O administrador entra no rateio do prêmio estimado.</p>
       </section>
-      {game.status === 'Finalizado' && (
-        <Ledger
-          key={id}
-          entries={entries}
-          canReverse={(entry) => Boolean(entry.reversible && remaining(state, entry) > 0)}
-          onReverse={(entry) => reverseAction(state, act, entry)}
-        />
+      {obligation && (
+        <section className="panel stack">
+          <h2>Situação financeira</h2>
+          <p>
+            {game.status === 'Finalizado' ? 'Pendente de baixa' : 'Baixado'} · Despesa em{' '}
+            {day(obligation.date)}
+          </p>
+          <dl className="effects">
+            <div>
+              <dt>Custo real original</dt>
+              <dd>{money(obligation.original)}</dd>
+            </div>
+            <div>
+              <dt>Custo real vigente</dt>
+              <dd>{money(obligation.current)}</dd>
+            </div>
+          </dl>
+          {game.status === 'Finalizado' && (
+            <div className="actions">
+              <button onClick={() => act({ type: 'correctGameCost', game })}>
+                Corrigir custo real
+              </button>
+            </div>
+          )}
+          <ul className="rows">
+            {obligation.events.map((event) => (
+              <li key={event.id} className="row">
+                <div>
+                  <strong>{event.kind}</strong>
+                  <p>
+                    {day(event.date)} · {event.description}
+                  </p>
+                  <details>
+                    <summary>Referência</summary>
+                    {event.id}
+                  </details>
+                </div>
+                <Amount value={event.change} />
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
     </div>
   );
@@ -410,11 +449,15 @@ export function Finance({ state, act }: Props) {
       <BalanceCards values={balances(state)} />
       <div className="actions">
         <button onClick={() => act({ type: 'bank' })}>Novo lançamento bancário</button>
+        <button className="quiet" onClick={() => act({ type: 'settleGames' })}>
+          Baixa financeira de jogos
+        </button>
         <a href="#/estornos">Consultar estornos</a>
       </div>
       <Ledger
         entries={state.entries.filter((entry) => !entry.personId)}
         total={balances(state).bank}
+        gameNames={Object.fromEntries(state.games.map((game) => [game.id, game.description]))}
         canReverse={(entry) => Boolean(entry.reversible && remaining(state, entry) > 0)}
         onReverse={(entry) => reverseAction(state, act, entry)}
       />
@@ -468,10 +511,17 @@ export function Collective({ state, act }: Props) {
 
 export function Reversals({ state, act }: Props) {
   const eligible = state.entries
-    .filter((entry) => entry.reversible && remaining(state, entry) > 0)
+    .filter(
+      (entry) =>
+        (entry.reversible && remaining(state, entry) > 0) ||
+        (entry.kind === 'Baixa financeira de jogos' && !reversed(state, entry.id).length),
+    )
     .reverse();
   const completed = state.entries.filter(
-    (entry) => entry.kind === 'Estorno' || entry.kind === 'Estorno coletivo',
+    (entry) =>
+      entry.kind === 'Estorno' ||
+      entry.kind === 'Estorno coletivo' ||
+      entry.kind === 'Estorno de baixa financeira',
   );
   return (
     <div className="stack">
@@ -492,8 +542,17 @@ export function Reversals({ state, act }: Props) {
                 </div>
                 <div className="row-end">
                   <span>Disponível {money(remaining(state, entry))}</span>
-                  <button className="quiet" onClick={() => reverseAction(state, act, entry)}>
-                    Estornar
+                  <button
+                    className="quiet"
+                    onClick={() =>
+                      entry.kind === 'Baixa financeira de jogos'
+                        ? act({ type: 'reverseSettlement', entry })
+                        : reverseAction(state, act, entry)
+                    }
+                  >
+                    {entry.kind === 'Baixa financeira de jogos'
+                      ? 'Estornar integralmente'
+                      : 'Estornar'}
                   </button>
                 </div>
               </li>
@@ -547,8 +606,10 @@ export function History({
                 </p>
                 {event.references.length > 0 && <p>Referências {event.references.join(' · ')}</p>}
                 <p>
-                  Variação do caixa {money(event.bankChange)} · Variação das contribuições{' '}
-                  {money(event.contributionChange)}
+                  Variação do caixa {money(event.bankChange)}
+                  {event.invoicesChange !== undefined &&
+                    ` · Variação das faturas ${money(event.invoicesChange)}`}{' '}
+                  · Variação das contribuições {money(event.contributionChange)}
                 </p>
                 {event.before && (
                   <p>

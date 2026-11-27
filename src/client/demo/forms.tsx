@@ -10,17 +10,22 @@ import {
   type Preview,
   type Snapshot,
 } from '../../contracts/bolao';
-import { Amount, Empty, Effects, EffectiveDate, Field, Modal, Select } from './components';
-import { byName, money, peopleWithBalance, today } from './format';
+import { Amount, Empty, Effects, EffectiveDate, Field, Modal, Period, Select } from './components';
+import { byName, day, money, peopleWithBalance, today } from './format';
 
 type FormAction =
   | { type: 'createPerson' | 'createGame' | 'bank' | 'collective' | 'reset' }
   | { type: 'editPerson' | 'individual' | 'setActive'; person: Person }
   | { type: 'editGame' | 'finishGame' | 'cancelGame'; game: Game }
   | { type: 'reverse' | 'reverseCollective'; entry: Entry; limit: number }
+  | { type: 'settleGames' }
+  | { type: 'correctGameCost'; game: Game }
+  | { type: 'reverseSettlement'; entry: Entry }
   | { type: 'pix'; pix: string; demo?: boolean };
 
 export type Action = FormAction | { type: 'chooseIndividual' };
+
+const settlementLabel = 'Baixa financeira de jogos';
 
 const value = (data: FormData, field: string) => String(data.get(field) ?? '');
 function cents(data: FormData, field = 'amount') {
@@ -31,7 +36,12 @@ function cents(data: FormData, field = 'amount') {
   return Number(whole) * 100 + Number(decimal.padEnd(2, '0'));
 }
 
-function definition(action: FormAction): {
+function definition(
+  action: FormAction,
+  state: Snapshot,
+  bankKind: string,
+  setBankKind: (kind: string) => void,
+): {
   title: string;
   fields?: ReactNode;
   operation?: (data: FormData) => Operation;
@@ -111,18 +121,80 @@ function definition(action: FormAction): {
         }),
       };
     case 'bank':
+    case 'settleGames': {
+      const settling = action.type === 'settleGames' || bankKind === settlementLabel;
       return {
-        title: 'Lançamento bancário',
+        title: action.type === 'bank' ? 'Lançamento bancário' : settlementLabel,
         fields: (
           <>
-            <Select label="Tipo" name="kind" values={bankKinds} />
-            {payment}
+            {action.type === 'bank' && (
+              <label>
+                Tipo
+                <select value={bankKind} onChange={(event) => setBankKind(event.target.value)}>
+                  {[...bankKinds, settlementLabel].map((kind) => (
+                    <option key={kind}>{kind}</option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {settling ? (
+              <>
+                <SettlementPicker games={state.games} />
+                <Field label="Descrição" name="description" />
+                <Field label="Data efetiva do pagamento" name="date" type="date" value={today()} />
+              </>
+            ) : (
+              payment
+            )}
+          </>
+        ),
+        operation: (data) =>
+          settling
+            ? {
+                type: 'settleGames',
+                ids: data.getAll('gameIds').map(String),
+                date: value(data, 'date'),
+                description: value(data, 'description'),
+              }
+            : { type: 'bank', kind: bankKind as (typeof bankKinds)[number], ...moneyFields(data) },
+      };
+    }
+    case 'correctGameCost':
+      return {
+        title: 'Corrigir custo real',
+        fields: (
+          <>
+            <p>
+              {action.game.description} · Custo vigente {money(action.game.obligation!.current)}
+            </p>
+            <Field label="Novo custo real (R$)" name="amount" />
+            <Field label="Motivo" name="description" />
+            <EffectiveDate />
           </>
         ),
         operation: (data) => ({
-          type: 'bank',
-          kind: value(data, 'kind') as (typeof bankKinds)[number],
+          type: 'correctGameCost',
+          id: action.game.id,
           ...moneyFields(data),
+        }),
+      };
+    case 'reverseSettlement':
+      return {
+        title: 'Estornar baixa financeira',
+        fields: (
+          <>
+            <p>
+              {action.entry.description} · {money(-action.entry.value)}
+            </p>
+            <Field label="Motivo" name="description" />
+            <EffectiveDate />
+          </>
+        ),
+        operation: (data) => ({
+          type: 'reverseSettlement',
+          id: action.entry.id,
+          date: value(data, 'date'),
+          description: value(data, 'description'),
         }),
       };
     case 'collective':
@@ -260,9 +332,10 @@ export function ActionDialog({
   const choosingIndividual = action.type === 'chooseIndividual';
   const [person, setPerson] = useState<Person>();
   const [picking, setPicking] = useState(choosingIndividual);
+  const [bankKind, setBankKind] = useState<string>(bankKinds[0]);
   const form = choosingIndividual
-    ? person && definition({ type: 'individual', person })
-    : definition(action);
+    ? person && definition({ type: 'individual', person }, state, bankKind, setBankKind)
+    : definition(action, state, bankKind, setBankKind);
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form || picking || pending) return;
@@ -417,6 +490,71 @@ function ParticipantPicker({
           {backLabel}
         </button>
       </div>
+    </div>
+  );
+}
+
+function SettlementPicker({ games }: { games: Game[] }) {
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const [selected, setSelected] = useState<string[]>([]);
+  const pending = games.filter((game) => game.status === 'Finalizado' && game.obligation);
+  const visible = pending.filter(
+    (game) => (!from || game.closed! >= from) && (!to || game.closed! <= to),
+  );
+  const chosen = pending.filter((game) => selected.includes(game.id));
+  const total = chosen.reduce((value, game) => value + BigInt(game.obligation!.current), 0n);
+  return (
+    <div className="stack">
+      <div className="filters">
+        <Period from={from} to={to} onFrom={setFrom} onTo={setTo} />
+      </div>
+      {visible.length ? (
+        <>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => setSelected([...new Set([...selected, ...visible.map(({ id }) => id)])])}
+          >
+            Selecionar todos do período
+          </button>
+          <ul className="rows">
+            {visible.map((game) => (
+              <li key={game.id} className="row">
+                <label className="settlement-option">
+                  <input
+                    type="checkbox"
+                    checked={selected.includes(game.id)}
+                    onChange={(event) =>
+                      setSelected(
+                        event.target.checked
+                          ? [...selected, game.id]
+                          : selected.filter((id) => id !== game.id),
+                      )
+                    }
+                  />
+                  <span>
+                    {game.description} · {day(game.closed!)} · {money(game.obligation!.current)}
+                  </span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <Empty>Nenhum jogo pendente no período.</Empty>
+      )}
+      {chosen.map(({ id }) => (
+        <input key={id} type="hidden" name="gameIds" value={id} />
+      ))}
+      <p aria-live="polite">
+        {chosen.length} jogo(s) selecionado(s) · {money(Number(total))}
+      </p>
+      {chosen.length > 0 && (
+        <button type="button" className="quiet" onClick={() => setSelected([])}>
+          Limpar seleção
+        </button>
+      )}
     </div>
   );
 }

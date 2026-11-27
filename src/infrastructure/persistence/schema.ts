@@ -98,7 +98,7 @@ export const participants = pgTable(
   ],
 );
 
-export const gameStatus = pgEnum('game_status', ['open', 'finalized', 'cancelled']);
+export const gameStatus = pgEnum('game_status', ['open', 'finalized', 'cancelled', 'settled']);
 export const games = pgTable(
   'games',
   {
@@ -157,6 +157,9 @@ export const operationType = pgEnum('operation_type', [
   'individual_reversal',
   'bank_reversal',
   'game_cost_reversal',
+  'game_cost_correction',
+  'game_settlement',
+  'game_settlement_reversal',
 ]);
 export const operations = pgTable(
   'financial_operations',
@@ -303,4 +306,24 @@ export const idempotencyKeys = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.poolId, t.operation, t.key] })],
+);
+
+export const obligationEntries = pgTable(
+  'obligation_entries',
+  {
+    poolId: poolId(),
+    operationId: uuid('operation_id').notNull(),
+    gameId: uuid('game_id').notNull(),
+    amountCents: cents('amount_cents'),
+  },
+  (t) => [
+    primaryKey({ columns: [t.poolId, t.operationId, t.gameId] }),
+    foreignKey({
+      columns: [t.poolId, t.operationId],
+      foreignColumns: [operations.poolId, operations.id],
+    }),
+    foreignKey({ columns: [t.poolId, t.gameId], foreignColumns: [games.poolId, games.id] }),
+    check('obligation_entries_nonzero', sql`${t.amountCents} <> 0`),
+    index().on(t.poolId, t.gameId),
+  ],
 );

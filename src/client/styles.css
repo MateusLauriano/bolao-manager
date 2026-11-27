@@ -225,7 +225,7 @@ nav a[aria-current] {
 .metrics {
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .metric,
 .panel {
@@ -688,5 +688,28 @@ dialog .icon-button {
   .quick-actions button {
     flex-direction: column;
     gap: 0.2rem;
+  }
+}
+
+.metric > button {
+  justify-self: start;
+  text-align: left;
+}
+.settlement-option {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  overflow-wrap: anywhere;
+}
+.settlement-option input {
+  width: auto;
+  flex: none;
+}
+@media (max-width: 560px) {
+  .dashboard-metrics .metric:nth-child(2) {
+    grid-column: 1 / -1;
+    padding-bottom: 0.55rem;
+    margin-bottom: 0.55rem;
+    border-bottom: 1px solid var(--border);
   }
 }

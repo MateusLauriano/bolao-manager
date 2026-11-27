@@ -1,6 +1,6 @@
 # Bolão Manager --- Especificação Negocial (EN)
 
-Versão 2.0 \| 26/11/2026 \| Base negocial consolidada
+Versão 2.1 \| 27/11/2026 \| Base negocial consolidada
 
 ## 1. Objetivo e escopo
 
@@ -8,7 +8,7 @@ Substituir o controle atual do bolão por aplicação responsiva, em reais, para
 
 ## 2. Conceitos financeiros
 
-Saldo individual (SI): crédito positivo, dívida negativa ou zero. Saldo de Contribuição (SC): soma dos saldos individuais de todos os participantes. Saldo Bancário (SB): caixa registrado. Diferença (D) = SB − SC; não equivale necessariamente a lucro. Todos podem ser negativos. Administrador não paga contribuição, não tem SI e conta como uma participação adicional na estimativa de prêmio.
+Saldo individual (SI): crédito positivo, dívida negativa ou zero. Saldo de Contribuição (SC): soma dos saldos individuais de todos os participantes. Saldo Bancário (SB): caixa registrado. Faturas em aberto (FA) somam os custos reais vigentes dos jogos finalizados e pendentes de baixa. Diferença (D) = SB − FA − SC; não equivale necessariamente a lucro. SB, SC e D podem ser negativos. FA é derivado e não admite ajuste manual. Administrador não paga contribuição, não tem SI e conta como uma participação adicional na estimativa de prêmio.
 
 ## 3. Participantes
 
@@ -18,22 +18,26 @@ Nome obrigatório, único ignorando caixa e espaços normalizados; telefone com 
 
 Para participante ativo, informar tipo, valor positivo, descrição obrigatória e data efetiva. Registro automático de data/hora. Confirmar antes de efetivar.
 
-  Operação               SI e SC   SB      D
-  ---------------------- --------- ------- -------
-  Recebimento            \+        \+      igual
-  Devolução              −         −       igual
-  Ajuste positivo        \+        igual   −
-  Ajuste negativo        −         igual   \+
-  Entrada bancária       igual     \+      \+
-  Saída bancária         igual     −       −
-  Cadastro de jogo       −         igual   \+
-  Cancelamento de jogo   \+        igual   −
-  Finalização de jogo    igual     −       −
-  Crédito coletivo       \+        \+      igual
+| Operação | SB | FA | SC | D |
+| --- | --- | --- | --- | --- |
+| Recebimento | \+ | 0 | \+ | 0 |
+| Devolução | − | 0 | − | 0 |
+| Ajuste positivo | 0 | 0 | \+ | − |
+| Ajuste negativo | 0 | 0 | − | \+ |
+| Entrada bancária | \+ | 0 | 0 | \+ |
+| Saída bancária | − | 0 | 0 | − |
+| Crédito coletivo | \+ | 0 | \+ | 0 |
+| Cadastro de jogo | 0 | 0 | − | \+ |
+| Cancelamento de jogo | 0 | 0 | \+ | − |
+| Finalização de jogo | 0 | \+ | 0 | − |
+| Correção aumentando custo | 0 | \+ | 0 | − |
+| Correção reduzindo custo | 0 | − | 0 | \+ |
+| Baixa financeira | − | − | 0 | 0 |
+| Estorno de baixa | \+ | \+ | 0 | 0 |
 
 Devolução representa saída real e pode superar o saldo individual. A prévia deve alertar quando o saldo resultante for negativo. Ajuste não movimenta caixa. Exemplo: SI −10, recebimento 50, SI 40; SB e SC aumentam 50. Ajuste positivo de 10 para perdoar dívida aumenta SC em 10 sem mudar SB.
 
-Estornos individuais e bancários totais ou parciais vinculados ao original, motivo e data efetiva obrigatórios, efeito inverso, soma dos estornos limitada ao original; não estornar estorno. Participante precisa estar ativo para estorno que afete seu saldo. Não apagar nem editar lançamento confirmado.
+Estornos individuais e de entradas/saídas bancárias avulsas, totais ou parciais vinculados ao original, motivo e data efetiva obrigatórios, efeito inverso, soma dos estornos limitada ao original; não estornar estorno. Participante precisa estar ativo para estorno que afete seu saldo. Não apagar nem editar lançamento confirmado.
 
 ## 5. Crédito coletivo
 
@@ -47,9 +51,11 @@ Cadastro: descrição, data do sorteio, prêmio estimado positivo, contribuiçã
 
 Editar apenas descrição, sorteio e estimativa de jogos em andamento; auditar antes/depois. Contribuição e participantes imutáveis; para corrigir contribuição cancelar e recadastrar.
 
-Finalizar somente em andamento: custo real positivo e data efetiva do pagamento; debitar exclusivamente SB, estado Finalizado. Custo pode diferir das contribuições. Estorno do custo total/parcial vinculado, aumenta SB, mantém estado.
+Todos os jogos são pagos com cartão de crédito. O MVP não controla cartões individuais, operadoras, vencimentos nem mês de referência. Finalizar somente jogo Em andamento, informando custo real positivo e data efetiva da despesa. A finalização constitui a obrigação, aumenta FA e reduz D. SB, SC e extrato bancário permanecem iguais.
 
-Cancelar somente em andamento: devolver integralmente cobranças originais, sem alterar SB, estado Cancelado. Bloquear se algum vinculado estiver inativo, identificar quem reativar. Não reabrir jogos encerrados nem editar seus campos.
+Corrigir o custo somente em jogos Finalizados. Informar novo custo positivo, motivo e data efetiva, revisar a prévia e confirmar. Registrar a diferença em relação ao custo vigente como movimentação da obrigação e preservar o custo original e as correções anteriores. Alterações em FA e D têm o mesmo valor e sinais opostos. Estornar a baixa integralmente antes de corrigir um jogo Baixado.
+
+Cancelar somente em andamento: devolver integralmente cobranças originais, sem alterar SB, estado Cancelado. Bloquear se algum vinculado estiver inativo, identificar quem reativar. Os dados cadastrais ficam bloqueados após o encerramento. Somente o estorno integral da baixa retorna um jogo Baixado a Finalizado.
 
 Estimativa individual = prêmio estimado / (quantidade originalmente vinculada + 1 administrador). Não muda com novos cadastros; recalcular se estimativa editada. Exemplo: 34 milhões / 39 = R\$ 871.794,87. Não distribui prêmio automaticamente. Consultar detalhes, participantes, custos e filtros por estado, cadastro, encerramento e sorteio; mais recentes primeiro.
 
@@ -57,15 +63,19 @@ Estimativa individual = prêmio estimado / (quantidade originalmente vinculada +
 
 Entradas e saídas específicas com valor positivo, descrição, data efetiva; afetam exclusivamente SB e D. Exemplos: aporte, tarifa, rendimento, retirada do administrador e saldo inicial. Estornos vinculados conforme seção 4. Saldo negativo permitido.
 
+Baixa financeira de jogos: selecionar um, vários ou todos os jogos Finalizados de um período. Informar descrição e data efetiva do pagamento, igual ou posterior à constituição de todas as obrigações selecionadas. A prévia mostra o total calculado pelos custos vigentes, impactos e alerta se SB ficar negativo. A confirmação gera uma saída bancária única e vinculada aos jogos, liquida cada obrigação por inteiro e muda o estado para Baixado.
+
+Estorno de baixa: informar motivo e data efetiva igual ou posterior à baixa original, revisar a prévia e confirmar. A operação gera uma entrada bancária pelo valor original, restabelece todas as obrigações e retorna todos os jogos vinculados a Finalizado. O histórico permanece disponível. Cada baixa admite um único estorno integral e os jogos podem ser corrigidos ou baixados novamente. Estorno de estorno é vedado.
+
 ## 8. Dashboard e extratos
 
-Dashboard: SB, SC, D, ativos, negativos, contagens de jogos por estado, jogos em andamento com descrição, sorteio, prêmio, contribuição e estimativa individual. Negativos ordenados do maior débito ao menor. Atualização imediata após confirmação; estados vazios claros e "Não aplicável" quando não houver estimativa. Ações rápidas para novo jogo, lançamento individual, lançamento bancário e crédito coletivo. No lançamento individual, selecionar ou trocar um participante ativo por pesquisa parcial, ignorando caixa e acentos, em lista alfabética com o saldo atual. O administrador permanece no dashboard após confirmar ou desistir.
+Dashboard: SB em destaque, FA clicável para consultar jogos pendentes e iniciar a baixa, SC, D, ativos, negativos, contagens de jogos por estado, jogos em andamento com descrição, sorteio, prêmio, contribuição e estimativa individual. Negativos ordenados do maior débito ao menor. Atualização imediata após confirmação; estados vazios claros e "Não aplicável" quando não houver estimativa. Ações rápidas para novo jogo, lançamento individual, lançamento bancário e crédito coletivo. No lançamento individual, selecionar ou trocar um participante ativo por pesquisa parcial, ignorando caixa e acentos, em lista alfabética com o saldo atual. O administrador permanece no dashboard após confirmar ou desistir.
 
 Extratos individual e bancário: data efetiva, descrição, tipo, valor assinado, referência quando aplicável, saldo atual; data/hora de registro consultável. Filtros inclusivos por período efetivo e tipo; ordem recente padrão, opção por valor. Extrato bancário só contém operações que afetam caixa. Sem gráficos avançados ou exportação de consultas no MVP.
 
 ## 9. WhatsApp
 
-Uma mensagem copiável com todos os jogos em andamento, sorteio mais próximo primeiro; PIX configurável e negativos em ordem alfabética apenas uma vez ao final. Não divulgar SB, SC ou D. Valores em reais com duas casas. Exemplo (chave fictícia para documentação):
+Uma mensagem copiável com todos os jogos em andamento, sorteio mais próximo primeiro; PIX configurável e negativos em ordem alfabética apenas uma vez ao final. Não divulgar SB, FA, SC ou D. Valores em reais com duas casas. Exemplo (chave fictícia para documentação):
 
     🍀 Mega Sena - 3088
     📅 Sorteio: 17/11/2026

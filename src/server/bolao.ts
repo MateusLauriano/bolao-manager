@@ -34,25 +34,12 @@ const resultSchema = z.object({
 });
 const pixAudit = (key?: string) => ({ pixConfigurado: Boolean(key) });
 const auditPage = z.object({ page: z.coerce.number().int().min(1).max(100_000).default(1) });
-const supported = new Set([
-  'createPerson',
-  'editPerson',
-  'setActive',
-  'individual',
-  'bank',
-  'collective',
-  'reverse',
-  'reverseCollective',
-  'createGame',
-  'editGame',
-  'finishGame',
-  'cancelGame',
-  'pix',
-  'message',
-]);
-
 function verifyOperation(operation: ValidatedOperation) {
-  if (!supported.has(operation.type)) throw new RuleError('Operação indisponível.', 400);
+  if (
+    operation.type === 'settleGames' &&
+    !operation.ids.every((id) => z.uuid().safeParse(id).success)
+  )
+    throw new RuleError('Referência de jogo inválida.', 400);
   if ('id' in operation && !z.uuid().safeParse(operation.id).success) {
     throw new RuleError('Referência inválida.', 400);
   }
@@ -127,7 +114,7 @@ export function registerBolao(
     return readAudit(db, scope.poolId, query.data.page);
   });
 
-  server.post('/api/bolao/preview', { bodyLimit: 4096 }, async (request, reply) => {
+  server.post('/api/bolao/preview', { bodyLimit: 256 * 1024 }, async (request, reply) => {
     if (!db) return reply.code(503).send({ code: 'unavailable' });
     const scope = await authenticate(request);
     if (!scope) return reply.code(401).send({ code: 'unauthenticated' });
@@ -150,7 +137,7 @@ export function registerBolao(
     }, readOnly);
   });
 
-  server.post('/api/bolao/confirm', { bodyLimit: 4096 }, async (request, reply) => {
+  server.post('/api/bolao/confirm', { bodyLimit: 256 * 1024 }, async (request, reply) => {
     if (!db) return reply.code(503).send({ code: 'unavailable' });
     const scope = await authenticate(request);
     if (!scope) return reply.code(401).send({ code: 'unauthenticated' });
@@ -207,6 +194,9 @@ export function registerBolao(
                 plan.game?.after ??
                 plan.person?.after ??
                 (effect.person ? { balance: effect.person.after } : null),
+              invoicesChange: exactNumber(
+                BigInt(effect.after.invoices) - BigInt(effect.before.invoices),
+              ),
               bankChange: exactNumber(BigInt(effect.after.bank) - BigInt(effect.before.bank)),
               contributionChange: exactNumber(
                 BigInt(effect.after.contribution) - BigInt(effect.before.contribution),

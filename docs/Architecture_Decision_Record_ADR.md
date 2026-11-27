@@ -1,6 +1,6 @@
 # Architecture Decision Record (ADR) --- Bolão Manager
 
-Versão 2.0 \| 26/11/2026 \| Decisões de arquitetura consolidadas Substitui ADR v1 (SQLite/Railway/R2). EN e SFS v2 são referências funcionais.
+Versão 2.1 \| 27/11/2026 \| Decisões de arquitetura consolidadas Substitui ADR v1 (SQLite/Railway/R2). EN e SFS v2.1 são referências funcionais.
 
 ## 1. Contexto e baseline
 
@@ -16,11 +16,17 @@ M0.2 usa interface definitiva com adaptador de dados fictícios local e contrato
 
 ## 4. Persistência PostgreSQL
 
-Remover better-sqlite3 e adaptador SQLite em M1; não migrar dados inexistentes. Drizzle PostgreSQL com driver node-postgres (proposta técnica), pool limitado e TLS conforme Neon. DATABASE_URL em segredo; conexão direta separada para migrations quando necessário. Desenvolvimento/testes em PostgreSQL local ou ambiente descartável isolado; CI com serviço PostgreSQL, nunca produção. Modelo lógico: administradores, bolões, vínculo administrador/bolão, sessões, participantes, jogos, snapshot jogo-participante, operações financeiras, lançamentos individuais, lançamentos bancários, beneficiários de crédito coletivo, referências de estorno, eventos de auditoria, configurações PIX e chaves de idempotência. IDs estáveis; tenant_id/bolao_id obrigatório em entidades de negócio, FKs compostas quando necessário para impedir referências cruzadas. Unicidade de nome normalizado por bolão. Sem cadastro público no MVP. Centavos em BIGINT ou equivalente inteiro seguro, limites explícitos e serialização sem perda; datas efetivas DATE, registros timestamptz. Saldos derivados de lançamentos imutáveis; não manter saldo mutável como fonte de verdade. Índices por bolão, participante, jogo, data e estado.
+Remover better-sqlite3 e adaptador SQLite em M1; não migrar dados inexistentes. Drizzle PostgreSQL com driver node-postgres (proposta técnica), pool limitado e TLS conforme Neon. DATABASE_URL em segredo; conexão direta separada para migrations quando necessário. Desenvolvimento/testes em PostgreSQL local ou ambiente descartável isolado; CI com serviço PostgreSQL, nunca produção. Modelo lógico: administradores, bolões, vínculo administrador/bolão, sessões, participantes, jogos, snapshot jogo-participante, operações financeiras, lançamentos individuais, lançamentos bancários, movimentações de obrigações por jogo, beneficiários de crédito coletivo, referências de estorno, eventos de auditoria, configurações PIX e chaves de idempotência. IDs estáveis; tenant_id/bolao_id obrigatório em entidades de negócio, FKs compostas quando necessário para impedir referências cruzadas. Unicidade de nome normalizado por bolão. Sem cadastro público no MVP. Centavos em BIGINT ou equivalente inteiro seguro, limites explícitos e serialização sem perda; datas efetivas DATE, registros timestamptz. Saldos derivados de lançamentos imutáveis; não manter saldo mutável como fonte de verdade. Índices por bolão, participante, jogo, data e estado.
 
 ## 5. Transações e concorrência
 
 Uma transação por caso de uso financeiro, incluindo auditoria e idempotência. Serializar mutações do mesmo bolão mediante lock transacional na linha do bolão (proposta simples para MVP); revalidar estado, snapshot e limites dentro da transação. Constraints para unicidade, valores e referências; estornos cumulativos verificados sob lock. Prévia desatualizada retorna conflito. Não confiar em valores calculados pelo cliente. Testar rollback e concorrência real PostgreSQL.
+
+### M4.2 — Obrigação financeira por jogo
+
+O histórico imutável de obrigações usa a chave composta bolão, operação e jogo, com chaves estrangeiras que garantem o mesmo bolão. Cada lançamento armazena o delta em centavos. A finalização constitui o custo original. A correção grava o delta para o novo custo. A baixa e o estorno geram deltas opostos por jogo e um único lançamento bancário consolidado por operação. O estorno preserva uma referência à baixa original.
+
+FA é a soma do histórico de obrigações; SB e SC vêm dos respectivos extratos. A baixa e o estorno atualizam o estado do jogo na mesma transação, preservando a data de encerramento e o snapshot. O lock por bolão serializa alterações e o token vincula a prévia à revisão e à seleção. Uma mudança de revisão exige nova prévia. O retorno idempotente reaproveita a confirmação original. Lançamentos bancários legados mantêm o histórico da M4.1. Finalizações antigas sem obrigação aparecem como Baixado e ficam fora dos novos fluxos de baixa e estorno.
 
 ## 6. Migrações
 

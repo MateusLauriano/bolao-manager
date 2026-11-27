@@ -29,6 +29,13 @@
       "when": 1795801756043,
       "tag": "0003_unique_game_events",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795806466012,
+      "tag": "0004_game_obligations",
+      "breakpoints": true
     }
   ]
 }

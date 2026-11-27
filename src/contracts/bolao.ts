@@ -45,6 +45,19 @@ export const operationSchema = z.discriminatedUnion('type', [
   z.strictObject({ type: z.literal('editGame'), id, ...game }),
   z.strictObject({ type: z.literal('finishGame'), id, amount: cents, date }),
   z.strictObject({ type: z.literal('cancelGame'), id }),
+  z.strictObject({ type: z.literal('correctGameCost'), id, ...payment }),
+  z.strictObject({
+    type: z.literal('settleGames'),
+    ids: z.array(id).min(1),
+    date,
+    description: payment.description,
+  }),
+  z.strictObject({
+    type: z.literal('reverseSettlement'),
+    id,
+    date,
+    description: payment.description,
+  }),
   z.strictObject({
     type: z.literal('pix'),
     pix: z
@@ -76,9 +89,19 @@ export type Game = {
   created: string;
   closed?: string;
   registered?: string;
-  status: 'Em andamento' | 'Finalizado' | 'Cancelado';
+  status: 'Em andamento' | 'Finalizado' | 'Baixado' | 'Cancelado';
+  obligation?: { original: number; current: number; date: string; events: ObligationEvent[] };
+};
+export type ObligationEvent = {
+  id: string;
+  kind: string;
+  date: string;
+  description: string;
+  change: number;
 };
 export type Entry = {
+  gameIds?: string[];
+  operationId?: string;
   id: string;
   personId?: string;
   gameId?: string;
@@ -101,6 +124,7 @@ export type Event = {
   before?: object;
   after?: object;
   bankChange: number;
+  invoicesChange?: number;
   contributionChange: number;
 };
 export type Snapshot = {
@@ -122,7 +146,7 @@ export type Preview = {
   before: Balances;
   after: Balances;
 };
-export type Balances = { bank: number; contribution: number; difference: number };
+export type Balances = { bank: number; invoices: number; contribution: number; difference: number };
 export interface BolaoSource {
   read(): Snapshot;
   preview(operation: Operation): Preview;

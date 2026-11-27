@@ -1,3 +1,4 @@
+import { labels, obligationPlan, type Movement } from '../../domain/bolao';
 import {
   operationSchema,
   type BolaoSource,
@@ -84,6 +85,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
   const requireOpen = (item: Game) => {
     if (item.status !== 'Em andamento') invalid('O jogo já foi encerrado.');
   };
+  let warning: string | undefined;
   let subject: Person | undefined;
   switch (operation.type) {
     case 'createPerson':
@@ -266,14 +268,20 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
       } else if (operation.type === 'finishGame') {
         item.status = 'Finalizado';
         item.closed = date;
-        add({
+        item.obligation = {
+          original: operation.amount,
+          current: operation.amount,
           date: operation.date,
-          gameId: item.id,
-          description: item.description,
-          kind: 'Custo de jogo',
-          value: -operation.amount,
-          reversible: true,
-        });
+          events: [
+            {
+              id,
+              kind: labels.game_finalize,
+              date: operation.date,
+              description: item.description,
+              change: operation.amount,
+            },
+          ],
+        };
         event.description = `Finalização de jogo · ${item.description}`;
       } else {
         requireActive(item.members);
@@ -298,6 +306,61 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
       event.after = { ...item };
       break;
     }
+    case 'correctGameCost':
+    case 'settleGames':
+    case 'reverseSettlement': {
+      const movements: Movement[] = next.entries
+        .filter((entry) => !entry.personId)
+        .map((entry) => ({
+          id: entry.id,
+          date: entry.date,
+          recorded: entry.recorded,
+          description: entry.description,
+          type: entry.kind === labels.game_settlement ? 'game_settlement' : 'bank_deposit',
+          originalId: entry.originalId,
+          postings: [{ id: entry.id, value: BigInt(entry.value) }],
+          obligations: entry.gameIds?.map((gameId) => ({
+            gameId,
+            value: BigInt(
+              game(gameId).obligation!.events.find((event) => event.id === entry.id)!.change,
+            ),
+          })),
+        }));
+      const plan = obligationPlan(
+        { revision: BigInt(state.revision), people: next.people, games: next.games, movements },
+        operation,
+      );
+      const draft = plan.movement!;
+      const posting = draft.postings[0];
+      const bankEntry =
+        posting &&
+        add({
+          kind: labels[draft.type],
+          date: draft.date,
+          description: draft.description,
+          value: Number(posting.value),
+          originalId: draft.originalId,
+          gameIds: draft.obligations?.map(({ gameId }) => gameId),
+        });
+      for (const { gameId, value } of draft.obligations ?? []) {
+        const item = game(gameId);
+        const obligation = item.obligation!;
+        if (operation.type === 'correctGameCost') obligation.current += Number(value);
+        if (plan.financialGames) item.status = plan.financialGames.status;
+        obligation.events.push({
+          id: bankEntry?.id ?? id,
+          kind: labels[draft.type],
+          date: draft.date,
+          description: draft.description,
+          change: Number(value),
+        });
+        event.references.push(gameId);
+      }
+      event.description = plan.description;
+      lines.push(...(plan.lines ?? []));
+      warning = plan.warning;
+      break;
+    }
     case 'pix':
       event.before = { pix: next.pix };
       next.pix = operation.pix;
@@ -311,6 +374,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
   if (subject) event.references.push(subject.id);
   const before = balances(state);
   const after = balances(next);
+  event.invoicesChange = after.invoices - before.invoices;
   event.bankChange = after.bank - before.bank;
   event.contributionChange = after.contribution - before.contribution;
   next.history.push(event);
@@ -320,6 +384,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
     lines: [event.description, ...lines],
     before,
     after,
+    warning,
     person: subject && {
       name: subject.name,
       before: personBalance(state, subject.id),

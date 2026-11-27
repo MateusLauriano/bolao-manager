@@ -24,7 +24,8 @@ npm run local:validation -- up
 Abra [localhost:5174](http://localhost:5174). Use o login `admin-ficticio` e guarde a senha
 aleatória exibida na primeira preparação. O banco exclusivo é criado em um diretório privado
 sob `/private/tmp`, acessível ao PostgreSQL apenas por socket Unix. O cenário inclui participantes
-com saldos diferentes, jogos abertos, finalizado e cancelado, caixa e PIX fictício.
+com saldos diferentes, jogos em andamento, finalizados, baixados e cancelados,
+correção de custo, baixa, estorno, caixa e PIX fictício.
 
 Para testar no iPhone, encerre a sessão de terminal com Ctrl+C e execute na mesma rede Wi-Fi
 confiável:

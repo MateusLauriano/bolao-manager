@@ -1,10 +1,10 @@
 # Bolão Manager --- Plano de Implementação do MVP
 
-Versão 1.0 \| 26/11/2026
+Versão 1.1 \| 27/11/2026
 
 ## 1. Objetivo e método
 
-Chegar ao MVP com mínimo retrabalho e consumo de Codex. EN v2 define negócio; SFS v2 define aceite; ADR v2 define arquitetura. ChatGPT consolida requisitos, administrador valida, Codex implementa/testa/versiona. Uma rodada por milestone ou conjunto coeso; relatórios curtos. Não rediscutir decisões aprovadas; parar apenas diante de impedimento material. Não prometer prazo fixo.
+Chegar ao MVP com mínimo retrabalho e consumo de Codex. EN v2.1 define negócio; SFS v2.1 define aceite; ADR v2.1 define arquitetura. ChatGPT consolida requisitos, administrador valida, Codex implementa/testa/versiona. Uma rodada por milestone ou conjunto coeso; relatórios curtos. Não rediscutir decisões aprovadas; parar apenas diante de impedimento material. Não prometer prazo fixo.
 
 ## 2. M0 --- concluída
 
@@ -32,11 +32,19 @@ RF10--32, RF50--52, extratos e auditoria: cadastro, edição, inativação, reat
 
 ## 8. M3 --- jogos
 
-RF40--46: snapshot, cobrança, edição limitada, finalização, cancelamento, estorno custo e estimativas. Integrar UI. Testar transições, bloqueios, novos ativos, rollback e corrida com inativação. Aceite: exemplos financeiros SFS reproduzidos.
+RF40--46: snapshot, cobrança, edição limitada, finalização, cancelamento e estimativas. Integrar UI. Testar transições, bloqueios, novos ativos, rollback e corrida com inativação. Aceite: exemplos financeiros SFS reproduzidos.
 
 ## 9. M4 --- experiência integrada
 
 RF60--72, histórico, configurações, WhatsApp, responsividade. Substituir mock por API em todos fluxos reais; demo não disponível em produção. E2E desktop/iPhone, estados vazios, erros, acessibilidade básica. Gate local: administrador aprova aplicação integrada com dados fictícios, testes e segurança aprovados antes de criar recursos remotos.
+
+### M4.1 — Validação mobile
+
+Experiência mobile aprovada no commit `0434ce55c8c26689ec915f88350e497557cd32cd`.
+
+### M4.2 — Obrigações financeiras e baixa de jogos
+
+Separar constituição de obrigações e liquidação bancária. Implementar FA, D = SB − FA − SC, correção de custo, baixa consolidada e estorno integral, com histórico imutável e quatro estados de jogo. Integrar dashboard, jogos, financeiro, estornos e auditoria preservando a experiência mobile e o WhatsApp. Atualizar fixtures locais pelo procedimento seguro e validar a matriz da EN, transações, concorrência, isolamento, persistência, desktop e iPhone. Rodar verificações, auditorias e CI antes da M5.
 
 ## 10. M5 --- ambiente online e recuperação
 
@@ -44,7 +52,7 @@ Usar contas Render/Neon existentes, criar recursos exclusivos do bolão. Verific
 
 ## 11. M6 --- carga real
 
-Backup prévio; limpar ambiente fictício por procedimento controlado, provisionar administrador/bolão definitivos. CSV real fora do Git; prévia e carga atômica, saldo bancário inicial separado. Conferir participantes, saldos individuais, SC, SB e D com controle anterior. Registrar data de corte, evitar dupla contabilização. Aprovação do administrador antes de abandonar controle anterior.
+Backup prévio; limpar ambiente fictício por procedimento controlado, provisionar administrador/bolão definitivos. CSV real fora do Git; prévia e carga atômica, saldo bancário inicial separado. Jogos realizados antes da implantação e pendentes de pagamento podem ser importados como Finalizados, constituindo FA sem cobrar participantes nem gerar saída bancária, pois os efeitos anteriores já integram os saldos iniciais. Conferir participantes, saldos individuais, SC, SB, FA e D com controle anterior. Registrar data de corte, evitar dupla contabilização. Aprovação do administrador antes de abandonar controle anterior.
 
 ## 12. Definição de concluído
 

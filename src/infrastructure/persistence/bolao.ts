@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, sql } from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Entry, Event, Game, Snapshot } from '../../contracts/bolao.js';
 import {
@@ -20,13 +20,19 @@ import {
   games,
   individualEntries,
   operations,
+  obligationEntries,
   participants,
   pools,
   pixSettings,
   reversals,
 } from './schema.js';
 
-const statuses = { open: 'Em andamento', finalized: 'Finalizado', cancelled: 'Cancelado' } as const;
+const statuses = {
+  open: 'Em andamento',
+  finalized: 'Finalizado',
+  settled: 'Baixado',
+  cancelled: 'Cancelado',
+} as const;
 
 export async function loadPool(tx: Transaction, poolId: string): Promise<PoolState> {
   const [pool] = await tx
@@ -53,6 +59,10 @@ export async function loadPool(tx: Transaction, poolId: string): Promise<PoolSta
     .from(operations)
     .where(eq(operations.poolId, poolId))
     .orderBy(asc(operations.createdAt), asc(operations.id));
+  const obligations = await tx
+    .select()
+    .from(obligationEntries)
+    .where(eq(obligationEntries.poolId, poolId));
   const individual = await tx
     .select()
     .from(individualEntries)
@@ -74,6 +84,11 @@ export async function loadPool(tx: Transaction, poolId: string): Promise<PoolSta
     postings: [],
   }));
   const byId = new Map(movements.map((row) => [row.id, row]));
+  for (const row of obligations)
+    (byId.get(row.operationId)!.obligations ??= []).push({
+      gameId: row.gameId,
+      value: row.amountCents,
+    });
   for (const row of individual)
     byId.get(row.operationId)!.postings.push({
       id: row.id,
@@ -100,6 +115,38 @@ export async function loadPool(tx: Transaction, poolId: string): Promise<PoolSta
   }));
   const gamesById = new Map(mappedGames.map((game) => [game.id, game]));
   for (const row of members) gamesById.get(row.gameId)!.members.push(row.participantId);
+  // Initialize each obligation before replaying its history, even if two operations share a timestamp.
+  for (const movement of movements) {
+    if (movement.type !== 'game_finalize') continue;
+    for (const { gameId, value } of movement.obligations ?? []) {
+      const original = exactNumber(value);
+      gamesById.get(gameId)!.obligation = {
+        original,
+        current: original,
+        date: movement.date,
+        events: [],
+      };
+    }
+  }
+  for (const movement of movements) {
+    for (const { gameId, value } of movement.obligations ?? []) {
+      const obligation = gamesById.get(gameId)!.obligation!;
+      if (movement.type === 'game_cost_correction')
+        obligation.current = exactNumber(BigInt(obligation.current) + value);
+      const event = {
+        id: movement.id,
+        kind: labels[movement.type],
+        date: movement.date,
+        description: movement.description,
+        change: exactNumber(value),
+      };
+      if (movement.type === 'game_finalize') obligation.events.unshift(event);
+      else obligation.events.push(event);
+    }
+  }
+  // Legacy finalizations already posted to the bank. Keep the original ledger intact.
+  for (const game of mappedGames)
+    if (game.status === 'Finalizado' && !game.obligation) game.status = 'Baixado';
   const [pix] = await tx
     .select({ key: pixSettings.key })
     .from(pixSettings)
@@ -135,6 +182,8 @@ export function presentSnapshot(state: PoolState): Snapshot {
       id: posting.id,
       personId: posting.personId,
       gameId: movement.gameId,
+      operationId: movement.id,
+      gameIds: movement.obligations?.map(({ gameId }) => gameId),
       collectiveId:
         movement.type === 'collective_credit'
           ? movement.id
@@ -250,6 +299,17 @@ export async function persistPlan(
       .returning({ id: operations.id });
     movementId = movement.id;
     references.push(movementId);
+    if (draft.obligations?.length) {
+      await tx.insert(obligationEntries).values(
+        draft.obligations.map(({ gameId, value }) => ({
+          poolId,
+          operationId: movement.id,
+          gameId,
+          amountCents: value,
+        })),
+      );
+      references.push(...draft.obligations.map(({ gameId }) => gameId));
+    }
     const individual = draft.postings.flatMap((entry) =>
       entry.personId
         ? [
@@ -298,6 +358,13 @@ export async function persistPlan(
       references.push(draft.originalId);
     }
   }
+  if (plan.financialGames) {
+    const { ids, status } = plan.financialGames;
+    await tx
+      .update(games)
+      .set({ status: status === 'Baixado' ? 'settled' : 'finalized' })
+      .where(and(eq(games.poolId, poolId), inArray(games.id, ids)));
+  }
   if (person || plan.subject) references.push((person ?? plan.subject)!.id);
   await tx
     .update(pools)
@@ -309,6 +376,7 @@ export async function persistPlan(
 const detailsSchema = z.object({
   references: z.array(z.string()),
   bankChange: z.number().int(),
+  invoicesChange: z.number().int().optional(),
   contributionChange: z.number().int(),
   before: z.record(z.string(), z.json()).nullish(),
   after: z.record(z.string(), z.json()).nullish(),
@@ -339,6 +407,7 @@ export async function readAudit(db: Database, poolId: string, requestedPage: num
           recorded: event.createdAt.toISOString(),
           references: details.data?.references ?? [],
           bankChange: details.data?.bankChange ?? 0,
+          invoicesChange: details.data?.invoicesChange,
           contributionChange: details.data?.contributionChange ?? 0,
           before: details.data?.before ?? undefined,
           after: details.data?.after ?? undefined,

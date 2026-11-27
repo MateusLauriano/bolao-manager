@@ -40,6 +40,20 @@ export function fixtures(): Snapshot {
       created: '2026-11-12',
       closed: '2026-11-14',
       status: 'Finalizado',
+      obligation: {
+        original: 2500,
+        current: 2500,
+        date: '2026-11-14',
+        events: [
+          {
+            id: 'F1',
+            kind: 'Custo de jogo',
+            date: '2026-11-14',
+            description: 'Custo original',
+            change: 2500,
+          },
+        ],
+      },
     },
     {
       id: 'J3',
@@ -112,20 +126,7 @@ export function fixtures(): Snapshot {
     people,
     games,
     pix: 'bolao@example.com',
-    entries: [
-      ...opening,
-      ...charges,
-      {
-        id: 'L7',
-        gameId: 'J2',
-        kind: 'Custo de jogo',
-        description: games[1].description,
-        value: -2_500,
-        date: '2026-11-14',
-        recorded,
-        reversible: true,
-      },
-    ],
+    entries: [...opening, ...charges],
     history: [
       {
         id: 'H0',
@@ -134,7 +135,8 @@ export function fixtures(): Snapshot {
         recorded,
         description: 'Cenário demonstrativo carregado',
         references: [],
-        bankChange: 39_500,
+        bankChange: 42_000,
+        invoicesChange: 2500,
         contributionChange: 20_250,
       },
     ],

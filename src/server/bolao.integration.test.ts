@@ -305,26 +305,159 @@ describe('MVP no PostgreSQL', () => {
     const closing = await a.execute({ ...game, description: 'Jogo fictício para finalizar' });
     const finish = { type: 'finishGame', id: closing, date, amount: 21000 } as const;
     await a.execute(finish);
-    expect(asTotals(await a.read())).toEqual([79000, 60000, 19000]);
+    const finalized = await a.read();
+    expect(asTotals(finalized)).toEqual([100000, 60000, 40000]);
+    expect(
+      finalized.entries.filter((entry) => !entry.personId && entry.gameId === closing),
+    ).toEqual([]);
+    expect(finalized.games.find((item) => item.id === closing)?.obligation).toMatchObject({
+      original: 21000,
+      current: 21000,
+    });
     expect((await a.post('preview', finish)).statusCode).toBe(409);
     expect((await a.post('preview', { ...edit, id: closing })).statusCode).toBe(409);
     expect((await a.post('preview', { type: 'cancelGame', id: closing })).statusCode).toBe(409);
-    const cost = (await a.read()).entries.find(
-      (entry) => entry.gameId === closing && entry.kind === 'Custo de jogo',
-    )!;
-    const reverse = { type: 'reverse', id: cost.id, amount: 5000, ...payment } as const;
-    await a.execute(reverse);
-    expect(asTotals(await a.read())).toEqual([84000, 60000, 24000]);
-    expect((await a.post('preview', { ...reverse, amount: 16001 })).statusCode).toBe(409);
-    await a.execute({ ...reverse, amount: 16000 });
-    expect(asTotals(await a.read())).toEqual([100000, 60000, 40000]);
-    expect((await a.post('preview', reverse)).statusCode).toBe(409);
-    expect((await a.read()).games.find((item) => item.id === closing)?.status).toBe('Finalizado');
     const audit = (await a.get('/api/bolao/audit')).json<AuditPage>();
     const event = audit.events.find((item) => item.kind === 'finishGame');
     expect(event?.before).toMatchObject({ status: 'Em andamento' });
     expect(event?.after).toMatchObject({ status: 'Finalizado' });
-    expect(event?.bankChange).toBe(-21000);
+    expect(event?.bankChange).toBe(0);
+    expect(event?.invoicesChange).toBe(21000);
+  }, 20_000);
+
+  it('corrige, liquida e restabelece obrigações de forma atômica e isolada', async () => {
+    const a = await tenant('obrigacoes');
+    const b = await tenant('obrigacoes-isoladas');
+    await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
+    const finish = async (amount: number) => {
+      const id = await a.execute({
+        type: 'createGame',
+        description: 'Jogo fictício',
+        draw: date,
+        prize: 10000,
+        amount: 100,
+      });
+      const operation = { type: 'finishGame', id, date, amount } as const;
+      const review = await a.preview(operation);
+      expect(review.after).toEqual({
+        ...review.before,
+        invoices: review.before.invoices + amount,
+        difference: review.before.difference - amount,
+      });
+      expect((await a.confirm(review)).statusCode).toBe(200);
+      return id;
+    };
+    const first = await finish(2000);
+    const second = await finish(3000);
+    const third = await finish(4000);
+    const correction = { type: 'correctGameCost', id: first, amount: 2200, ...payment } as const;
+    const settlement = { type: 'settleGames' as const, ids: [first, second], ...payment };
+    expect((await b.post('preview', settlement)).statusCode).toBe(404);
+    expect((await a.post('preview', { ...settlement, ids: [first, first] })).statusCode).toBe(409);
+    expect((await a.post('preview', { ...settlement, date: '2025-12-31' })).statusCode).toBe(409);
+    const stale = await a.preview(settlement);
+    const positive = await a.preview(correction);
+    expect(positive.after).toEqual({
+      bank: 0,
+      invoices: 9200,
+      contribution: -300,
+      difference: -8900,
+    });
+    expect((await a.confirm(positive)).statusCode).toBe(200);
+    expect((await a.confirm(stale)).statusCode).toBe(409);
+    const reduction = await a.preview({ ...correction, amount: 1800 });
+    expect(reduction.after).toEqual({
+      bank: 0,
+      invoices: 8800,
+      contribution: -300,
+      difference: -8500,
+    });
+    expect((await a.confirm(reduction)).statusCode).toBe(200);
+    const preview = await a.preview(settlement);
+    expect(preview.warning).toContain('negativo');
+    expect(preview.after).toEqual({
+      bank: -4800,
+      invoices: 4000,
+      contribution: -300,
+      difference: -8500,
+    });
+
+    const before = await a.read();
+    const key = randomUUID();
+    await db.db.execute(
+      sql`ALTER TABLE obligation_entries ADD CONSTRAINT reject_fixture_settlement CHECK (amount_cents <> -3000) NOT VALID`,
+    );
+    try {
+      expect((await a.confirm(preview, key)).statusCode).toBe(503);
+      expect(await a.read()).toEqual(before);
+    } finally {
+      await db.db.execute(
+        sql`ALTER TABLE obligation_entries DROP CONSTRAINT reject_fixture_settlement`,
+      );
+    }
+    const committed = await a.confirm(preview, key);
+    expect(committed.statusCode).toBe(200);
+    expect((await a.confirm(preview, key)).json()).toEqual(committed.json());
+    const paid = await a.read();
+    const bank = paid.entries.filter((entry) => !entry.personId);
+    expect(bank).toHaveLength(1);
+    expect(bank[0]).toMatchObject({
+      value: -4800,
+      gameIds: expect.arrayContaining([first, second]),
+    });
+    expect(paid.games.find(({ id }) => id === third)?.status).toBe('Finalizado');
+    expect((await a.post('preview', settlement)).statusCode).toBe(409);
+    expect((await a.post('preview', correction)).statusCode).toBe(409);
+    const reverse = { type: 'reverseSettlement', id: bank[0].id, ...payment } as const;
+    expect((await a.post('preview', { ...reverse, type: 'reverse', amount: 100 })).statusCode).toBe(
+      409,
+    );
+    expect((await a.post('preview', { ...reverse, amount: 100 })).statusCode).toBe(400);
+    expect((await a.post('preview', { ...reverse, date: '2025-12-31' })).statusCode).toBe(409);
+    const restore = await a.preview(reverse);
+    expect(restore.after).toEqual(preview.before);
+    const reverseKey = randomUUID();
+    const restored = await a.confirm(restore, reverseKey);
+    expect(restored.statusCode).toBe(200);
+    expect((await a.confirm(restore, reverseKey)).json()).toEqual(restored.json());
+    expect((await a.post('preview', reverse)).statusCode).toBe(409);
+    const inverted = (await a.read()).entries.find((entry) => entry.originalId === bank[0].id)!;
+    expect(inverted.value).toBe(4800);
+    expect((await a.post('preview', { ...reverse, id: inverted.id })).statusCode).toBe(404);
+
+    await a.execute(correction);
+    const single = { ...settlement, ids: [first] };
+    const close = await a.preview(single);
+    const revise = await a.preview({ ...correction, amount: 2300 });
+    const race = await Promise.all([a.confirm(close), a.confirm(revise)]);
+    expect(race.map(({ statusCode }) => statusCode).sort()).toEqual([200, 409]);
+    if (race[0].statusCode !== 200) await a.execute(single);
+    const snapshot = await a.read();
+    const game = snapshot.games.find(({ id }) => id === first)!;
+    expect(game.status).toBe('Baixado');
+    expect(game.obligation?.original).toBe(2000);
+    expect(game.obligation?.events.map(({ change }) => change)).toEqual([
+      2000,
+      200,
+      -400,
+      -1800,
+      1800,
+      400,
+      ...(race[0].statusCode === 200 ? [-2200] : [100, -2300]),
+    ]);
+    const audit = (await a.get('/api/bolao/audit')).json<AuditPage>();
+    expect(audit.events.find(({ kind }) => kind === 'reverseSettlement')).toMatchObject({
+      bankChange: 4800,
+      invoicesChange: 4800,
+      contributionChange: 0,
+    });
+    const restarted = buildServer({ db: db.db, origin, secure: false });
+    try {
+      const result = await restarted.inject({ url: '/api/bolao', headers: { cookie: a.cookie } });
+      expect(result.json()).toEqual(snapshot);
+    } finally {
+      await restarted.close();
+    }
   }, 20_000);
 
   it('reverte jogo, snapshot e cobrança em falha e serializa cadastro contra inativação', async () => {

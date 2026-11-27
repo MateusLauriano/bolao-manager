@@ -16,7 +16,14 @@ export const personBalance = (state: Snapshot, id: string) =>
 export function balances(state: Snapshot) {
   const bank = sum(state.entries.filter((entry) => !entry.personId));
   const contribution = sum(state.entries.filter((entry) => entry.personId));
-  return { bank, contribution, difference: bank - contribution };
+  const invoices = Number(
+    state.games.reduce(
+      (total, game) =>
+        total + BigInt(game.status === 'Finalizado' ? (game.obligation?.current ?? 0) : 0),
+      0n,
+    ),
+  );
+  return { bank, invoices, contribution, difference: bank - invoices - contribution };
 }
 export const share = (game: Game) => displayShare(game.prize, game.members.length);
 export const openGames = (state: Snapshot) =>

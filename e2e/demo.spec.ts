@@ -43,7 +43,7 @@ test('individual movements, inactivation block and partial reversal', async ({ p
   await dialog(page).getByLabel('Valor (R$)').fill('10');
   await dialog(page).getByLabel('Descrição').fill('Ajuste de teste');
   await preview(page);
-  await expect(dialog(page).locator('.effects')).toContainText(/445,00.*445,00/);
+  await expect(dialog(page).locator('.effects')).toContainText(/470,00.*470,00/);
   await confirm(page);
 
   await go(page, 'Estornos');
@@ -70,7 +70,7 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
   await dialog(page).getByLabel('Contribuição individual (R$)').fill('10');
   await preview(page);
   await expect(dialog(page)).toContainText(/5 participantes.*50,00/);
-  await expect(dialog(page).locator('.effects')).toContainText(/395,00.*395,00/);
+  await expect(dialog(page).locator('.effects')).toContainText(/420,00.*420,00/);
   await confirm(page);
 
   await go(page, 'Participantes');
@@ -93,11 +93,12 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
   await page.getByRole('button', { name: 'Finalizar jogo' }).click();
   await dialog(page).getByLabel('Custo real (R$)').fill('21');
   await preview(page);
-  await expect(dialog(page).locator('.effects')).toContainText(/395,00.*374,00/);
+  await expect(dialog(page).locator('.effects')).toContainText(/420,00.*420,00/);
   await confirm(page);
   await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Estornar', exact: true }).click();
-  await dialog(page).getByLabel('Motivo').fill('Custo devolvido');
+  await page.getByRole('button', { name: 'Corrigir custo real' }).click();
+  await dialog(page).getByLabel('Novo custo real (R$)').fill('16');
+  await dialog(page).getByLabel('Motivo').fill('Correção do custo');
   await preview(page);
   await confirm(page);
   await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
@@ -160,7 +161,7 @@ test('bank operations reject future dates and preview cash without changing cont
   await expect(dialog(page).getByRole('alert')).toContainText('não pode ser futura');
   await effectiveDate.fill(today);
   await preview(page);
-  await expect(dialog(page).locator('.effects')).toContainText(/395,00.*365,00.*202,50.*202,50/);
+  await expect(dialog(page).locator('.effects')).toContainText(/420,00.*390,00.*202,50.*202,50/);
   await page.keyboard.press('Escape');
   await expect(page.getByText('Tarifa fictícia')).toHaveCount(0);
   await page.getByRole('button', { name: 'Novo lançamento bancário' }).click();
@@ -221,7 +222,7 @@ test('dashboard participant search ignores case and accents, shows balances and 
   await expect(page).toHaveURL(/#\/dashboard$/);
   await expect(page.getByRole('link', { name: 'Elisa Moura' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Ágata Teste' })).toHaveCount(0);
-  await expect(page.getByText('385,00', { exact: false })).toBeVisible();
+  await expect(page.getByText('410,00', { exact: false })).toBeVisible();
   await quick.getByRole('button', { name: 'Lançamento individual' }).click();
   await expect(
     participants.getByRole('button', { name: /Elisa Moura.*-R\$\s*10,00/ }),
@@ -258,7 +259,7 @@ test('dashboard game, bank and collective actions update in place and cancel wit
   await confirm(page);
   await expect(page.getByRole('link', { name: gameName })).toBeVisible();
   await expect(contributions).toContainText('197,50');
-  await expect(bank).toContainText('395,00');
+  await expect(bank).toContainText('420,00');
   await expect(page).toHaveURL(url);
 
   await quick.getByRole('button', { name: 'Lançamento bancário' }).click();
@@ -266,7 +267,7 @@ test('dashboard game, bank and collective actions update in place and cancel wit
   await dialog(page).getByLabel('Descrição').fill('Entrada pelo dashboard');
   await preview(page);
   await confirm(page);
-  await expect(bank).toContainText('415,00');
+  await expect(bank).toContainText('440,00');
   await expect(contributions).toContainText('197,50');
   await expect(page).toHaveURL(url);
 
@@ -275,7 +276,7 @@ test('dashboard game, bank and collective actions update in place and cancel wit
   await dialog(page).getByLabel('Descrição').fill('Crédito pelo dashboard');
   await preview(page);
   await confirm(page);
-  await expect(bank).toContainText('440,00');
+  await expect(bank).toContainText('465,00');
   await expect(contributions).toContainText('222,50');
   await expect(page).toHaveURL(url);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
