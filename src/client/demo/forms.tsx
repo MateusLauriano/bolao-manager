@@ -286,6 +286,7 @@ export function ActionDialog({
   }
   return (
     <Modal
+      showClose={Boolean(preview) && !picking}
       title={picking ? 'Selecionar participante' : (form?.title ?? 'Lançamento individual')}
       onClose={() => {
         if (!pending) onClose();
@@ -303,12 +304,12 @@ export function ActionDialog({
         />
       )}
       {form && (
-        <form className="stack" hidden={picking} onSubmit={submit}>
-          {choosingIndividual && (
-            <div className="actions">
+        <form className="dialog-form" hidden={picking} onSubmit={submit}>
+          <div className="dialog-fields stack">
+            {choosingIndividual && (
               <button
                 type="button"
-                className="quiet"
+                className="quiet change-participant"
                 disabled={pending}
                 onClick={() => {
                   setError('');
@@ -318,18 +319,18 @@ export function ActionDialog({
               >
                 Alterar participante
               </button>
+            )}
+            <div className="stack" hidden={Boolean(preview)}>
+              {form.fields}
             </div>
-          )}
-          <div className="stack" hidden={Boolean(preview)}>
-            {form.fields}
+            {preview && <Effects preview={preview} />}
+            {error && (
+              <p role="alert" className="error">
+                {error}
+              </p>
+            )}
           </div>
-          {preview && <Effects preview={preview} />}
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
-          )}
-          <div className="actions">
+          <div className="actions dialog-actions">
             <button
               className="quiet"
               type="button"
@@ -381,35 +382,37 @@ function ParticipantPicker({
     .sort((a, b) => byName(a.name, b.name));
 
   return (
-    <div className="stack">
-      <label>
-        Buscar participante ativo
-        <input
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          autoFocus
-        />
-      </label>
-      {people.length ? (
-        <ul className="rows" aria-label="Participantes ativos">
-          {people.map((person) => (
-            <li key={person.id}>
-              <button
-                type="button"
-                className="quiet participant-option"
-                onClick={() => onSelect(person)}
-              >
-                <span>{person.name}</span>
-                <Amount value={person.balance} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Empty>Nenhum participante ativo encontrado.</Empty>
-      )}
-      <div className="actions">
+    <div className="dialog-form">
+      <div className="dialog-fields stack">
+        <label>
+          Buscar participante ativo
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            autoFocus
+          />
+        </label>
+        {people.length ? (
+          <ul className="rows" aria-label="Participantes ativos">
+            {people.map((person) => (
+              <li key={person.id}>
+                <button
+                  type="button"
+                  className="quiet participant-option"
+                  onClick={() => onSelect(person)}
+                >
+                  <span>{person.name}</span>
+                  <Amount value={person.balance} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty>Nenhum participante ativo encontrado.</Empty>
+        )}
+      </div>
+      <div className="actions dialog-actions">
         <button type="button" className="quiet" onClick={onBack}>
           {backLabel}
         </button>

@@ -134,6 +134,8 @@ test('collective, WhatsApp, audit, responsive navigation and reset', async ({ pa
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
   );
+  const menu = page.getByRole('button', { name: 'Menu', exact: true });
+  if (await menu.isVisible()) await menu.click();
   await page.getByRole('button', { name: 'Reiniciar dados' }).click();
   await confirm(page);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();

@@ -8,9 +8,15 @@ const balanceLabels = {
   difference: 'Diferença',
 } as const;
 
-export function BalanceCards({ values }: { values: Balances }) {
+export function BalanceCards({
+  values,
+  dashboard = false,
+}: {
+  values: Balances;
+  dashboard?: boolean;
+}) {
   return (
-    <div className="metrics">
+    <div className={dashboard ? 'metrics dashboard-metrics' : 'metrics'}>
       {(Object.keys(balanceLabels) as (keyof Balances)[]).map((key) => (
         <article className="metric" key={key}>
           <span>{balanceLabels[key]}</span>
@@ -86,17 +92,33 @@ export function Select({
 export function Modal({
   title,
   onClose,
+  showClose,
   children,
 }: {
   title: string;
   onClose: () => void;
+  showClose: boolean;
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    if (!dialog) return;
+    const viewport = window.visualViewport;
+    function fitViewport() {
+      if (!viewport || !dialog) return;
+      dialog.style.setProperty('--dialog-height', `${viewport.height}px`);
+      dialog.style.setProperty('--dialog-top', `${viewport.offsetTop}px`);
+    }
+    dialog.showModal();
+    fitViewport();
+    viewport?.addEventListener('resize', fitViewport);
+    viewport?.addEventListener('scroll', fitViewport);
+    return () => {
+      viewport?.removeEventListener('resize', fitViewport);
+      viewport?.removeEventListener('scroll', fitViewport);
+      dialog.close();
+    };
   }, []);
   return (
     <dialog
@@ -109,9 +131,22 @@ export function Modal({
     >
       <div className="section-heading">
         <h2 id="dialog-title">{title}</h2>
-        <button className="quiet" type="button" onClick={onClose}>
-          Fechar
-        </button>
+        {showClose && (
+          <button className="quiet icon-button" type="button" aria-label="Fechar" onClick={onClose}>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="20"
+              height="20"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        )}
       </div>
       {children}
     </dialog>

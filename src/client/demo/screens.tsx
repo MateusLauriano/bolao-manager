@@ -26,19 +26,27 @@ function GameRows({ games }: { games: Game[] }) {
   return games.length ? (
     <ul className="rows">
       {games.map((game) => (
-        <li className="row" key={game.id}>
+        <li className="row game-row" key={game.id}>
           <div>
             <a href={gameUrl(game.id)}>{game.description}</a>
             <p className="muted">
               {game.status} · Sorteio {day(game.draw)}
             </p>
           </div>
-          <div className="row-end">
-            <strong>{money(game.prize)}</strong>
-            <span>Estimativa do prêmio</span>
-            <span>{money(share(game))} por pessoa</span>
-            <span>{money(game.contribution)} de contribuição</span>
-          </div>
+          <dl className="row-end game-values">
+            <div>
+              <dt>Estimativa do prêmio</dt>
+              <dd>{money(game.prize)}</dd>
+            </div>
+            <div>
+              <dt>Por pessoa</dt>
+              <dd>{money(share(game))}</dd>
+            </div>
+            <div>
+              <dt>Contribuição</dt>
+              <dd>{money(game.contribution)}</dd>
+            </div>
+          </dl>
         </li>
       ))}
     </ul>
@@ -46,6 +54,33 @@ function GameRows({ games }: { games: Game[] }) {
     <Empty>Nenhum jogo encontrado.</Empty>
   );
 }
+
+const quickActions = [
+  {
+    label: 'Novo jogo',
+    short: 'Novo jogo',
+    action: 'createGame',
+    icon: 'M4 6h16v12H4zM8 10h8m-4-2v4',
+  },
+  {
+    label: 'Lançamento individual',
+    short: 'Individual',
+    action: 'chooseIndividual',
+    icon: 'M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM6 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2',
+  },
+  {
+    label: 'Lançamento bancário',
+    short: 'Caixa',
+    action: 'bank',
+    icon: 'm3 9 9-5 9 5H3Zm2 10h14M7 12v4m5-4v4m5-4v4',
+  },
+  {
+    label: 'Crédito coletivo',
+    short: 'Crédito coletivo',
+    action: 'collective',
+    icon: 'M14 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m0-14a3 3 0 0 1 0 6m3 8v-2a4 4 0 0 0-2-3',
+  },
+] as const;
 
 export function Dashboard({ state, act }: Props) {
   const active = state.people.filter((person) => person.active);
@@ -55,14 +90,31 @@ export function Dashboard({ state, act }: Props) {
   const games = openGames(state).sort((a, b) => a.draw.localeCompare(b.draw));
   return (
     <div className="stack">
-      <BalanceCards values={balances(state)} />
+      <BalanceCards values={balances(state)} dashboard />
       <section className="panel stack" aria-labelledby="quick-actions">
         <h2 id="quick-actions">Ações rápidas</h2>
-        <div className="actions">
-          <button onClick={() => act({ type: 'createGame' })}>Novo jogo</button>
-          <button onClick={() => act({ type: 'chooseIndividual' })}>Lançamento individual</button>
-          <button onClick={() => act({ type: 'bank' })}>Lançamento bancário</button>
-          <button onClick={() => act({ type: 'collective' })}>Crédito coletivo</button>
+        <div className="actions quick-actions">
+          {quickActions.map(({ label, short, action, icon }) => (
+            <button key={action} aria-label={label} onClick={() => act({ type: action })}>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="20"
+                height="20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d={icon} />
+              </svg>
+              <span className="quick-label">{label}</span>
+              <span className="quick-short" aria-hidden="true">
+                {short}
+              </span>
+            </button>
+          ))}
         </div>
       </section>
       <div className="summary">

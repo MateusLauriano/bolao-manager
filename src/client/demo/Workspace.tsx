@@ -182,13 +182,25 @@ export function Workspace({
             Bolão Manager
           </a>
           <button
-            className="menu quiet"
+            className="menu quiet icon-button"
             type="button"
+            aria-label="Menu"
             aria-controls="sections"
             aria-expanded={menu}
             onClick={() => setMenu(!menu)}
           >
-            {menu ? 'Fechar menu' : 'Menu'}
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              width="22"
+              height="22"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
+              <path d={menu ? 'M6 6l12 12M18 6 6 18' : 'M4 6h16M4 12h16M4 18h16'} />
+            </svg>
           </button>
         </div>
         <nav id="sections" className={menu ? 'expanded' : ''} aria-label="Seções">
@@ -205,6 +217,29 @@ export function Workspace({
               {label}
             </a>
           ))}
+          <div className="mobile-session">
+            {demo && (
+              <button
+                className="quiet"
+                onClick={() => {
+                  setMenu(false);
+                  setAction({ type: 'reset' });
+                }}
+              >
+                Reiniciar dados
+              </button>
+            )}
+            <button
+              className="quiet"
+              disabled={logoutPending}
+              onClick={() => {
+                setMenu(false);
+                onLogout();
+              }}
+            >
+              Sair
+            </button>
+          </div>
         </nav>
       </aside>
       <div className="workspace">
@@ -227,6 +262,7 @@ export function Workspace({
           </p>
         )}
         <main className="content" id="conteudo" tabIndex={-1}>
+          {demo && <span className="demo-label mobile-demo">Modo demonstração</span>}
           <h1>{routes[route]}</h1>
           <p role="status" className={notice ? 'notice' : 'sr-only'}>
             {notice}
