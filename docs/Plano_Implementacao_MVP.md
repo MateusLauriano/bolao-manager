@@ -67,3 +67,11 @@ Após copiar os quatro arquivos para docs/, instruir Codex:
 ## 14. Pendências controladas
 
 Inspeção do código real; planos e backup dos provedores; configuração Git; Docker caso utilizado. Nenhuma dessas pendências autoriza antecipar deploy ou dados reais.
+
+- **M6.2 · Identificação segura do IP no Render.** Configurar o Fastify para resolver o IP do cliente pela cadeia de proxies confiáveis da implantação e validar o isolamento dos contadores de autenticação. O limite atual pode agrupar clientes pelo IP do proxy e indisponibilizar temporariamente o login. Para o uso pessoal com um único administrador, esse risco de disponibilidade pode ser aceito temporariamente. A implementação fica para uma etapa posterior.
+
+## 15. Encerramento do MVP
+
+MVP concluído e aceito pelo proprietário em 28/11/2026. A carga inicial foi conciliada no banco publicado e conferida visualmente. A restauração do primeiro backup criptografado da base real confirmou as proteções do banco e o acesso autenticado em ambiente local isolado.
+
+A [documentação de operação e recuperação](Operacao_e_Recuperacao.md) reúne o aceite das etapas, a frequência recomendada de backup e as melhorias futuras.
