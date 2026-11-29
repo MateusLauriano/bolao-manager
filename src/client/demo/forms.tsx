@@ -11,7 +11,15 @@ import {
   type Snapshot,
 } from '../../contracts/bolao';
 import { Amount, Empty, Effects, EffectiveDate, Field, Modal, Period, Select } from './components';
-import { byName, day, money, peopleWithBalance, today } from './format';
+import {
+  balances,
+  byName,
+  day,
+  parseMoneyInput,
+  peopleWithBalance,
+  personBalance,
+  today,
+} from './format';
 
 type FormAction =
   | { type: 'createPerson' | 'createGame' | 'bank' | 'collective' | 'reset' }
@@ -26,14 +34,30 @@ type FormAction =
 export type Action = FormAction | { type: 'chooseIndividual' };
 
 const settlementLabel = 'Baixa financeira de jogos';
+const confirmationTitles: Partial<Record<Action['type'], string>> = {
+  createPerson: 'Confirmar cadastro',
+  editPerson: 'Confirmar alterações',
+  individual: 'Confirmar lançamento',
+  chooseIndividual: 'Confirmar lançamento',
+  bank: 'Confirmar lançamento',
+  collective: 'Confirmar crédito coletivo',
+  createGame: 'Confirmar cadastro do jogo',
+  editGame: 'Confirmar alterações do jogo',
+  finishGame: 'Confirmar finalização',
+  cancelGame: 'Confirmar cancelamento do jogo',
+  correctGameCost: 'Confirmar correção de custo',
+  reverseSettlement: 'Confirmar estorno da baixa',
+  reverse: 'Confirmar estorno',
+  reverseCollective: 'Confirmar estorno coletivo',
+  pix: 'Confirmar alteração do PIX',
+};
 
 const value = (data: FormData, field: string) => String(data.get(field) ?? '');
 function cents(data: FormData, field = 'amount') {
-  const input = value(data, field).trim();
-  if (!/^\d+(?:[,.]\d{1,2})?$/.test(input))
+  const amount = parseMoneyInput(value(data, field));
+  if (amount === undefined)
     throw new Error('Informe o valor em reais com até duas casas decimais.');
-  const [whole, decimal = ''] = input.split(/[,.]/);
-  return Number(whole) * 100 + Number(decimal.padEnd(2, '0'));
+  return amount;
 }
 
 function definition(
@@ -46,11 +70,16 @@ function definition(
   fields?: ReactNode;
   operation?: (data: FormData) => Operation;
 } {
-  const payment = (
+  const paymentDetails = (
     <>
-      <Field label="Valor (R$)" name="amount" />
       <Field label="Descrição" name="description" />
       <EffectiveDate />
+    </>
+  );
+  const payment = (
+    <>
+      <Field label="Valor (R$)" name="amount" currencyPrefix />
+      {paymentDetails}
     </>
   );
   const moneyFields = (data: FormData) => ({
@@ -98,6 +127,15 @@ function definition(
     case 'setActive':
       return {
         title: action.person.active ? 'Inativar participante' : 'Reativar participante',
+        fields: (
+          <div className="movement-summary">
+            <div>
+              <strong>{action.person.name}</strong>
+              <p className="muted">{action.person.active ? 'Ativo' : 'Inativo'} · Saldo atual</p>
+            </div>
+            <Amount value={personBalance(state, action.person.id)} />
+          </div>
+        ),
         operation: () => ({
           type: 'setActive',
           id: action.person.id,
@@ -106,11 +144,12 @@ function definition(
       };
     case 'individual':
       return {
-        title: `Movimentação · ${action.person.name}`,
+        title: 'Lançamento individual',
         fields: (
           <>
+            <Field label="Valor (R$)" name="amount" currencyPrefix />
             <Select label="Tipo" name="kind" values={individualKinds} />
-            {payment}
+            {paymentDetails}
           </>
         ),
         operation: (data) => ({
@@ -164,10 +203,14 @@ function definition(
         title: 'Corrigir custo real',
         fields: (
           <>
-            <p>
-              {action.game.description} · Custo vigente {money(action.game.obligation!.current)}
-            </p>
-            <Field label="Novo custo real (R$)" name="amount" />
+            <div className="movement-summary">
+              <div>
+                <strong>{action.game.description}</strong>
+                <p className="muted">Custo vigente</p>
+              </div>
+              <Amount value={action.game.obligation!.current} />
+            </div>
+            <Field label="Novo custo real (R$)" name="amount" currencyPrefix />
             <Field label="Motivo" name="description" />
             <EffectiveDate />
           </>
@@ -183,9 +226,13 @@ function definition(
         title: 'Estornar baixa financeira',
         fields: (
           <>
-            <p>
-              {action.entry.description} · {money(-action.entry.value)}
-            </p>
+            <div className="movement-summary">
+              <div>
+                <strong>{action.entry.description}</strong>
+                <p className="muted">Baixa de {day(action.entry.date)}</p>
+              </div>
+              <Amount value={-action.entry.value} />
+            </div>
             <Field label="Motivo" name="description" />
             <EffectiveDate />
           </>
@@ -202,9 +249,8 @@ function definition(
         title: 'Novo crédito coletivo',
         fields: (
           <>
-            <Field label="Valor por participante (R$)" name="amount" />
-            <Field label="Descrição" name="description" />
-            <EffectiveDate />
+            <Field label="Valor por participante (R$)" name="amount" currencyPrefix />
+            {paymentDetails}
           </>
         ),
         operation: (data) => ({ type: 'collective', ...moneyFields(data) }),
@@ -215,13 +261,20 @@ function definition(
         title: action.type === 'reverse' ? 'Estornar lançamento' : 'Estornar crédito coletivo',
         fields: (
           <>
-            <p>
-              {action.entry.description} · limite {money(action.limit)}
-            </p>
+            <div className="movement-summary">
+              <div>
+                <strong>{action.entry.description}</strong>
+                <p className="muted">
+                  {action.type === 'reverse' ? 'Disponível para estorno' : 'Estorno integral'}
+                </p>
+              </div>
+              <Amount value={action.limit} />
+            </div>
             {action.type === 'reverse' && (
               <Field
                 label="Valor (R$)"
                 name="amount"
+                currencyPrefix
                 value={(action.limit / 100).toFixed(2).replace('.', ',')}
               />
             )}
@@ -247,14 +300,23 @@ function definition(
         title: game ? 'Editar jogo' : 'Novo jogo',
         fields: (
           <>
+            {game && (
+              <div className="movement-summary">
+                <div>
+                  <strong>{game.description}</strong>
+                  <p className="muted">Sorteio em {day(game.draw)}</p>
+                </div>
+              </div>
+            )}
             <Field label="Descrição" name="description" value={game?.description} />
             <Field label="Data do sorteio" name="draw" type="date" value={game?.draw ?? today()} />
             <Field
               label="Prêmio estimado (R$)"
               name="prize"
+              currencyPrefix
               value={game && (game.prize / 100).toFixed(2).replace('.', ',')}
             />
-            {!game && <Field label="Contribuição individual (R$)" name="amount" />}
+            {!game && <Field label="Contribuição individual (R$)" name="amount" currencyPrefix />}
           </>
         ),
         operation: (data) => {
@@ -274,8 +336,13 @@ function definition(
         title: 'Finalizar jogo',
         fields: (
           <>
-            <p>{action.game.description}</p>
-            <Field label="Custo real (R$)" name="amount" />
+            <div className="movement-summary">
+              <div>
+                <strong>{action.game.description}</strong>
+                <p className="muted">Sorteio em {day(action.game.draw)}</p>
+              </div>
+            </div>
+            <Field label="Custo real (R$)" name="amount" currencyPrefix />
             <EffectiveDate />
           </>
         ),
@@ -289,7 +356,17 @@ function definition(
     case 'cancelGame':
       return {
         title: 'Cancelar jogo',
-        fields: <p>{action.game.description}</p>,
+        fields: (
+          <>
+            <div className="movement-summary">
+              <div>
+                <strong>{action.game.description}</strong>
+                <p className="muted">Sorteio em {day(action.game.draw)}</p>
+              </div>
+            </div>
+            <p>A contribuição será devolvida ao saldo dos participantes originais do jogo.</p>
+          </>
+        ),
         operation: () => ({ type: 'cancelGame', id: action.game.id }),
       };
     case 'pix':
@@ -308,7 +385,12 @@ function definition(
     case 'reset':
       return {
         title: 'Reiniciar dados',
-        fields: <p>Restaurar o cenário inicial e descartar as alterações desta sessão?</p>,
+        fields: (
+          <p className="warning">
+            As alterações desta sessão de demonstração serão descartadas e os dados fictícios
+            voltarão ao estado inicial.
+          </p>
+        ),
       };
   }
 }
@@ -332,7 +414,41 @@ export function ActionDialog({
   const choosingIndividual = action.type === 'chooseIndividual';
   const [person, setPerson] = useState<Person>();
   const [picking, setPicking] = useState(choosingIndividual);
+  const individualPerson = action.type === 'individual' ? action.person : person;
   const [bankKind, setBankKind] = useState<string>(bankKinds[0]);
+  const bank = action.type === 'bank';
+  const settling = action.type === 'settleGames' || (bank && bankKind === settlementLabel);
+  const bankMovement = bank && !settling;
+  const collective = action.type === 'collective';
+  const confirmationTitle = settling
+    ? 'Confirmar baixa financeira'
+    : action.type === 'setActive'
+      ? action.person.active
+        ? 'Confirmar inativação'
+        : 'Confirmar reativação'
+      : confirmationTitles[action.type];
+  const resetting = action.type === 'reset';
+  const styledForm = resetting || Boolean(confirmationTitle);
+  const newGame = action.type === 'createGame';
+  const reviewingGame =
+    action.type === 'editGame' ||
+    action.type === 'finishGame' ||
+    action.type === 'correctGameCost' ||
+    action.type === 'cancelGame'
+      ? action.game
+      : undefined;
+  const refundParticipants =
+    action.type === 'cancelGame'
+      ? action.game.members.map((id) => state.people.find((item) => item.id === id)?.name ?? id)
+      : undefined;
+  const settlementGameNames =
+    action.type === 'reverseSettlement'
+      ? action.entry.gameIds?.map(
+          (id) => state.games.find((game) => game.id === id)?.description ?? id,
+        )
+      : undefined;
+  const activeCount =
+    collective || newGame ? state.people.filter((participant) => participant.active).length : 0;
   const form = choosingIndividual
     ? person && definition({ type: 'individual', person }, state, bankKind, setBankKind)
     : definition(action, state, bankKind, setBankKind);
@@ -360,7 +476,12 @@ export function ActionDialog({
   return (
     <Modal
       showClose={Boolean(preview) && !picking}
-      title={picking ? 'Selecionar participante' : (form?.title ?? 'Lançamento individual')}
+      className={styledForm ? 'movement-dialog' : undefined}
+      title={
+        picking
+          ? 'Selecionar participante'
+          : (preview && confirmationTitle) || form?.title || 'Lançamento individual'
+      }
       onClose={() => {
         if (!pending) onClose();
       }}
@@ -379,6 +500,49 @@ export function ActionDialog({
       {form && (
         <form className="dialog-form" hidden={picking} onSubmit={submit}>
           <div className="dialog-fields stack">
+            {individualPerson && !preview && (
+              <div className="movement-summary">
+                <div>
+                  <strong>{individualPerson.name}</strong>
+                  <p className="muted">Saldo atual</p>
+                </div>
+                <Amount value={personBalance(state, individualPerson.id)} />
+              </div>
+            )}
+            {!preview && bankMovement && (
+              <div className="movement-summary">
+                <strong>Saldo bancário atual</strong>
+                <Amount value={balances(state).bank} />
+              </div>
+            )}
+            {!preview && (collective || newGame) && (
+              <div className="movement-summary">
+                <strong>Participantes ativos</strong>
+                <strong className="amount">{activeCount}</strong>
+              </div>
+            )}
+            <div className="stack" hidden={Boolean(preview)}>
+              {form.fields}
+            </div>
+            {preview && (
+              <Effects
+                preview={preview}
+                game={reviewingGame}
+                previousPix={action.type === 'pix' ? action.pix : undefined}
+                reviewedPerson={
+                  action.type === 'editPerson' || action.type === 'setActive'
+                    ? action.person
+                    : undefined
+                }
+                refundParticipants={refundParticipants}
+                settlementGameNames={settlementGameNames}
+                reversedEntry={
+                  action.type === 'reverse' || action.type === 'reverseCollective'
+                    ? action.entry
+                    : undefined
+                }
+              />
+            )}
             {choosingIndividual && (
               <button
                 type="button"
@@ -393,10 +557,6 @@ export function ActionDialog({
                 Alterar participante
               </button>
             )}
-            <div className="stack" hidden={Boolean(preview)}>
-              {form.fields}
-            </div>
-            {preview && <Effects preview={preview} />}
             {error && (
               <p role="alert" className="error">
                 {error}
@@ -421,6 +581,7 @@ export function ActionDialog({
             </button>
             <button
               key={preview ? 'confirm' : 'preview'}
+              className={resetting ? 'danger-action' : undefined}
               type="submit"
               disabled={pending}
               autoFocus={Boolean(preview)}
@@ -506,21 +667,31 @@ function SettlementPicker({ games }: { games: Game[] }) {
   const total = chosen.reduce((value, game) => value + BigInt(game.obligation!.current), 0n);
   return (
     <div className="stack">
-      <div className="filters">
-        <Period from={from} to={to} onFrom={setFrom} onTo={setTo} />
+      <div className="movement-summary" aria-live="polite">
+        <div>
+          <strong>Total selecionado</strong>
+          <p className="muted">{chosen.length === 1 ? '1 jogo' : `${chosen.length} jogos`}</p>
+        </div>
+        <Amount value={Number(total)} />
       </div>
+      <fieldset className="settlement-filter">
+        <legend>Período de finalização</legend>
+        <div className="filters">
+          <Period from={from} to={to} onFrom={setFrom} onTo={setTo} />
+        </div>
+      </fieldset>
       {visible.length ? (
         <>
           <button
             type="button"
-            className="quiet"
+            className="quiet change-participant"
             onClick={() => setSelected([...new Set([...selected, ...visible.map(({ id }) => id)])])}
           >
             Selecionar todos do período
           </button>
-          <ul className="rows">
+          <ul className="settlement-list" aria-label="Jogos com fatura em aberto">
             {visible.map((game) => (
-              <li key={game.id} className="row">
+              <li key={game.id}>
                 <label className="settlement-option">
                   <input
                     type="checkbox"
@@ -534,8 +705,10 @@ function SettlementPicker({ games }: { games: Game[] }) {
                     }
                   />
                   <span>
-                    {game.description} · {day(game.closed!)} · {money(game.obligation!.current)}
+                    {game.description}
+                    <span className="settlement-date">Finalizado em {day(game.closed!)}</span>
                   </span>
+                  <Amount value={game.obligation!.current} />
                 </label>
               </li>
             ))}
@@ -547,9 +720,6 @@ function SettlementPicker({ games }: { games: Game[] }) {
       {chosen.map(({ id }) => (
         <input key={id} type="hidden" name="gameIds" value={id} />
       ))}
-      <p aria-live="polite">
-        {chosen.length} jogo(s) selecionado(s) · {money(Number(total))}
-      </p>
       {chosen.length > 0 && (
         <button type="button" className="quiet" onClick={() => setSelected([])}>
           Limpar seleção

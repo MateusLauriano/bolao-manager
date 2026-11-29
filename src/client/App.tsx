@@ -66,39 +66,51 @@ export function App() {
       />
     );
   return (
-    <main className="app-shell">
-      <section aria-labelledby="page-title" className="bootstrap-card">
-        <p className="eyebrow">Controle de Bolão</p>
-        <h1 id="page-title">{session.data?.pool.name ?? 'Bolão Manager'}</h1>
+    <main className="login">
+      <section aria-labelledby="page-title" className="login-card stack">
+        <h1 id="page-title">Controle de Bolão</h1>
         {session.isPending && <p role="status">Verificando sessão…</p>}
         {session.isError && (
           <>
-            <p role="alert">Servidor indisponível.</p>
+            <p className="error" role="alert">
+              Servidor indisponível.
+            </p>
             <button onClick={() => void session.refetch()}>Tentar novamente</button>
           </>
         )}
         {!session.isError && session.data === null && (
-          <form onSubmit={submit}>
-            {sessionExpired && <p role="alert">A sessão expirou. Entre novamente.</p>}
-            <p>
-              <label>
-                Login <input name="login" autoComplete="username" required maxLength={100} />
-              </label>
-            </p>
-            <p>
-              <label>
-                Senha{' '}
-                <input
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  maxLength={256}
-                />
-              </label>
-            </p>
+          <form className="stack" onSubmit={submit}>
+            {sessionExpired && (
+              <p className="notice" role="alert">
+                A sessão expirou. Entre novamente.
+              </p>
+            )}
+            <label>
+              Login
+              <input
+                name="login"
+                autoComplete="username"
+                autoCapitalize="none"
+                required
+                maxLength={100}
+              />
+            </label>
+            <label>
+              Senha
+              <input
+                name="password"
+                type="password"
+                autoComplete="current-password"
+                required
+                maxLength={256}
+              />
+            </label>
             <button disabled={login.isPending}>Entrar</button>
-            {login.isError && <p role="alert">{login.error.message}</p>}
+            {login.isError && (
+              <p className="error" role="alert">
+                {login.error.message}
+              </p>
+            )}
           </form>
         )}
       </section>
@@ -138,14 +150,20 @@ function Authenticated({
             <p role="status">Carregando bolão…</p>
           ) : (
             <>
-              <p role="alert">Não foi possível consultar o bolão.</p>
+              <p className="error" role="alert">
+                Não foi possível consultar o bolão.
+              </p>
               <button onClick={() => void snapshot.refetch()}>Tentar novamente</button>
             </>
           )}
           <button className="quiet" disabled={logoutPending} onClick={logout}>
             Sair
           </button>
-          {logoutError && <p role="alert">{logoutError}</p>}
+          {logoutError && (
+            <p className="error" role="alert">
+              {logoutError}
+            </p>
+          )}
         </section>
       </main>
     );

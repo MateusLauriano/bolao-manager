@@ -29,11 +29,8 @@ export default function DemoApp({ source: supplied }: { source?: BolaoSource }) 
     <main className="login">
       <section className="login-card stack">
         <span className="demo-label">Modo demonstração</span>
-        <h1>Bolão Manager</h1>
-        <p>
-          Experimente a administração do bolão com dados fictícios. As alterações ficam nesta
-          sessão.
-        </p>
+        <h1>Controle de Bolão</h1>
+        <p>Experimente o bolão com dados fictícios. As alterações ficam nesta sessão.</p>
         <button onClick={() => setLoggedIn(true)}>Entrar como administrador</button>
       </section>
     </main>

@@ -27,13 +27,22 @@ async function login(page: Page, user = 'ficticio-browser') {
   await page.getByLabel('Login', { exact: true }).fill(user);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
 }
 
 async function section(page: Page, name: string) {
-  const menu = page.getByRole('button', { name: 'Menu', exact: true });
-  if (await menu.isVisible()) await menu.click();
-  await page.getByRole('navigation').getByRole('link', { name, exact: true }).click();
+  const primary = page.getByRole('navigation', { name: 'Navegação principal' });
+  const tab = primary.getByRole('link', { name: name, exact: true });
+  if (await tab.isVisible()) {
+    await tab.click();
+    return;
+  }
+  const more = primary.getByRole('button', { name: 'Mais', exact: true });
+  if (await more.isVisible()) await more.click();
+  await page
+    .getByRole('navigation', { name: 'Seções' })
+    .getByRole('link', { name: name, exact: true })
+    .click();
 }
 
 const dialog = (page: Page) => page.getByRole('dialog');
@@ -56,7 +65,7 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await login(page);
   await participant(page, 'Ágata Fictícia');
   await participant(page, 'Beto Fictício');
-  await section(page, 'Dashboard');
+  await section(page, 'Início');
   await page.getByRole('button', { name: 'Lançamento individual' }).click();
   await dialog(page)
     .getByRole('button', { name: /Beto Fictício/ })
@@ -69,7 +78,7 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await dialog(page).getByLabel('Valor (R$)').fill('50,01');
   await dialog(page).getByLabel('Descrição').fill('Recebimento fictício');
   await save(page, /Saldo de Ágata Fictícia/);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
   await page.getByRole('button', { name: 'Lançamento bancário' }).click();
   await dialog(page).getByLabel('Valor (R$)').fill('10,00');
   await dialog(page).getByLabel('Descrição').fill('Caixa fictício');
@@ -110,14 +119,14 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
 test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async ({ page }) => {
   await login(page, 'ficticio-jogos');
   await participant(page, 'Camila Fictícia');
-  await section(page, 'Dashboard');
+  await section(page, 'Início');
   await page.getByRole('button', { name: 'Novo jogo' }).click();
   await dialog(page).getByLabel('Descrição').fill('Jogo fictício principal');
   await dialog(page).getByLabel('Data do sorteio').fill('2099-02-10');
   await dialog(page).getByLabel('Prêmio estimado (R$)').fill('50');
   await dialog(page).getByLabel('Contribuição individual (R$)').fill('10');
   await save(page, /Prêmio estimado por pessoa:.*25,00/);
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
   await participant(page, 'Daniel Fictício');
   await section(page, 'Jogos');
   await page.getByLabel('De', { exact: true }).fill('2099-02-10');
@@ -139,7 +148,7 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await save(page, /16,00/);
   await page.reload();
   await expect(page.getByText(/Custo corrigido/)).toBeVisible();
-  await section(page, 'Dashboard');
+  await section(page, 'Início');
   await page.getByRole('button', { name: 'Faturas em aberto' }).click();
   await dialog(page)
     .getByRole('checkbox', { name: /Jogo fictício principal/ })
@@ -169,7 +178,7 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await page.getByRole('button', { name: 'Cancelar jogo' }).click();
   await save(page, /Devolução de.*10,00/);
   await expect(page.getByText('Cancelado', { exact: true })).toBeVisible();
-  await section(page, 'Dashboard');
+  await section(page, 'Início');
   for (const text of [
     '2 Ativos',
     '1 Com saldo negativo',

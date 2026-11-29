@@ -5,6 +5,27 @@ import type { Entry, Game, Snapshot } from '../../contracts/bolao';
 
 const zone = 'America/Sao_Paulo';
 export const money = (value: number) => moneyCents(BigInt(Math.round(value)));
+export function parseMoneyInput(input: string): number | undefined {
+  const text = input.trim().replace(/^R\$\s*/, '');
+  const brazilian = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:,(\d{1,2}))?$/.exec(text);
+  const decimalPoint = /^(\d+)\.(\d{1,2})$/.exec(text);
+  const parts = brazilian ?? decimalPoint;
+  if (!parts) return undefined;
+
+  const whole = BigInt(parts[1].replaceAll('.', ''));
+  const fraction = BigInt((parts[2] ?? '').padEnd(2, '0'));
+  const cents = Number(whole * 100n + fraction);
+  return Number.isSafeInteger(cents) ? cents : undefined;
+}
+
+export function formatMoneyInput(input: string): string {
+  const cents = parseMoneyInput(input);
+  if (cents === undefined) return input;
+
+  const value = BigInt(cents);
+  return `${(value / 100n).toLocaleString('pt-BR')},${String(value % 100n).padStart(2, '0')}`;
+}
+
 export const day = (value: string) => value.split('-').reverse().join('/');
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date());
 export const time = (value: string) => new Date(value).toLocaleString('pt-BR', { timeZone: zone });

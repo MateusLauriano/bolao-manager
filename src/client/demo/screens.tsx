@@ -24,29 +24,42 @@ const personUrl = (id: string) => '#/participantes/' + id;
 
 function GameRows({ games }: { games: Game[] }) {
   return games.length ? (
-    <ul className="rows">
+    <ul className="ongoing-games">
       {games.map((game) => (
-        <li className="row game-row" key={game.id}>
-          <div>
-            <a href={gameUrl(game.id)}>{game.description}</a>
-            <p className="muted">
-              {game.status} · Sorteio {day(game.draw)}
-            </p>
-          </div>
-          <dl className="row-end game-values">
-            <div>
-              <dt>Estimativa do prêmio</dt>
-              <dd>{money(game.prize)}</dd>
+        <li key={game.id}>
+          <a
+            className="ongoing-game game-list-card"
+            href={gameUrl(game.id)}
+            aria-labelledby={'game-name-' + game.id}
+          >
+            <div className="ongoing-game-heading">
+              <h3 id={'game-name-' + game.id}>{game.description}</h3>
+              <p>
+                {game.status} · Sorteio {day(game.draw)}
+              </p>
             </div>
-            <div>
-              <dt>Por pessoa</dt>
-              <dd>{money(share(game))}</dd>
-            </div>
-            <div>
-              <dt>Contribuição</dt>
-              <dd>{money(game.contribution)}</dd>
-            </div>
-          </dl>
+            <span className="cash-chevron" aria-hidden="true" />
+            <dl className="game-list-values">
+              <div>
+                <dt>Estimativa do prêmio</dt>
+                <dd>
+                  <Amount value={game.prize} />
+                </dd>
+              </div>
+              <div>
+                <dt>Por pessoa</dt>
+                <dd>
+                  <Amount value={share(game)} />
+                </dd>
+              </div>
+              <div>
+                <dt>Contribuição</dt>
+                <dd>
+                  <Amount value={game.contribution} />
+                </dd>
+              </div>
+            </dl>
+          </a>
         </li>
       ))}
     </ul>
@@ -55,28 +68,72 @@ function GameRows({ games }: { games: Game[] }) {
   );
 }
 
+function OngoingGames({ games }: { games: Game[] }) {
+  if (!games.length) {
+    return (
+      <div className="dashboard-empty">
+        <Empty>Nenhum jogo encontrado.</Empty>
+        <p className="muted">Estimativa por pessoa: Não aplicável.</p>
+      </div>
+    );
+  }
+
+  return (
+    <ul className="ongoing-games">
+      {games.map((game) => (
+        <li key={game.id}>
+          <a
+            className="ongoing-game"
+            href={gameUrl(game.id)}
+            aria-labelledby={'ongoing-' + game.id}
+          >
+            <span className="ongoing-game-icon" aria-hidden="true">
+              <svg
+                viewBox="0 0 24 24"
+                width="29"
+                height="29"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.65"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M12 6c-4-5-10 0-6 4-6 1-4 8 1 7 0 5 7 5 7 0 6 2 9-5 4-7 3-5-3-8-6-4Zm1 11c0 2-1 4-3 5" />
+              </svg>
+            </span>
+            <div className="ongoing-game-heading">
+              <h3 id={'ongoing-' + game.id}>{game.description}</h3>
+              <p>
+                Sorteio em <time dateTime={game.draw}>{day(game.draw)}</time>
+              </p>
+              <p>{money(share(game))} por pessoa</p>
+            </div>
+            <span className="cash-chevron" aria-hidden="true" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 const quickActions = [
   {
     label: 'Novo jogo',
-    short: 'Novo jogo',
     action: 'createGame',
-    icon: 'M4 6h16v12H4zM8 10h8m-4-2v4',
+    icon: 'M12 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16ZM7 21l2-3m8 3-2-3M10 10a2 2 0 1 0 4 0 2 2 0 0 0-4 0Zm-2 5h.01m8 0h.01',
   },
   {
     label: 'Lançamento individual',
-    short: 'Individual',
     action: 'chooseIndividual',
-    icon: 'M15 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM6 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2',
+    icon: 'M13 20H4V4h14v6M7 8h8m-8 4h6m2 7 1-4 4-4 3 3-4 4z',
   },
   {
     label: 'Lançamento bancário',
-    short: 'Caixa',
     action: 'bank',
     icon: 'm3 9 9-5 9 5H3Zm2 10h14M7 12v4m5-4v4m5-4v4',
   },
   {
     label: 'Crédito coletivo',
-    short: 'Crédito coletivo',
     action: 'collective',
     icon: 'M14 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m0-14a3 3 0 0 1 0 6m3 8v-2a4 4 0 0 0-2-3',
   },
@@ -90,15 +147,11 @@ export function Dashboard({ state, act }: Props) {
   const games = openGames(state).sort((a, b) => a.draw.localeCompare(b.draw));
   return (
     <div className="stack">
-      <BalanceCards
-        values={balances(state)}
-        dashboard
-        onInvoices={() => act({ type: 'settleGames' })}
-      />
-      <section className="panel stack" aria-labelledby="quick-actions">
+      <BalanceCards values={balances(state)} onInvoices={() => act({ type: 'settleGames' })} />
+      <section className="stack dashboard-shortcuts" aria-labelledby="quick-actions">
         <h2 id="quick-actions">Ações rápidas</h2>
         <div className="actions quick-actions">
-          {quickActions.map(({ label, short, action, icon }) => (
+          {quickActions.map(({ label, action, icon }) => (
             <button key={action} aria-label={label} onClick={() => act({ type: action })}>
               <svg
                 aria-hidden="true"
@@ -113,14 +166,38 @@ export function Dashboard({ state, act }: Props) {
               >
                 <path d={icon} />
               </svg>
-              <span className="quick-label">{label}</span>
-              <span className="quick-short" aria-hidden="true">
-                {short}
-              </span>
+              <span>{label}</span>
             </button>
           ))}
         </div>
       </section>
+      <div className="split dashboard-lists">
+        <section className="dashboard-list">
+          <div className="section-heading">
+            <h2>Jogos em andamento</h2>
+            <a href="#/jogos">Todos os jogos</a>
+          </div>
+          <OngoingGames games={games} />
+        </section>
+        <section className="dashboard-list">
+          <h2>Saldos negativos</h2>
+          {debtors.length ? (
+            <ul className="dashboard-debtors">
+              {debtors.map((person) => (
+                <li key={person.id}>
+                  <a href={personUrl(person.id)} aria-labelledby={'debtor-' + person.id}>
+                    <span id={'debtor-' + person.id}>{person.name}</span>
+                    <Amount value={person.balance} />
+                    <span className="cash-chevron" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Empty>Sem pendências.</Empty>
+          )}
+        </section>
+      </div>
       <div className="summary">
         <div>
           <strong>{active.length}</strong> Ativos
@@ -133,31 +210,6 @@ export function Dashboard({ state, act }: Props) {
             <strong>{state.games.filter((game) => game.status === status).length}</strong> {status}
           </div>
         ))}
-      </div>
-      <div className="split">
-        <section className="panel">
-          <div className="section-heading">
-            <h2>Jogos em andamento</h2>
-            <a href="#/jogos">Todos os jogos</a>
-          </div>
-          <GameRows games={games} />
-          {!games.length && <p className="muted">Estimativa por pessoa: Não aplicável.</p>}
-        </section>
-        <section className="panel">
-          <h2>Saldos negativos</h2>
-          {debtors.length ? (
-            <ul className="rows">
-              {debtors.map((person) => (
-                <li className="row" key={person.id}>
-                  <a href={personUrl(person.id)}>{person.name}</a>
-                  <Amount value={person.balance} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty>Sem pendências.</Empty>
-          )}
-        </section>
       </div>
     </div>
   );
@@ -190,13 +242,13 @@ export function People({ state, act }: Props) {
     })
     .sort((a, b) => (sort === 'balance' ? a.balance - b.balance : 0) || byName(a.name, b.name));
   return (
-    <section className="panel">
-      <div className="section-heading">
+    <section className="stack record-list">
+      <div className="section-heading record-toolbar">
         <h2>Lista de participantes</h2>
         <button onClick={() => act({ type: 'createPerson' })}>Novo participante</button>
       </div>
       <div className="filters">
-        <label>
+        <label className="record-search">
           Buscar por nome
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} />
         </label>
@@ -220,18 +272,28 @@ export function People({ state, act }: Props) {
         </label>
       </div>
       {people.length ? (
-        <ul className="rows">
+        <ul className="record-people">
           {people.map((person) => (
-            <li key={person.id} className="row">
-              <div>
-                <a href={personUrl(person.id)}>{person.name}</a>
-                <p className="muted">
-                  {[person.active ? 'Ativo' : 'Inativo', person.phone, person.email]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </p>
-              </div>
-              <Amount value={person.balance} />
+            <li key={person.id}>
+              <a
+                href={personUrl(person.id)}
+                aria-labelledby={'person-name-' + person.id}
+                aria-describedby={'person-status-' + person.id}
+              >
+                <div>
+                  <strong id={'person-name-' + person.id}>{person.name}</strong>
+                  {(person.phone || person.email) && (
+                    <p className="muted">
+                      {[person.phone, person.email].filter(Boolean).join(' · ')}
+                    </p>
+                  )}
+                </div>
+                <span className="person-status" id={'person-status-' + person.id}>
+                  {person.active ? 'Ativo' : 'Inativo'}
+                </span>
+                <Amount value={person.balance} />
+                <span className="cash-chevron" aria-hidden="true" />
+              </a>
             </li>
           ))}
         </ul>
@@ -251,8 +313,10 @@ export function PersonDetail({ state, act, id }: Props & { id: string }) {
   if (!person) return <Empty>Participante não encontrado.</Empty>;
   return (
     <div className="stack">
-      <a href="#/participantes">← Participantes</a>
-      <section className="panel stack">
+      <a className="detail-back" href="#/participantes">
+        ← Participantes
+      </a>
+      <section className="panel stack record-detail">
         <div className="section-heading">
           <h2>{person.name}</h2>
           <span className="status">{person.active ? 'Ativo' : 'Inativo'}</span>
@@ -304,8 +368,8 @@ export function Games({ state, act }: Props) {
         b.id.localeCompare(a.id, 'pt-BR', { numeric: true }),
     );
   return (
-    <section className="panel">
-      <div className="section-heading">
+    <section className="stack record-list">
+      <div className="section-heading record-toolbar">
         <h2>Lista de jogos</h2>
         <button onClick={() => act({ type: 'createGame' })}>Novo jogo</button>
       </div>
@@ -343,8 +407,10 @@ export function GameDetail({ state, act, id }: Props & { id: string }) {
   const obligation = game.obligation;
   return (
     <div className="stack">
-      <a href="#/jogos">← Jogos</a>
-      <section className="panel stack">
+      <a className="detail-back" href="#/jogos">
+        ← Jogos
+      </a>
+      <section className="panel stack record-detail">
         <div className="section-heading">
           <h2>{game.description}</h2>
           <span className="status">{game.status}</span>
@@ -447,7 +513,7 @@ export function Finance({ state, act }: Props) {
   return (
     <div className="stack">
       <BalanceCards values={balances(state)} />
-      <div className="actions">
+      <div className="actions finance-actions">
         <button onClick={() => act({ type: 'bank' })}>Novo lançamento bancário</button>
         <button className="quiet" onClick={() => act({ type: 'settleGames' })}>
           Baixa financeira de jogos
@@ -469,14 +535,17 @@ export function Collective({ state, act }: Props) {
   const active = state.people.filter((person) => person.active);
   const credits = collectives(state).slice().reverse();
   return (
-    <section className="panel stack">
-      <div className="section-heading">
+    <section className="stack record-list">
+      <div className="section-heading record-toolbar">
         <h2>Créditos registrados</h2>
         <button onClick={() => act({ type: 'collective' })}>Novo crédito coletivo</button>
       </div>
-      <p className="muted">{active.length} participantes ativos receberão o próximo crédito.</p>
+      <div className="movement-summary">
+        <strong>Participantes ativos</strong>
+        <strong className="amount">{active.length}</strong>
+      </div>
       {credits.length ? (
-        <ul className="rows">
+        <ul className="rows ledger-entries">
           {credits.map((entry) => {
             const isReversed = reversed(state, entry.id).length > 0;
             return (
@@ -487,7 +556,7 @@ export function Collective({ state, act }: Props) {
                     {day(entry.date)} · {isReversed ? 'Estornado' : 'Confirmado'}
                   </p>
                 </div>
-                <div className="row-end">
+                <div className="row-end record-amount-actions">
                   <Amount value={entry.value} />
                   {!isReversed && (
                     <button
@@ -525,10 +594,10 @@ export function Reversals({ state, act }: Props) {
   );
   return (
     <div className="stack">
-      <section className="panel">
+      <section className="stack record-list">
         <h2>Lançamentos estornáveis</h2>
         {eligible.length ? (
-          <ul className="rows">
+          <ul className="rows ledger-entries">
             {eligible.map((entry) => (
               <li className="row" key={entry.id}>
                 <div>
@@ -540,8 +609,11 @@ export function Reversals({ state, act }: Props) {
                       : 'Caixa'}
                   </p>
                 </div>
-                <div className="row-end">
-                  <span>Disponível {money(remaining(state, entry))}</span>
+                <div className="row-end record-amount-actions">
+                  <div className="available-to-reverse">
+                    <span>Disponível</span>
+                    <Amount value={remaining(state, entry)} />
+                  </div>
                   <button
                     className="quiet"
                     onClick={() =>
@@ -561,7 +633,9 @@ export function Reversals({ state, act }: Props) {
         ) : (
           <Empty>Nenhum lançamento estornável.</Empty>
         )}
-        <a href="#/credito-coletivo">Estornar um crédito coletivo</a>
+        <a className="detail-back" href="#/credito-coletivo">
+          Estornar um crédito coletivo
+        </a>
       </section>
       <Ledger entries={completed} />
     </div>
@@ -588,10 +662,10 @@ export function History({
         .slice((current - 1) * 8, current * 8);
   const changePage = onPage ?? setPage;
   return (
-    <section className="panel stack">
+    <section className="stack record-list">
       <h2>Atividade do administrador</h2>
       {events.length === 0 && <Empty>Nenhuma operação registrada.</Empty>}
-      <ul className="rows">
+      <ul className="rows ledger-entries audit-entries">
         {events.map((event) => (
           <li key={event.id} className="row">
             <div>
@@ -605,12 +679,28 @@ export function History({
                   Evento {event.id} · {event.kind}
                 </p>
                 {event.references.length > 0 && <p>Referências {event.references.join(' · ')}</p>}
-                <p>
-                  Variação do caixa {money(event.bankChange)}
-                  {event.invoicesChange !== undefined &&
-                    ` · Variação das faturas ${money(event.invoicesChange)}`}{' '}
-                  · Variação das contribuições {money(event.contributionChange)}
-                </p>
+                <dl className="effects">
+                  <div>
+                    <dt>Variação do caixa</dt>
+                    <dd>
+                      <Amount value={event.bankChange} />
+                    </dd>
+                  </div>
+                  {event.invoicesChange !== undefined && (
+                    <div>
+                      <dt>Variação das faturas</dt>
+                      <dd>
+                        <Amount value={event.invoicesChange} />
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Variação das contribuições</dt>
+                    <dd>
+                      <Amount value={event.contributionChange} />
+                    </dd>
+                  </div>
+                </dl>
                 {event.before && (
                   <p>
                     Antes <code>{JSON.stringify(event.before)}</code>
@@ -627,7 +717,7 @@ export function History({
         ))}
       </ul>
       {pages > 1 && (
-        <div className="actions">
+        <div className="actions audit-pagination">
           <button
             className="quiet"
             disabled={current === 1}

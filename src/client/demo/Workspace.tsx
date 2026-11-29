@@ -15,7 +15,7 @@ import {
 } from './screens';
 
 const routes = {
-  dashboard: 'Dashboard',
+  dashboard: 'Início',
   participantes: 'Participantes',
   jogos: 'Jogos',
   financeiro: 'Financeiro',
@@ -27,6 +27,32 @@ const routes = {
 } as const;
 type Route = keyof typeof routes;
 const routeEntries = Object.entries(routes) as [Route, string][];
+const primaryIcons = {
+  dashboard: 'm3 10 9-7 9 7v10h-6v-6H9v6H3z',
+  jogos: 'M4 5h16v14H4zM4 9h16M8 3v4m8-4v4m-8 7h3',
+  participantes: 'M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2',
+  financeiro: 'M3 7h18v12H3zM3 7l14-4 1 4m-2 6h2',
+} as const;
+const primaryRoutes = Object.keys(primaryIcons) as (keyof typeof primaryIcons)[];
+
+function TabIcon({ path }: { path: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      width="21"
+      height="21"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={path} />
+    </svg>
+  );
+}
+
 function subscribe(callback: () => void) {
   window.addEventListener('hashchange', callback);
   return () => window.removeEventListener('hashchange', callback);
@@ -62,11 +88,28 @@ export function Workspace({
   const [messageError, setMessageError] = useState('');
   const messageField = useRef<HTMLTextAreaElement>(null);
   const [menu, setMenu] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+  const sections = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    sections.current?.querySelector<HTMLElement>('a:not(.primary-section)')?.focus();
+    function closeOnOutsideClick(event: PointerEvent) {
+      if (
+        event.target instanceof Node &&
+        !sections.current?.contains(event.target) &&
+        !moreButton.current?.contains(event.target)
+      ) {
+        setMenu(false);
+      }
+    }
+    document.addEventListener('pointerdown', closeOnOutsideClick);
+    return () => document.removeEventListener('pointerdown', closeOnOutsideClick);
+  }, [menu]);
   const location = useSyncExternalStore(subscribe, hash);
   const [, path, id] = location.split('/');
   const route = routeEntries.find(([key]) => key === path)?.[0] ?? 'dashboard';
   useEffect(() => {
-    document.title = `${routes[route]} | Bolão Manager`;
+    document.title = `${routes[route]} | Controle de Bolão`;
   }, [route]);
 
   const props = { state, act: setAction };
@@ -120,22 +163,20 @@ export function Workspace({
         );
       case 'configuracoes':
         return (
-          <section className="panel stack">
+          <section className="panel stack record-detail pix-panel">
             <h2>Chave PIX da mensagem</h2>
-            <p>{state.pix || 'Não configurada'}</p>
-            <div className="actions">
-              <button onClick={() => setAction({ type: 'pix', pix: state.pix, demo })}>
-                Alterar PIX
-              </button>
-            </div>
+            <p className="pix-key">{state.pix || 'Não configurada'}</p>
+            <button onClick={() => setAction({ type: 'pix', pix: state.pix, demo })}>
+              Alterar PIX
+            </button>
           </section>
         );
       case 'whatsapp':
         return (
-          <section className="panel stack">
+          <section className="panel stack record-detail message-panel">
             <h2>Mensagem do bolão</h2>
             <p>Gere um texto com os jogos em andamento, a chave PIX e os pagamentos pendentes.</p>
-            <div className="actions">
+            <div className="actions message-actions">
               <button disabled={generating} onClick={() => void generate()}>
                 {generating ? 'Gerando…' : 'Gerar mensagem'}
               </button>
@@ -151,7 +192,7 @@ export function Workspace({
               </p>
             )}
             {generated && (
-              <label>
+              <label className="message-content">
                 Texto para WhatsApp
                 <textarea ref={messageField} value={message.text} readOnly rows={12} />
               </label>
@@ -165,7 +206,15 @@ export function Workspace({
   }
 
   return (
-    <div className="layout">
+    <div
+      className="layout"
+      onKeyDown={(event) => {
+        if (menu && event.key === 'Escape') {
+          setMenu(false);
+          moreButton.current?.focus();
+        }
+      }}
+    >
       <a
         className="skip"
         href="#conteudo"
@@ -179,35 +228,16 @@ export function Workspace({
       <aside className="sidebar">
         <div className="sidebar-top">
           <a className="brand" href="#/dashboard" onClick={() => setMenu(false)}>
-            Bolão Manager
+            Controle de Bolão
           </a>
-          <button
-            className="menu quiet icon-button"
-            type="button"
-            aria-label="Menu"
-            aria-controls="sections"
-            aria-expanded={menu}
-            onClick={() => setMenu(!menu)}
-          >
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              width="22"
-              height="22"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d={menu ? 'M6 6l12 12M18 6 6 18' : 'M4 6h16M4 12h16M4 18h16'} />
-            </svg>
-          </button>
         </div>
-        <nav id="sections" className={menu ? 'expanded' : ''} aria-label="Seções">
+
+        <nav ref={sections} id="sections" className={menu ? 'expanded' : ''} aria-label="Seções">
           {routeEntries.map(([key, label]) => (
             <a
               href={'#/' + key}
               key={key}
+              className={key in primaryIcons ? 'primary-section' : undefined}
               aria-current={key === route ? 'page' : undefined}
               onClick={() => {
                 setMenu(false);
@@ -262,14 +292,44 @@ export function Workspace({
           </p>
         )}
         <main className="content" id="conteudo" tabIndex={-1}>
-          {demo && <span className="demo-label mobile-demo">Modo demonstração</span>}
-          <h1>{routes[route]}</h1>
+          <div className="workspace-heading">
+            <h1>{routes[route]}</h1>
+            {demo && <span className="demo-label mobile-demo">Modo demonstração</span>}
+          </div>
           <p role="status" className={notice ? 'notice' : 'sr-only'}>
             {notice}
           </p>
           {renderScreen()}
         </main>
       </div>
+      <nav className="mobile-tabs" aria-label="Navegação principal">
+        {primaryRoutes.map((key) => (
+          <a
+            key={key}
+            href={'#/' + key}
+            aria-current={key === route ? 'page' : undefined}
+            onClick={() => {
+              setMenu(false);
+              setNotice('');
+            }}
+          >
+            <TabIcon path={primaryIcons[key]} />
+            {routes[key]}
+          </a>
+        ))}
+        <button
+          ref={moreButton}
+          type="button"
+          className="more-tab"
+          aria-controls="sections"
+          aria-expanded={menu}
+          data-current={!(route in primaryIcons)}
+          onClick={() => setMenu(!menu)}
+        >
+          <TabIcon path={menu ? 'm6 6 12 12M18 6 6 18' : 'M5 12h.01m6.99 0h.01m6.99 0h.01'} />
+          Mais
+        </button>
+      </nav>
       {action && (
         <ActionDialog
           action={action}
@@ -311,8 +371,10 @@ function RemoteHistory({
   if (history.isPending) return <p role="status">Carregando histórico…</p>;
   if (history.isError)
     return (
-      <div className="panel stack">
-        <p role="alert">Não foi possível consultar o histórico.</p>
+      <div className="panel stack record-detail">
+        <p className="error" role="alert">
+          Não foi possível consultar o histórico.
+        </p>
         <button onClick={() => void history.refetch()}>Tentar novamente</button>
       </div>
     );

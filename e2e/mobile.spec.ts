@@ -27,12 +27,10 @@ async function noOverflow(page: Page, area: Locator) {
 }
 
 async function go(page: Page, name: string) {
-  const menu = page.getByRole('button', { name: 'Menu', exact: true });
-  await menu.click();
-  await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  await page.getByRole('navigation').getByRole('link', { name, exact: true }).click();
-  await expect(menu).toHaveAttribute('aria-expanded', 'false');
-  await expect(page.getByRole('navigation')).toBeHidden();
+  const tabs = page.getByRole('navigation', { name: 'Navegação principal' });
+  const tab = tabs.getByRole('link', { name, exact: true });
+  await tab.click();
+  await expect(tab).toHaveAttribute('aria-current', 'page');
 }
 
 for (const width of [320, 375, 390, 393, 430]) {
@@ -41,14 +39,19 @@ for (const width of [320, 375, 390, 393, 430]) {
     await page.goto('/');
     await page.getByRole('button', { name: 'Entrar como administrador' }).click();
     const main = page.getByRole('main');
-    await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
     await noOverflow(page, main);
 
-    const menu = page.getByRole('button', { name: 'Menu', exact: true });
+    const sections = page.getByRole('navigation', { name: 'Seções' });
+    const menu = page.getByRole('button', { name: 'Mais', exact: true });
     await expect(page.getByRole('button', { name: 'Sair', exact: true })).toBeHidden();
     await menu.click();
-    await expect(page.getByRole('navigation').getByRole('button', { name: 'Sair' })).toBeVisible();
-    await menu.click();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
+    await expect(sections.getByRole('button', { name: 'Sair' })).toBeVisible();
+    await expect(sections.getByRole('link', { name: 'Jogos', exact: true })).toBeHidden();
+    await page.keyboard.press('Escape');
+    await expect(sections).toBeHidden();
+    await expect(menu).toBeFocused();
     const quick = main.getByRole('region', { name: 'Ações rápidas' });
     const buttons = await quick.getByRole('button').evaluateAll((elements) =>
       elements.map((element) => {

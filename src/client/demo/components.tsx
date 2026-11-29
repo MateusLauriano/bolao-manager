@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Balances, Entry, Preview } from '../../contracts/bolao';
-import { day, money, time, today } from './format';
+import type { Balances, Entry, Game, Person, Preview } from '../../contracts/bolao';
+import { day, formatMoneyInput, money, share, time, today } from './format';
 
 const balanceLabels = {
   bank: 'Saldo bancário',
@@ -11,28 +11,37 @@ const balanceLabels = {
 
 export function BalanceCards({
   values,
-  dashboard = false,
   onInvoices,
 }: {
   values: Balances;
-  dashboard?: boolean;
   onInvoices?: () => void;
 }) {
   return (
-    <div className={dashboard ? 'metrics dashboard-metrics' : 'metrics'}>
-      {(Object.keys(balanceLabels) as (keyof Balances)[]).map((key) => (
-        <article className="metric" key={key}>
-          {key === 'invoices' && onInvoices ? (
-            <button className="quiet" onClick={onInvoices}>
-              {balanceLabels[key]}
+    <section className="cash-overview" aria-label="Resumo financeiro">
+      <article className="cash-balance">
+        <span>{balanceLabels.bank}</span>
+        <Amount value={values.bank} />
+      </article>
+      <div className="cash-details">
+        {onInvoices && (
+          <article>
+            <button className="cash-line invoice-link" onClick={onInvoices}>
+              <span>{balanceLabels.invoices}</span>
+              <Amount value={values.invoices} />
+              <span className="cash-chevron" aria-hidden="true" />
             </button>
-          ) : (
-            <span>{balanceLabels[key]}</span>
-          )}
-          <Amount value={values[key]} />
-        </article>
-      ))}
-    </div>
+          </article>
+        )}
+        {(['invoices', 'contribution', 'difference'] as const)
+          .filter((key) => key !== 'invoices' || !onInvoices)
+          .map((key) => (
+            <article className="cash-line" key={key}>
+              <span>{balanceLabels[key]}</span>
+              <Amount value={values[key]} />
+            </article>
+          ))}
+      </div>
+    </section>
   );
 }
 
@@ -50,23 +59,44 @@ export function Field({
   type = 'text',
   value,
   required = true,
+  currencyPrefix = false,
 }: {
   label: string;
   name: string;
   type?: string;
   value?: string;
   required?: boolean;
+  currencyPrefix?: boolean;
 }) {
+  const monetary = name === 'amount' || name === 'prize';
+  const input = (
+    <input
+      name={name}
+      type={type}
+      defaultValue={monetary && value !== undefined ? formatMoneyInput(value) : value}
+      required={required}
+      inputMode={monetary ? 'decimal' : undefined}
+      placeholder={monetary ? '0,00' : undefined}
+      onBlur={
+        monetary
+          ? (event) => {
+              event.currentTarget.value = formatMoneyInput(event.currentTarget.value);
+            }
+          : undefined
+      }
+    />
+  );
   return (
     <label>
       {label}
-      <input
-        name={name}
-        type={type}
-        defaultValue={value}
-        required={required}
-        inputMode={name === 'amount' || name === 'prize' ? 'decimal' : undefined}
-      />
+      {currencyPrefix ? (
+        <span className="currency-entry">
+          <span aria-hidden="true">R$</span>
+          {input}
+        </span>
+      ) : (
+        input
+      )}
     </label>
   );
 }
@@ -103,11 +133,13 @@ export function Modal({
   onClose,
   showClose,
   children,
+  className,
 }: {
   title: string;
   onClose: () => void;
   showClose: boolean;
   children: ReactNode;
+  className?: string;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -132,6 +164,7 @@ export function Modal({
   return (
     <dialog
       ref={ref}
+      className={className}
       aria-labelledby="dialog-title"
       onCancel={(event) => {
         event.preventDefault();
@@ -162,27 +195,87 @@ export function Modal({
   );
 }
 
-export function Effects({ preview }: { preview: Preview }) {
+function ChangedFields({
+  title,
+  fields,
+}: {
+  title: string;
+  fields: { label: string; before: string; after: string }[];
+}) {
+  const updates = fields.filter(({ before, after }) => before !== after);
   return (
-    <div className="stack">
-      {preview.lines.map((line, index) => (
-        <p key={line + index}>{line}</p>
-      ))}
-      {preview.warning && (
-        <p role="alert" className="warning">
-          {preview.warning}
-        </p>
+    <section className="movement-balances" aria-label={title}>
+      <h3>{title}</h3>
+      {updates.length > 0 ? (
+        <dl className="review-update-list">
+          {updates.map(({ label, before, after }) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd>
+                <span className="muted">Antes: {before || 'Não informado'}</span>
+                <strong>Depois: {after || 'Não informado'}</strong>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="muted">Os dados informados são iguais aos atuais.</p>
       )}
-      <dl className="effects">
-        {preview.person && (
-          <div>
-            <dt>Saldo de {preview.person.name}</dt>
-            <dd>
-              {money(preview.person.before)} → {money(preview.person.after)}
-            </dd>
-          </div>
-        )}
-        {(Object.keys(balanceLabels) as (keyof Balances)[]).map((key) => (
+    </section>
+  );
+}
+
+export function Effects({
+  preview,
+  game,
+  previousPix,
+  reviewedPerson,
+  settlementGameNames,
+  refundParticipants,
+  reversedEntry,
+}: {
+  preview: Preview;
+  game?: Game;
+  previousPix?: string;
+  reviewedPerson?: Person;
+  settlementGameNames?: string[];
+  refundParticipants?: string[];
+  reversedEntry?: Entry;
+}) {
+  const { operation, person } = preview;
+  const reversingCollective = operation.type === 'reverseCollective';
+  const reversingEntry = operation.type === 'reverse' || reversingCollective;
+  const individual = operation.type === 'individual' || reversingEntry ? person : undefined;
+  const correctingCost = operation.type === 'correctGameCost';
+  const gameCost = operation.type === 'finishGame' || correctingCost;
+  const bank = operation.type === 'bank';
+  const collective = operation.type === 'collective';
+  const reversingSettlement = operation.type === 'reverseSettlement';
+  const settlement = operation.type === 'settleGames' || reversingSettlement;
+  const movement =
+    operation.type === 'individual' || bank || collective || reversingEntry ? operation : undefined;
+  const reviewed = movement && (individual || bank || collective || reversingEntry);
+  const mainBalance = individual ?? { before: preview.before.bank, after: preview.after.bank };
+  const balanceTitle = individual ? `Saldo de ${individual.name}` : balanceLabels.bank;
+  const change = mainBalance.after - mainBalance.before;
+  const financialEffects = (
+    <dl className="effects">
+      {!individual && person && (
+        <div>
+          <dt>Saldo de {person.name}</dt>
+          <dd>
+            {money(person.before)} → {money(person.after)}
+          </dd>
+        </div>
+      )}
+      {(Object.keys(balanceLabels) as (keyof Balances)[])
+        .filter(
+          (key) =>
+            key !== 'bank' ||
+            (!bank && !collective && !settlement && (!reversingEntry || Boolean(individual))),
+        )
+        .filter((key) => key !== 'invoices' || (!settlement && (!gameCost || !game)))
+        .map((key) => (
           <div key={key}>
             <dt>{balanceLabels[key]}</dt>
             <dd>
@@ -190,7 +283,490 @@ export function Effects({ preview }: { preview: Preview }) {
             </dd>
           </div>
         ))}
-      </dl>
+    </dl>
+  );
+
+  if (operation.type === 'pix') {
+    return (
+      <div className="stack">
+        <ChangedFields
+          title="Chave PIX da mensagem"
+          fields={[
+            {
+              label: 'Chave PIX',
+              before: previousPix || 'Não configurada',
+              after: operation.pix || 'Não configurada',
+            },
+          ]}
+        />
+        {preview.warning && (
+          <p role="alert" className="warning">
+            {preview.warning}
+          </p>
+        )}
+        <details className="movement-effects">
+          <summary>Consultar saldos</summary>
+          {financialEffects}
+        </details>
+      </div>
+    );
+  }
+
+  if (operation.type === 'setActive' && reviewedPerson) {
+    return (
+      <div className="stack">
+        <div className="movement-summary">
+          <strong>{reviewedPerson.name}</strong>
+        </div>
+        <section className="movement-balances" aria-label="Situação do participante">
+          <dl>
+            <div>
+              <dt>Situação atual</dt>
+              <dd>{reviewedPerson.active ? 'Ativo' : 'Inativo'}</dd>
+            </div>
+            <div>
+              <dt>Após confirmar</dt>
+              <dd>{operation.active ? 'Ativo' : 'Inativo'}</dd>
+            </div>
+          </dl>
+        </section>
+        <p>
+          {operation.active
+            ? 'O participante voltará a aparecer nas seleções de participantes ativos.'
+            : 'O participante deixará de aparecer nas seleções de participantes ativos.'}
+        </p>
+        {preview.warning && (
+          <p role="alert" className="warning">
+            {preview.warning}
+          </p>
+        )}
+        <details className="movement-effects">
+          <summary>Consultar saldos</summary>
+          {financialEffects}
+        </details>
+      </div>
+    );
+  }
+
+  if (operation.type === 'createPerson' || (operation.type === 'editPerson' && reviewedPerson)) {
+    return (
+      <div className="stack">
+        <div className="movement-summary">
+          <div>
+            <strong>{operation.name}</strong>
+            <p className="muted">{reviewedPerson?.active === false ? 'Inativo' : 'Ativo'}</p>
+          </div>
+        </div>
+        {reviewedPerson ? (
+          <ChangedFields
+            title="Alterações do participante"
+            fields={[
+              { label: 'Nome', before: reviewedPerson.name, after: operation.name },
+              {
+                label: 'Telefone',
+                before: reviewedPerson.phone ?? '',
+                after: operation.phone ?? '',
+              },
+              { label: 'E-mail', before: reviewedPerson.email ?? '', after: operation.email ?? '' },
+            ]}
+          />
+        ) : (
+          <section className="movement-balances" aria-label="Dados de contato">
+            <dl className="review-update-list">
+              <div>
+                <dt>Telefone</dt>
+                <dd>{operation.phone || 'Não informado'}</dd>
+              </div>
+              <div>
+                <dt>E-mail</dt>
+                <dd>{operation.email || 'Não informado'}</dd>
+              </div>
+            </dl>
+          </section>
+        )}
+        {preview.warning && (
+          <p role="alert" className="warning">
+            {preview.warning}
+          </p>
+        )}
+        <details className="movement-effects">
+          <summary>Consultar saldos</summary>
+          {financialEffects}
+        </details>
+      </div>
+    );
+  }
+
+  if (settlement) {
+    const games = reversingSettlement ? (settlementGameNames ?? []) : preview.lines.slice(2);
+    return (
+      <div className="stack">
+        <div className="movement-summary">
+          <div>
+            <strong>{reversingSettlement ? 'Retorno ao caixa' : 'Saída do caixa'}</strong>
+            <p className="muted">
+              {reversingSettlement
+                ? 'Estorno integral'
+                : operation.ids.length === 1
+                  ? '1 jogo'
+                  : `${operation.ids.length} jogos`}
+            </p>
+          </div>
+          <Amount value={preview.after.bank - preview.before.bank} />
+        </div>
+        {preview.warning && (
+          <p role="alert" className="warning">
+            {preview.warning}
+          </p>
+        )}
+        <section
+          className="movement-balances"
+          aria-label={
+            reversingSettlement
+              ? 'Saldos antes e depois do estorno'
+              : 'Saldos antes e depois da baixa'
+          }
+        >
+          <dl>
+            {(['bank', 'invoices'] as const).map((key) => (
+              <div key={key}>
+                <dt>{balanceLabels[key]}</dt>
+                <dd>
+                  {money(preview.before[key])} → <Amount value={preview.after[key]} />
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="movement-balances" aria-labelledby="settlement-review-heading">
+          <h3 id="settlement-review-heading">
+            {reversingSettlement ? 'Faturas reabertas' : 'Jogos a baixar'}
+          </h3>
+          {reversingSettlement && <p className="muted">{preview.lines[1]}</p>}
+          {games.length > 0 && (
+            <ul className="settlement-review-list">
+              {games.map((line, index) => (
+                <li key={line + index}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <dl className="movement-review-details">
+          <div>
+            <dt>{reversingSettlement ? 'Motivo' : 'Descrição'}</dt>
+            <dd>{operation.description}</dd>
+          </div>
+          <div>
+            <dt>{reversingSettlement ? 'Data efetiva do estorno' : 'Data efetiva do pagamento'}</dt>
+            <dd>{day(operation.date)}</dd>
+          </div>
+        </dl>
+        <details className="movement-effects">
+          <summary>Impacto nos demais saldos</summary>
+          {financialEffects}
+        </details>
+      </div>
+    );
+  }
+
+  if (operation.type === 'cancelGame' && game) {
+    return (
+      <div className="stack">
+        <div className="movement-summary">
+          <div>
+            <strong>{game.description}</strong>
+            <p className="muted">Total devolvido aos saldos</p>
+          </div>
+          <Amount value={preview.after.contribution - preview.before.contribution} />
+        </div>
+        <section className="movement-balances" aria-labelledby="game-refund-heading">
+          <h3 id="game-refund-heading">Devolução das contribuições</h3>
+          {preview.lines.slice(1).map((line, index) => (
+            <p key={line + index}>{line}</p>
+          ))}
+          {refundParticipants && refundParticipants.length > 0 && (
+            <details className="movement-effects">
+              <summary>Participantes originais · {refundParticipants.length}</summary>
+              <ul className="settlement-review-list">
+                {refundParticipants.map((name, index) => (
+                  <li key={name + index}>{name}</li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </section>
+        <dl className="movement-review-details">
+          <div>
+            <dt>Situação após confirmar</dt>
+            <dd>Cancelado</dd>
+          </div>
+        </dl>
+        {preview.warning && (
+          <p role="alert" className="warning">
+            {preview.warning}
+          </p>
+        )}
+        <details className="movement-effects">
+          <summary>Impacto no caixa e nos demais saldos</summary>
+          {financialEffects}
+        </details>
+      </div>
+    );
+  }
+
+  if (gameCost && game) {
+    const invoiceChange = preview.after.invoices - preview.before.invoices;
+    return (
+      <div className="stack">
+        <div className="movement-summary">
+          <div>
+            <strong>{game.description}</strong>
+            <p className="muted">{correctingCost ? 'Ajuste na fatura' : 'Custo real'}</p>
+          </div>
+          <Amount value={correctingCost ? invoiceChange : operation.amount} />
+        </div>
+        {correctingCost && (
+          <section className="movement-balances" aria-label="Custo do jogo">
+            <dl>
+              <div>
+                <dt>Custo vigente</dt>
+                <dd>
+                  <Amount value={operation.amount - invoiceChange} />
+                </dd>
+              </div>
+              <div>
+                <dt>Novo custo real</dt>
+                <dd>
+                  <Amount value={operation.amount} />
+                </dd>
+              </div>
+            </dl>
+          </section>
+        )}
+        <section className="movement-balances" aria-labelledby="game-cost-invoices-heading">
+          <h3 id="game-cost-invoices-heading">Faturas em aberto</h3>
+          <dl>
+            <div>
+              <dt>Saldo atual</dt>
+              <dd>
+                <Amount value={preview.before.invoices} />
+              </dd>
+            </div>
+            <div>
+              <dt>{correctingCost ? 'Após a correção' : 'Após a finalização'}</dt>
+              <dd>
+                <Amount value={preview.after.invoices} />
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <dl className="movement-review-details">
+          <div>
+            <dt>Data efetiva</dt>
+            <dd>{day(operation.date)}</dd>
+          </div>
+          {correctingCost ? (
+            <div>
+              <dt>Motivo</dt>
+              <dd>{operation.description}</dd>
+            </div>
+          ) : (
+            <div>
+              <dt>Situação após confirmar</dt>
+              <dd>Finalizado</dd>
+            </div>
+          )}
+        </dl>
+        {preview.lines.slice(correctingCost ? 2 : 1).map((line, index) => (
+          <p className="muted" key={line + index}>
+            {line}
+          </p>
+        ))}
+        {preview.warning && (
+          <p role="alert" className="warning">
+            {preview.warning}
+          </p>
+        )}
+        <details className="movement-effects">
+          <summary>Impacto no caixa e nos demais saldos</summary>
+          {financialEffects}
+        </details>
+      </div>
+    );
+  }
+
+  if (operation.type === 'editGame' && game) {
+    return (
+      <div className="stack">
+        <div className="movement-summary">
+          <div>
+            <strong>{operation.description}</strong>
+            <p className="muted">Sorteio em {day(operation.draw)}</p>
+          </div>
+        </div>
+        <ChangedFields
+          title="Alterações do jogo"
+          fields={[
+            { label: 'Descrição', before: game.description, after: operation.description },
+            { label: 'Data do sorteio', before: day(game.draw), after: day(operation.draw) },
+            { label: 'Prêmio estimado', before: money(game.prize), after: money(operation.prize) },
+          ]}
+        />
+        <div className="movement-summary">
+          <strong>Prêmio estimado por pessoa</strong>
+          <Amount value={share({ ...game, prize: operation.prize })} />
+        </div>
+        {preview.warning && (
+          <p role="alert" className="warning">
+            {preview.warning}
+          </p>
+        )}
+        <details className="movement-effects">
+          <summary>Impacto no caixa e nos demais saldos</summary>
+          {financialEffects}
+        </details>
+      </div>
+    );
+  }
+
+  if (operation.type === 'createGame') {
+    return (
+      <div className="stack">
+        <div className="movement-summary">
+          <div>
+            <strong>{operation.description}</strong>
+            <p className="muted">Sorteio em {day(operation.draw)}</p>
+          </div>
+        </div>
+        <section className="movement-balances" aria-label="Valores do jogo">
+          <dl>
+            <div>
+              <dt>Prêmio estimado</dt>
+              <dd>
+                <Amount value={operation.prize} />
+              </dd>
+            </div>
+            <div>
+              <dt>Contribuição individual</dt>
+              <dd>
+                <Amount value={operation.amount} />
+              </dd>
+            </div>
+            <div>
+              <dt>Cobrança total</dt>
+              <dd>
+                <Amount value={preview.before.contribution - preview.after.contribution} />
+              </dd>
+            </div>
+          </dl>
+        </section>
+        {preview.lines.slice(1).map((line, index) => (
+          <p className="muted" key={line + index}>
+            {line}
+          </p>
+        ))}
+        {preview.warning && (
+          <p role="alert" className="warning">
+            {preview.warning}
+          </p>
+        )}
+        <details className="movement-effects">
+          <summary>Impacto no caixa e nos demais saldos</summary>
+          {financialEffects}
+        </details>
+      </div>
+    );
+  }
+
+  return (
+    <div className="stack">
+      {reviewed && movement ? (
+        <>
+          <div className="movement-summary">
+            <div>
+              <strong>
+                {individual?.name ??
+                  (collective || reversingCollective ? 'Crédito coletivo' : 'Caixa do bolão')}
+              </strong>
+              <p className="muted">
+                {reversingCollective
+                  ? 'Estorno integral'
+                  : reversingEntry
+                    ? 'Efeito do estorno no saldo'
+                    : collective
+                      ? 'Valor total creditado'
+                      : 'kind' in movement
+                        ? movement.kind
+                        : undefined}
+              </p>
+            </div>
+            <strong className={'amount' + (change < 0 ? ' negative' : '')}>
+              {change >= 0 ? '+' : ''}
+              {money(change)}
+            </strong>
+          </div>
+          {(collective || reversingCollective) &&
+            preview.lines.slice(1).map((line, index) => <p key={line + index}>{line}</p>)}
+          <section className="movement-balances" aria-labelledby="movement-balance-heading">
+            <h3 id="movement-balance-heading">{balanceTitle}</h3>
+            <dl>
+              <div>
+                <dt>Saldo atual</dt>
+                <dd>
+                  <Amount value={mainBalance.before} />
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  {reversingEntry
+                    ? 'Saldo após o estorno'
+                    : collective
+                      ? 'Saldo após o crédito'
+                      : 'Saldo após o lançamento'}
+                </dt>
+                <dd>
+                  <Amount value={mainBalance.after} />
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <dl className="movement-review-details">
+            {reversingEntry && reversedEntry && (
+              <div>
+                <dt>{reversingCollective ? 'Crédito original' : 'Lançamento original'}</dt>
+                <dd>
+                  {reversedEntry.description} · {day(reversedEntry.date)}
+                </dd>
+              </div>
+            )}
+            <div>
+              <dt>{reversingEntry ? 'Motivo' : 'Descrição'}</dt>
+              <dd>{movement.description}</dd>
+            </div>
+            <div>
+              <dt>Data efetiva</dt>
+              <dd>{day(movement.date)}</dd>
+            </div>
+          </dl>
+        </>
+      ) : (
+        preview.lines.map((line, index) => <p key={line + index}>{line}</p>)
+      )}
+      {preview.warning && (
+        <p role="alert" className="warning">
+          {preview.warning}
+        </p>
+      )}
+      {reviewed ? (
+        <details className="movement-effects">
+          <summary>
+            {individual ? 'Impacto no caixa e nos demais saldos' : 'Impacto nos demais saldos'}
+          </summary>
+          {financialEffects}
+        </details>
+      ) : (
+        financialEffects
+      )}
     </div>
   );
 }
@@ -253,11 +829,11 @@ export function Ledger({
         b.id.localeCompare(a.id),
     );
   return (
-    <section className="panel">
-      <div className="section-heading">
+    <section className="stack record-list ledger">
+      <div className="section-heading record-toolbar">
         <h2>Extrato</h2>
         {total !== undefined && (
-          <span>
+          <span className="ledger-balance">
             Saldo atual <Amount value={total} />
           </span>
         )}
@@ -282,7 +858,7 @@ export function Ledger({
         </label>
       </div>
       {rows.length ? (
-        <ul className="rows">
+        <ul className="rows ledger-entries">
           {rows.map((entry) => (
             <li key={entry.id} className="row">
               <div>
