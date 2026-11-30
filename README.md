@@ -125,7 +125,9 @@ OAuth do Google. Revise a política antes de ativar a integração com a Gmail A
 acesso individual por e-mail (FUN01/FUN02).
 
 A administração precisa confirmar os critérios de retenção e descarte para cadastros,
-registros financeiros e backups, o procedimento para pedidos de titulares e a identificação
-pública do responsável pelos dados. Também precisa confirmar as regiões de tratamento e,
-quando aplicável, o mecanismo de transferência internacional. Antes de ativar o envio, confira
-o escopo efetivo do OAuth e as práticas de armazenamento e descarte dos dados da integração.
+registros financeiros e backups e definir o procedimento para pedidos de titulares. A Política de
+Privacidade identifica a administração do bolão como responsável operacional pelo aplicativo e
+registra a existência de backups criptografados, conforme o [procedimento operacional da
+M6.7](docs/Operacao_e_Recuperacao.md#backup-operacional). A documentação de implantação ainda
+precisa registrar as regiões ativas do Render e do Neon. Antes de ativar o envio, confira o escopo
+efetivo do OAuth e as práticas de armazenamento e descarte dos dados da integração.

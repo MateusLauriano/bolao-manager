@@ -36,7 +36,8 @@ function PrivacyPolicy() {
         <h2>Finalidade e dados tratados</h2>
         <p>
           O Bolão Manager é um aplicativo de uso privado e não comercial que ajuda a administração a
-          organizar o bolão, acompanhar jogos, conferir saldos e prestar contas aos participantes.
+          organizar o bolão, acompanhar jogos, conferir saldos e prestar contas aos participantes. A
+          administração do bolão é responsável pela operação do aplicativo.
         </p>
         <p>
           O cadastro contém o nome do participante e, quando informados, o telefone e o e-mail.
@@ -85,7 +86,8 @@ function PrivacyPolicy() {
         <h2>Retenção e histórico financeiro</h2>
         <p>
           O cadastro pode ser inativado, e o sistema mantém os lançamentos e o histórico associados
-          para conferência de saldos, prestação de contas e apuração de divergências. Pedidos de
+          para conferência de saldos, prestação de contas e apuração de divergências. Há cópias de
+          segurança criptografadas do banco de dados para recuperação do serviço. Pedidos de
           exclusão são avaliados pela administração considerando a finalidade dos registros, a
           necessidade de preservar o histórico financeiro e as obrigações legais aplicáveis.
         </p>
