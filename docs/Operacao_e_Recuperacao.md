@@ -43,3 +43,16 @@ O proprietário é responsável por executar e conferir os backups. A ADR estabe
 - Avaliar a separação dos papéis de aplicação e migração, conforme a ADR.
 - Confirmar a retenção nativa disponível no Neon, manter cópia criptografada independente e medir o tempo completo de recuperação. A execução manual depende da disponibilidade do proprietário e da disciplina de backup.
 - Reavaliar a disponibilidade observada no Render e no Neon se o padrão de uso mudar, considerando inicialização a frio e limites dos planos atuais.
+
+## M9.0 — Validação técnica local concluída
+
+Na M9.0.2, o administrador concluiu a autorização OAuth da conta remetente enquanto a verificação formal do aplicativo pelo Google estava pendente. O cliente OAuth e o Refresh Token foram armazenados no Keychain do macOS. O Access Token foi renovado sem intervenção manual. O envio real pela Gmail API e o recebimento da mensagem foram confirmados. O ensaio foi realizado sem contratação de serviços ou custos adicionais.
+
+As [decisões de arquitetura do envio](Architecture_Decision_Record_ADR.md#12-m90--envio-de-e-mails) orientam a implementação futura.
+
+### Pendências de produção
+
+- Configurar as credenciais OAuth e o Refresh Token como segredos no Render.
+- Validar o envio a partir do ambiente de produção.
+- Acompanhar a validade do Refresh Token no longo prazo.
+- Definir o tratamento de falhas, a recuperação após revogação da concessão e o controle dos limites de envio.

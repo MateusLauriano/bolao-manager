@@ -51,3 +51,9 @@ Unitários domínio, integração PostgreSQL real isolado, contratos HTTP, E2E d
 ## 11. Evolução e riscos
 
 Isolamento por bolão desde M1, sem implementar multiusuário público. Sem escrita offline. Riscos: cold start, limites de pool, indisponibilidade de provedor, restauração não testada, erros de concorrência e exposição de dados. Mitigar com pool limitado, transações, testes, backup, mensagens de indisponibilidade e segredos isolados. Render/Neon substituíveis via adaptadores e PostgreSQL padrão. Decisões técnicas propostas nesta ADR: driver pg, lock por bolão, sessão persistida, objetivos RPO/RTO; validar na implementação. Custos, retenção e recursos comerciais não verificados nesta revisão.
+
+## 12. M9.0 — Envio de e-mails
+
+A Gmail API é o provedor inicial de envio, com o escopo mínimo `https://www.googleapis.com/auth/gmail.send`. A camada de envio fica no backend, separada da implementação do provedor, para permitir sua substituição futura sem alterar os fluxos que solicitam mensagens. As credenciais OAuth e os tokens ficam exclusivamente no backend em produção. A mesma infraestrutura de envio será reutilizada pela FUN12.
+
+O utilitário de autorização da M9.0.2 é mantido localmente, fora do Git. No ensaio local, o cliente OAuth e o Refresh Token foram armazenados no Keychain do macOS.
