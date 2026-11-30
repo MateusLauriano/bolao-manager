@@ -111,3 +111,21 @@ Os números são de uma execução local. A compressão reduziu a transferência
 maior cenário. Antes dela, a consulta de 50.000 lançamentos teve p95 de 454 ms no loopback. O custo
 de consultar e processar o conjunto completo permanece. O roteiro não mede renderização do
 navegador nem latência de Wi-Fi.
+
+## Páginas públicas
+
+A M9.0.1 adiciona a Política de Privacidade em `/privacidade` e os Termos de Uso em
+`/termos`. Os links ficam abaixo do formulário de login. As páginas usam o mesmo HTML
+de entrada da aplicação e são acessíveis diretamente pelo Fastify em produção, sem consultar
+a sessão. O service worker mantém o fallback offline restrito à raiz `/`. As páginas legais
+são acessadas pela rede.
+
+Após a aprovação e a publicação, use a URL pública de `/privacidade` na configuração
+OAuth do Google. Revise a política antes de ativar a integração com a Gmail API ou o
+acesso individual por e-mail (FUN01/FUN02).
+
+A administração precisa confirmar os critérios de retenção e descarte para cadastros,
+registros financeiros e backups, o procedimento para pedidos de titulares e a identificação
+pública do responsável pelos dados. Também precisa confirmar as regiões de tratamento e,
+quando aplicável, o mecanismo de transferência internacional. Antes de ativar o envio, confira
+o escopo efetivo do OAuth e as práticas de armazenamento e descarte dos dados da integração.

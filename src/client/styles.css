@@ -96,6 +96,25 @@ p {
   border-radius: 1rem;
   background: #fffefa;
 }
+.login-legal {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+.legal-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.legal-card {
+  width: min(100%, 46rem);
+  overflow-wrap: anywhere;
+}
+.legal-card h2 {
+  color: var(--ink);
+}
 .demo-label {
   width: fit-content;
   color: #5b3b07;
