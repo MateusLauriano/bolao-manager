@@ -15,7 +15,7 @@ const minute = 60_000;
 export const participantSessionSeconds = 30 * 24 * 60 * 60;
 const codeLifetime = 5 * minute;
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
-type ParticipantScope = { poolId: string; participantId: string };
+export type ParticipantScope = { poolId: string; participantId: string };
 
 export const defaultAccessLimits = {
   sendEmail: 4,
@@ -74,9 +74,21 @@ export async function readParticipantAccess(db: Database, scope: ParticipantScop
     : undefined;
 }
 
-export async function readParticipantSession(db: Database, poolId: string, token: string) {
+export const participantContext = (token: string) =>
+  hash('participant-context:' + token).slice(0, 32);
+
+export async function readParticipantSession(
+  db: Database | Transaction,
+  poolId: string,
+  token: string,
+) {
   const [row] = await db
-    .select({ name: participants.name })
+    .select({
+      poolId: participants.poolId,
+      participantId: participants.id,
+      name: participants.name,
+      email: participants.email,
+    })
     .from(participantSessions)
     .innerJoin(
       participants,

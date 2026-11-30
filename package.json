@@ -33,7 +33,8 @@
     "test:e2e:real": "playwright test --config playwright.real.config.ts",
     "test:performance": "tsx test/performance.ts",
     "local:validation": "tsx scripts/validation.ts",
-    "test:production": "node test/check-production.mjs"
+    "test:production": "node test/check-production.mjs",
+    "local:participant": "tsx scripts/participant-preview.ts"
   },
   "dependencies": {
     "@fastify/static": "^11.0.0",

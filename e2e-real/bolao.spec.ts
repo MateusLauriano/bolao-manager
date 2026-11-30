@@ -1,9 +1,10 @@
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { participants, sessions } from '../src/infrastructure/persistence/schema.js';
+import { participantSessions, sessions } from '../src/infrastructure/persistence/schema.js';
 import { expect, test, type Page } from '@playwright/test';
 import { buildServer } from '../src/server/app.js';
 import { isolatedPostgres } from '../test/postgres.js';
+import { fictitiousPix, previewEmail, seedParticipantArea } from '../test/participant-area.js';
 import { simulatedMailer } from '../test/participant-mail.js';
 import { password, provisionTestPool } from '../test/fixtures.js';
 
@@ -11,7 +12,7 @@ let db: Awaited<ReturnType<typeof isolatedPostgres>>;
 let server: ReturnType<typeof buildServer>;
 let messagePool: string;
 const delivery = simulatedMailer();
-const participantEmail = 'navegador@example.test';
+const participantEmail = previewEmail;
 
 test.beforeAll(async ({ baseURL }) => {
   db = await isolatedPostgres();
@@ -20,11 +21,7 @@ test.beforeAll(async ({ baseURL }) => {
   await provisionTestPool(db.db, 'ficticio-acesso');
   messagePool = await provisionTestPool(db.db, 'ficticio-mensagem');
   const participantPool = await provisionTestPool(db.db, 'ficticio-login-participante');
-  await db.db.insert(participants).values({
-    poolId: participantPool,
-    name: 'Pessoa fictícia do navegador',
-    email: participantEmail,
-  });
+  await seedParticipantArea(db.db, participantPool);
   server = buildServer({
     db: db.db,
     origin: baseURL!,
@@ -375,10 +372,9 @@ test('edita o acesso administrativo e filtra as três situações em tela compac
   await expect(record).toBeVisible();
 });
 
-test('autentica participante em 320 px e mantém o acesso administrativo separado', async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 740 });
+test('navega na área privada no desktop e no iPhone de 320 px', async ({ page }, testInfo) => {
+  if (testInfo.project.name === 'iphone') await page.setViewportSize({ width: 320, height: 740 });
+  const viewportWidth = page.viewportSize()!.width;
   await page.goto('/');
   await expect(page.getByRole('link', { name: 'Política de Privacidade' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Termos de Uso' })).toBeVisible();
@@ -393,21 +389,109 @@ test('autentica participante em 320 px e mantém o acesso administrativo separad
   const input = page.getByRole('textbox', { name: 'Código de 6 dígitos' });
   await expect(input).toHaveAttribute('autocomplete', 'one-time-code');
   await expect(input).toHaveAttribute('inputmode', 'numeric');
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    viewportWidth,
+  );
   const code = delivery.code(participantEmail);
   await input.fill(code.slice(0, 3) + ' ' + code.slice(3));
   await expect(input).toHaveValue(code);
   await page.getByRole('button', { name: 'Confirmar acesso' }).click();
   await expect(
-    page.getByRole('heading', { name: 'Olá, Pessoa fictícia do navegador' }),
+    page.getByRole('heading', { name: 'Olá, Pessoa fictícia do navegador!' }),
   ).toBeVisible();
   await page.reload();
   await expect(
-    page.getByRole('heading', { name: 'Olá, Pessoa fictícia do navegador' }),
+    page.getByRole('heading', { name: 'Olá, Pessoa fictícia do navegador!' }),
   ).toBeVisible();
   expect((await page.request.get('/api/bolao')).status()).toBe(401);
+  const workspace = page.getByRole('navigation', { name: 'Área do participante' });
+  await expect(workspace).toHaveCSS(
+    'position',
+    testInfo.project.name === 'iphone' ? 'fixed' : 'sticky',
+  );
+  await expect(page.getByText('Você está em dia.')).toBeVisible();
+  await expect(page.getByText('Mega-Sena fictícia futura')).toBeVisible();
+  await expect(page.getByText('Sorteio fictício de terceiro')).toHaveCount(0);
+  const balance = page.getByText(/R\$\s*23,50/);
+  await expect(balance).toBeVisible();
+  const beforeCopy = await (await page.request.get('/api/participant/home')).json();
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        async writeText(text: string) {
+          document.documentElement.dataset.copied = text;
+        },
+      },
+    });
+  });
+  await page.getByRole('button', { name: 'Copiar chave PIX' }).click();
+  await expect(page.getByText('Chave PIX copiada.')).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-copied', fictitiousPix);
+  await page.evaluate(() => {
+    delete document.documentElement.dataset.copied;
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined });
+  });
+  await page.getByRole('button', { name: 'Copiar chave PIX' }).click();
+  await expect(page.getByRole('textbox', { name: 'Chave PIX do bolão' })).toHaveValue(
+    fictitiousPix,
+  );
+  await expect(
+    page.getByText('Copie a chave selecionada usando o menu do dispositivo.'),
+  ).toBeVisible();
+  expect(await (await page.request.get('/api/participant/home')).json()).toEqual(beforeCopy);
+  await expect(balance).toBeVisible();
+  await page.getByRole('button', { name: 'Ver extrato' }).click();
+  await expect(page.getByText('Estorno fictício parcial')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    viewportWidth,
+  );
+  await page.getByRole('button', { name: 'Próxima' }).click();
+  await expect(page.getByText('Crédito fictício inicial')).toBeVisible();
+  await page.getByLabel('De', { exact: true }).fill('2026-01-12');
+  await page.getByLabel('Até', { exact: true }).fill('2026-01-12');
+  await page.getByRole('button', { name: 'Filtrar período' }).click();
+  await expect(page.getByText('Estorno fictício parcial')).toBeVisible();
+  await expect(page.getByText('Crédito fictício inicial')).toHaveCount(0);
+  await workspace.getByRole('button', { name: 'Jogos' }).click();
+  await page.getByRole('button', { name: 'Histórico individual' }).click();
+  await expect(page.getByText('Cancelado', { exact: true })).toBeVisible();
+  await expect(page.getByText('Sorteio fictício anterior')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+    viewportWidth,
+  );
+  await workspace.getByRole('button', { name: 'Perfil' }).click();
+  await expect(page.getByText(participantEmail)).toBeVisible();
+  expect(
+    await page.evaluate(async () => ({
+      local: localStorage.length,
+      databases: (await indexedDB.databases?.())?.length ?? 0,
+    })),
+  ).toEqual({ local: 0, databases: 0 });
   await page.getByRole('button', { name: 'Sair', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Receber código de acesso' })).toBeVisible();
+  await expect(page.getByText(participantEmail, { exact: true })).toHaveCount(0);
+  const secondEmail = 'pendente@example.test';
+  await page.getByRole('textbox', { name: 'E-mail', exact: true }).fill(secondEmail);
+  await page.getByRole('button', { name: 'Receber código de acesso' }).click();
+  await expect(input).toBeVisible();
+  await input.fill(delivery.code(secondEmail));
+  await page.getByRole('button', { name: 'Confirmar acesso' }).click();
+  await expect(page.getByText('Contribuição pendente.')).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Regularizar contribuição via PIX' }),
+  ).toBeVisible();
+  await expect(balance).toHaveCount(0);
+  const token = (await page.context().cookies()).find(
+    ({ name }) => name === 'bolao_participant',
+  )!.value;
+  await db.db
+    .update(participantSessions)
+    .set({ revokedAt: new Date() })
+    .where(eq(participantSessions.tokenHash, createHash('sha256').update(token).digest('hex')));
+  await workspace.getByRole('button', { name: 'Perfil' }).click();
+  await expect(page.getByRole('button', { name: 'Receber código de acesso' })).toBeVisible();
+  await expect(page.getByText('Contribuição pendente.')).toHaveCount(0);
   await page.getByRole('link', { name: 'Acesso administrativo' }).click();
   await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
   // The other scenarios already exercise the admin form and share its loopback IP budget.

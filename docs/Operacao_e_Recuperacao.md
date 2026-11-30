@@ -123,3 +123,21 @@ O processo admite até duas transações públicas de emissão ou verificação 
 Com 40 participantes, códigos e último acesso têm até uma linha por cadastro. Sessões crescem por autenticação bem-sucedida e são retidas por até 37 dias desde a criação, mais o intervalo da próxima limpeza enquanto o processo estiver ativo. Com os padrões e uso contínuo no teto, a ordem de grandeza é de até oito mil sessões retidas. Os contadores crescem com os IPs e endereços admitidos e são de curta duração. Há índices para a expiração de códigos, sessões e limites. A limpeza depende de processo ativo e pode atrasar durante suspensão ou indisponibilidade. Na M9.5, observe latência, conexões e acúmulo de linhas após a ativação. O provedor simulado existe apenas nos testes e o build do cliente verifica a ausência do adaptador e da configuração privada.
 
 As auditorias npm online da revisão repetiram o resultado da M9.1. A auditoria de produção ficou sem ocorrências e a completa mostrou os quatro achados moderados já conhecidos na cadeia de desenvolvimento da PWA, associados a `glob` e `minimatch`.
+
+## M9.3 — Validação visual local
+
+Use Node 24, as dependências instaladas e PostgreSQL 17 descartável. O comando abaixo cria um banco de teste, aplica as migrações e imprime códigos somente para as três contas fictícias da prévia. Ao encerrar, o banco temporário é descartado. Use a base de manutenção `postgres` em uma instância local com permissão para criar bancos.
+
+```sh
+TEST_DATABASE_URL=postgres://bolao_test@127.0.0.1:5432/postgres npm run local:participant
+```
+
+No Mac, abra `http://127.0.0.1:5173`. No iPhone, conecte-se à mesma rede confiável e adicione `PARTICIPANT_PREVIEW_ORIGIN=http://192.168.1.10:5173` ao comando, trocando o IPv4 pelo endereço local do Mac. Abra essa origem no Safari e consulte o código fictício no terminal. No iPhone via HTTP, o clipboard pode ficar indisponível. Nesse caso, confira a seleção manual da chave PIX. Encerre com Ctrl+C.
+
+| Conta fictícia           | Cenário                                                                       |
+| ------------------------ | ----------------------------------------------------------------------------- |
+| `navegador@example.test` | Saldo positivo, extrato paginado com estorno, sorteio futuro e jogo cancelado |
+| `pendente@example.test`  | Saldo negativo, com destaque da regularização via PIX                         |
+| `zerado@example.test`    | Saldo zero e estados vazios                                                   |
+
+Exercite as quatro rotas de navegação, o filtro inclusivo no extrato, a cópia da chave, os links legais e a saída. Para testar o comportamento da PWA, gere o build e execute `npm run test:e2e:pwa`. A sessão é revalidada no próximo acesso ao backend. Uma aba sem atividade pode continuar mostrando a última tela até uma navegação ou retorno de foco.

@@ -10,17 +10,21 @@ const drawClock = new Intl.DateTimeFormat('pt-BR', {
 });
 const cutoffHour = 21;
 
-export function upcomingDraws<T extends Pick<Game, 'draw' | 'status'>>(
-  games: readonly T[],
-  now: Date,
-): T[] {
+export function firstUpcomingDrawDate(now: Date): string {
   const { year, month, day, hour } = Object.fromEntries(
     drawClock.formatToParts(now).map(({ type, value }) => [type, value]),
   );
   const today = `${year}-${month}-${day}`;
-  return games.filter(
-    (game) =>
-      game.status !== 'Cancelado' &&
-      (game.draw > today || (game.draw === today && Number(hour) < cutoffHour)),
-  );
+  if (Number(hour) < cutoffHour) return today;
+  const next = new Date(today + 'T00:00:00Z');
+  next.setUTCDate(next.getUTCDate() + 1);
+  return next.toISOString().slice(0, 10);
+}
+
+export function upcomingDraws<T extends Pick<Game, 'draw' | 'status'>>(
+  games: readonly T[],
+  now: Date,
+): T[] {
+  const firstDate = firstUpcomingDrawDate(now);
+  return games.filter((game) => game.status !== 'Cancelado' && game.draw >= firstDate);
 }

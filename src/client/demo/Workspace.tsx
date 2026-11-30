@@ -1,3 +1,5 @@
+import { TabIcon } from '../TabIcon';
+import { primaryIcons } from '../tab-icons';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { AuditPage, Snapshot, WorkspaceSource } from '../../contracts/bolao';
 import { useQuery } from '@tanstack/react-query';
@@ -27,31 +29,7 @@ const routes = {
 } as const;
 type Route = keyof typeof routes;
 const routeEntries = Object.entries(routes) as [Route, string][];
-const primaryIcons = {
-  dashboard: 'm3 10 9-7 9 7v10h-6v-6H9v6H3z',
-  jogos: 'M4 5h16v14H4zM4 9h16M8 3v4m8-4v4m-8 7h3',
-  participantes: 'M15 7a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM5 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2',
-  financeiro: 'M3 7h18v12H3zM3 7l14-4 1 4m-2 6h2',
-} as const;
 const primaryRoutes = Object.keys(primaryIcons) as (keyof typeof primaryIcons)[];
-
-function TabIcon({ path }: { path: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      width="21"
-      height="21"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d={path} />
-    </svg>
-  );
-}
 
 function subscribe(callback: () => void) {
   window.addEventListener('hashchange', callback);

@@ -30,6 +30,16 @@ O código expira em cinco minutos, admite cinco tentativas e só pode ser usado 
 
 A administração consulta o último acesso bem-sucedido, a quantidade de sessões válidas e pode revogar todas as sessões e códigos pendentes. O envio usa remetente Controle de Bolão, assunto **Seu código de acesso ao Controle de Bolão**, HTML e texto simples. A mensagem destaca a validade e orienta a não compartilhar o código e a ignorar solicitações não reconhecidas.
 
+### M9.3 — Área do participante
+
+A navegação Início, Extrato, Jogos e Perfil fica na barra inferior em telas pequenas e abaixo do cabeçalho em telas maiores. O Início exibe saldo atual, situação financeira e até três sorteios vinculados. Exibe a chave PIX do próprio bolão quando configurada e permite copiá-la, com seleção manual se a área de transferência estiver indisponível.
+
+O extrato exibe data efetiva, descrição, tipo e valor assinado do participante. As datas do filtro são inclusivas. A ordenação usa data efetiva decrescente, instante de registro decrescente e um identificador interno como desempate. Extrato e jogos usam páginas de até 20 itens.
+
+Jogos tem as visões Próximos sorteios e Histórico individual, ambas limitadas ao snapshot de participação. A FUN13 define o corte temporal. O histórico inclui os cancelados, com identificação explícita, e os jogos cujo sorteio passou. A contribuição é o valor original do snapshot. A estimativa individual, apresentada nos próximos sorteios, usa a divisão aprovada do prêmio estimado. As situações financeiras e administrativas dos jogos ficam restritas à administração.
+
+Perfil exibe nome, e-mail, orientação para correções pelo administrador, os links legais e a opção de sair. O backend valida a sessão em cada consulta. Ao receber uma recusa de sessão, o cliente descarta dados privados e volta à autenticação. Consultas privadas usam `Cache-Control: no-store` e permanecem fora de caches persistentes.
+
 ## 3. Financeiro individual (RF20--RF25)
 
 Formulário tipo recebimento/devolução/ajuste positivo/ajuste negativo, valor, descrição, data efetiva. Exibir SI antes/depois e efeitos no caixa. Ativo obrigatório. Conforme EN: recebimento (+SI,+SB), devolução (−SI,−SB), ajuste (+/−SI,0 SB). SC derivado; D = SB − FA − SC. Permitir devolução superior ao SI e exibir alerta explícito na prévia sempre que o saldo resultante for negativo. Não editar/excluir. Estorno individual vinculado a recebimento, devolução ou ajuste, valor positivo até saldo estornável, motivo, data; inverso dos efeitos originais, ativo obrigatório, sem estorno de estorno. Cobrança de jogo só revertida por cancelamento. Abertura corrigida por ajuste, não por edição. Aceite: recebimento 50 sobre SI −10 resulta 40, SB e SC +50; devolução 50 inverte e alerta se o SI resultante for negativo; ajuste +10 altera SC mas não SB; estorno parcial 20 de 100 deixa 80, novo estorno 81 rejeitado; falha no segundo lançamento reverte tudo.

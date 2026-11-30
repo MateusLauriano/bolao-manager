@@ -87,3 +87,7 @@ A M9.2 implementará a autenticação conforme o contrato da SFS. Login, código
 Base na M9.1 aprovada em `9d2e9f4`. Implementar código por e-mail, sessão de participante, revogação administrativa e tela protegida provisória. Exercitar o provedor simulado, o PostgreSQL descartável e os navegadores locais com dados fictícios. A visão funcional do participante pertence à M9.3.
 
 A migração 0006 acompanha a publicação consolidada M9.5. O acesso permanece desabilitado até configuração explícita do ambiente e validação da cadeia de proxies e do remetente. Aplique o procedimento de backup e pré-verificação antes da publicação.
+
+## 18. M9.3 — Área individual do participante
+
+Base na M9.2 em `c786116`. Entregar Início, Extrato, Jogos e Perfil, autorizados pela sessão de participante. Reaproveitar a FUN13, as regras de estimativa e os índices existentes. Validar isolamento, troca de contexto, paginação, responsividade e cache da PWA com dados fictícios locais. A M9.3 não exige migração adicional. A publicação permanece consolidada na M9.5.
