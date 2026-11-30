@@ -1,11 +1,14 @@
 import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
+import { DatabaseError } from 'pg';
 import { z } from 'zod';
 import type { Entry, Event, Game, Snapshot } from '../../contracts/bolao.js';
 import {
+  duplicateEmailMessage,
   exactNumber,
   labels,
   localDay,
   reversible,
+  RuleError,
   type Movement,
   type Plan,
   type PoolState,
@@ -21,6 +24,7 @@ import {
   individualEntries,
   operations,
   obligationEntries,
+  participantEmailIndex,
   participants,
   pools,
   pixSettings,
@@ -232,13 +236,27 @@ export async function persistPlan(
       email: person.email || null,
       status: person.active ? ('active' as const) : ('inactive' as const),
     };
-    if (plan.person?.before) {
-      await tx
-        .update(participants)
-        .set(fields)
-        .where(and(eq(participants.poolId, poolId), eq(participants.id, person.id)));
-    } else {
-      await tx.insert(participants).values({ ...fields, id: person.id, poolId, createdAt: now });
+    const before = plan.person?.before;
+    try {
+      if (before) {
+        const update = before.active === person.active ? fields : { status: fields.status };
+        await tx
+          .update(participants)
+          .set(update)
+          .where(and(eq(participants.poolId, poolId), eq(participants.id, person.id)));
+      } else {
+        await tx.insert(participants).values({ ...fields, id: person.id, poolId, createdAt: now });
+      }
+    } catch (error) {
+      const cause = error instanceof Error ? (error.cause ?? error) : error;
+      if (
+        cause instanceof DatabaseError &&
+        cause.code === '23505' &&
+        cause.constraint === participantEmailIndex
+      ) {
+        throw new RuleError(duplicateEmailMessage);
+      }
+      throw error;
     }
   }
   const game = plan.game?.after;

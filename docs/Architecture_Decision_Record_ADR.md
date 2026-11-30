@@ -57,3 +57,11 @@ Isolamento por bolão desde M1, sem implementar multiusuário público. Sem escr
 A Gmail API é o provedor inicial de envio, com o escopo mínimo `https://www.googleapis.com/auth/gmail.send`. A camada de envio fica no backend, separada da implementação do provedor, para permitir sua substituição futura sem alterar os fluxos que solicitam mensagens. As credenciais OAuth e os tokens ficam exclusivamente no backend em produção. A mesma infraestrutura de envio será reutilizada pela FUN12.
 
 O utilitário de autorização da M9.0.2 é mantido localmente, fora do Git. No ensaio local, o cliente OAuth e o Refresh Token foram armazenados no Keychain do macOS.
+
+## 13. M9.1 — Elegibilidade de participantes
+
+A elegibilidade é derivada de `participants.status` e `participants.email`. A M9.1 reutiliza as operações administrativas de cadastro e edição, com validação compartilhada, revalidação no backend e auditoria transacional. O escopo vem da sessão administrativa. Nenhuma consulta pública inclui os endereços.
+
+A migração 0005 cria um índice único de expressão por bolão, inclusive para cadastros inativos. A expressão ignora caixa ASCII e espaços externos, trata valores vazios como ausentes e preserva os endereços existentes. O PostgreSQL arbitra escritas concorrentes. O lock por bolão e a revalidação da prévia continuam no fluxo administrativo. O [procedimento de aplicação](Operacao_e_Recuperacao.md#m91--migração-da-unicidade-de-e-mail) inclui verificação prévia e tratamento manual de conflitos.
+
+A política de autenticação e sessões pertence à M9.2 e está registrada na SFS.

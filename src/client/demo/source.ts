@@ -1,4 +1,10 @@
-import { labels, obligationPlan, type Movement } from '../../domain/bolao';
+import {
+  duplicateEmailMessage,
+  emailInUse,
+  labels,
+  obligationPlan,
+  type Movement,
+} from '../../domain/bolao';
 import {
   operationSchema,
   type BolaoSource,
@@ -98,6 +104,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
         )
       )
         invalid('Já existe um participante com esse nome.');
+      if (emailInUse(next.people, operation.email, editing?.id)) invalid(duplicateEmailMessage);
       const contact = { name: operation.name, phone: operation.phone, email: operation.email };
       if (editing) {
         event.before = { ...editing };

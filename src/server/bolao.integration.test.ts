@@ -132,6 +132,58 @@ describe('MVP no PostgreSQL', () => {
     expect((await b.get('/api/bolao/audit')).json<AuditPage>().events).toEqual([]);
   }, 12_000);
 
+  it('gerencia e-mails por administrador e por bolão sob concorrência', async () => {
+    const a = await tenant('acesso-a');
+    const b = await tenant('acesso-b');
+    const email = 'acesso.teste+um@example.test';
+    const create = { type: 'createPerson', name: 'Cadastro fictício', email } as const;
+    expect((await a.post('preview', { ...create, email: 'inválido' })).statusCode).toBe(400);
+    const [first, second] = await Promise.all([
+      a.preview({ ...create, email: '  ACESSO.TESTE+UM@Example.TEST ' }),
+      a.preview({ ...create, name: 'Outro cadastro fictício' }),
+    ]);
+    expect(first.operation).toMatchObject({ email });
+    const results = await Promise.all([a.confirm(first), a.confirm(second)]);
+    expect(results.map((result) => result.statusCode).sort()).toEqual([200, 409]);
+    const [person] = (await a.read()).people;
+    expect((await a.read()).people).toHaveLength(1);
+    expect(person.email).toBe(email);
+    const id = person.id;
+    await a.execute({ type: 'setActive', id, active: false });
+    const duplicate = await a.post('preview', { ...create, name: 'Terceiro cadastro' });
+    expect(duplicate.statusCode).toBe(409);
+    expect(duplicate.json().message).toContain('com esse e-mail');
+    const otherId = await b.execute(create);
+    expect((await b.read()).people).toEqual([expect.objectContaining({ id: otherId, email })]);
+    const edit = { type: 'editPerson', id, name: person.name } as const;
+    expect((await b.post('preview', { ...edit, email })).statusCode).toBe(404);
+    const unauthenticated = await app.inject({
+      method: 'POST',
+      url: '/api/bolao/preview',
+      headers: { origin },
+      payload: { ...edit, email },
+    });
+    expect(unauthenticated.statusCode).toBe(401);
+    expect(unauthenticated.body).not.toContain(email);
+    const publicRead = await app.inject('/api/bolao');
+    expect(publicRead.statusCode).toBe(401);
+    expect(publicRead.body).not.toContain(email);
+    await a.execute({ ...edit, email: ' NOVO@EXAMPLE.TEST ' });
+    await a.execute({ ...edit, email: ' ' });
+    expect((await a.read()).people[0]).toMatchObject({ email: '', active: false });
+    expect((await a.get('/api/bolao/audit')).json<AuditPage>().events).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          kind: 'editPerson',
+          before: expect.objectContaining({ email: 'novo@example.test' }),
+          after: expect.objectContaining({ email: '' }),
+        }),
+      ]),
+    );
+    await a.execute({ ...create, name: 'Reuso fictício' });
+    expect((await a.read()).entries).toEqual([]);
+  });
+
   it('faz snapshot do crédito coletivo, rejeita prévia antiga e estorna integralmente uma vez', async () => {
     const a = await tenant('coletivo');
     const credit = { type: 'collective', amount: 1000, ...payment } as const;

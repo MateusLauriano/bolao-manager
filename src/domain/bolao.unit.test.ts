@@ -1,7 +1,8 @@
+import { operationSchema } from '../contracts/bolao';
 import { moneyCents } from '../contracts/money';
 import { displayShare } from '../contracts/prize';
 import { describe, expect, it } from 'vitest';
-import { balances, exactNumber, planOperation, type PoolState } from './bolao';
+import { balances, exactNumber, participantAccess, planOperation, type PoolState } from './bolao';
 
 const date = '2026-04-01';
 const afterDraw = new Date('2026-04-02T00:01:00Z');
@@ -76,4 +77,46 @@ it('inclui o administrador no divisor e arredonda apenas os centavos exibidos', 
   expect(displayShare(3_400_000_000, 38)).toBe(87_179_487);
   expect(displayShare(1, 1)).toBe(1);
   expect(displayShare(1, 2)).toBe(0);
+});
+
+describe('acesso dos participantes', () => {
+  it.each([
+    [true, '', 'Não habilitado'],
+    [true, '  ', 'Não habilitado'],
+    [true, 'pessoa@example.test', 'Habilitado'],
+    [false, '', 'Bloqueado'],
+    [false, 'pessoa@example.test', 'Bloqueado'],
+  ] as const)('deriva a situação com ativo=%s e e-mail=%j', (active, email, status) => {
+    expect(participantAccess({ active, email })).toBe(status);
+  });
+
+  it('normaliza somente caixa e espaços externos e permite omitir ou limpar o e-mail', () => {
+    const operation = { type: 'createPerson', name: 'Pessoa fictícia' };
+    expect(
+      operationSchema.parse({ ...operation, email: ' \tA.B+Teste@Example.TEST ' }),
+    ).toMatchObject({
+      email: 'a.b+teste@example.test',
+    });
+    expect(operationSchema.parse(operation)).toMatchObject({ email: '' });
+    expect(operationSchema.parse({ ...operation, email: ' \t ' })).toMatchObject({ email: '' });
+    expect(operationSchema.safeParse({ ...operation, email: 'a b@example.test' }).success).toBe(
+      false,
+    );
+  });
+
+  it('considera cadastros inativos e mantém pontos e sufixos distintos', () => {
+    const legacy = {
+      ...state,
+      people: [{ ...state.people[0], active: false, email: ' A.B+Teste@Example.TEST ' }],
+    };
+    const operation = { type: 'createPerson', name: 'Outra pessoa', phone: '' } as const;
+    expect(() =>
+      planOperation(legacy, { ...operation, email: 'a.b+teste@example.test' }, afterDraw, 'new'),
+    ).toThrow('Já existe um participante com esse e-mail.');
+    for (const email of ['ab+teste@example.test', 'a.b@example.test']) {
+      expect(
+        planOperation(legacy, { ...operation, email }, afterDraw, 'new').person?.after.email,
+      ).toBe(email);
+    }
+  });
 });

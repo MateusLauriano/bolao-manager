@@ -114,7 +114,9 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
     dialog(page).getByRole('region', { name: 'Alterações do participante' }),
   ).toContainText(/Antes: gabi@example.com.*Depois: Não informado/);
   await confirm(page);
-  await expect(page.getByText(/Sem e-mail/)).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Acesso ao aplicativo' })).toContainText(
+    'E-mail cadastrado: Não informado',
+  );
   for (const [button, title, before, after] of [
     ['Inativar', 'Confirmar inativação', 'Ativo', 'Inativo'],
     ['Reativar', 'Confirmar reativação', 'Inativo', 'Ativo'],

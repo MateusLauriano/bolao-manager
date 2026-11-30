@@ -75,3 +75,9 @@ Inspeção do código real; planos e backup dos provedores; configuração Git; 
 MVP concluído e aceito pelo proprietário em 28/11/2026. A carga inicial foi conciliada no banco publicado e conferida visualmente. A restauração do primeiro backup criptografado da base real confirmou as proteções do banco e o acesso autenticado em ambiente local isolado.
 
 A [documentação de operação e recuperação](Operacao_e_Recuperacao.md) reúne o aceite das etapas, a frequência recomendada de backup e as melhorias futuras.
+
+## 16. M9.1 — Gestão administrativa de acesso
+
+Base local da M9.0 em `21df48d`. Implementar situação derivada, filtro e edição auditada do e-mail, com unicidade por bolão no PostgreSQL e preservação dos cadastros. Validar autorização, concorrência, estados e responsividade com dados fictícios locais. A aplicação da migração em outro ambiente depende de aprovação e segue o procedimento operacional.
+
+A M9.2 implementará a autenticação conforme o contrato da SFS. Login, códigos, sessões, área individual e a integração Gmail no backend ficam fora da M9.1.

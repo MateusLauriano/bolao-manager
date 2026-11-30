@@ -1,5 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { createHash, randomUUID } from 'node:crypto';
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, TransactionRollbackError } from 'drizzle-orm';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -16,6 +17,7 @@ import {
   individualEntries,
   memberships,
   operations,
+  participantEmailIndex,
   participants,
   pools,
   sessions,
@@ -99,6 +101,72 @@ describe('M1 with PostgreSQL', () => {
     } finally {
       await maintenance?.pool.end();
     }
+  });
+
+  it('impede e-mails equivalentes no mesmo bolão em inserções concorrentes diretas', async () => {
+    const addresses = [' \tINATIVO@Example.TEST\u00a0', 'inativo@example.test'];
+    const results = await Promise.allSettled(
+      addresses.map((email, index) =>
+        db.insert(participants).values({
+          poolId: poolA,
+          name: `Concorrente fictício ${index}`,
+          email,
+          status: 'inactive',
+        }),
+      ),
+    );
+    expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
+    expect(results).toContainEqual(
+      expect.objectContaining({
+        status: 'rejected',
+        reason: expect.objectContaining({
+          cause: expect.objectContaining({ code: '23505', constraint: participantEmailIndex }),
+        }),
+      }),
+    );
+    await db.insert(participants).values({
+      poolId: poolB,
+      name: 'Outro bolão fictício',
+      email: addresses[1],
+    });
+  });
+
+  it('interrompe a migração diante de conflito legado e mantém os e-mails originais', async () => {
+    const migration = await readFile('drizzle/0005_participant_email_unique.sql', 'utf8');
+    const emails = ['  DUPLICADO@Example.TEST  ', 'duplicado@example.test'];
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.execute(sql.raw(`DROP INDEX "${participantEmailIndex}"`));
+        const rows = await tx
+          .insert(participants)
+          .values(
+            emails.map((email, index) => ({
+              poolId: poolA,
+              name: `Legado fictício ${index}`,
+              email,
+            })),
+          )
+          .returning();
+        await expect(
+          tx.transaction(async (savepoint) => savepoint.execute(sql.raw(migration))),
+        ).rejects.toMatchObject({ cause: { code: '23505' } });
+        for (const row of rows) {
+          const [original] = await tx
+            .select()
+            .from(participants)
+            .where(eq(participants.id, row.id));
+          expect(original.email).toBe(row.email);
+        }
+        await tx.update(participants).set({ email: null }).where(eq(participants.id, rows[1].id));
+        await tx.execute(sql.raw(migration));
+        const [preserved] = await tx
+          .select()
+          .from(participants)
+          .where(eq(participants.id, rows[0].id));
+        expect(preserved.email).toBe(emails[0]);
+        tx.rollback();
+      }),
+    ).rejects.toBeInstanceOf(TransactionRollbackError);
   });
 
   it('authenticates, hashes session tokens, fixes tenant scope and revokes or expires access', async () => {

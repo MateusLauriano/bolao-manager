@@ -75,6 +75,13 @@ export const sessions = pgTable(
   ],
 );
 
+export const participantEmailIndex = 'participants_pool_email_unique';
+
+// Match the characters removed by JavaScript String.trim() in the email contract.
+const emailTrimCharacters = sql.raw(
+  String.raw`U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF'`,
+);
+
 export const participantStatus = pgEnum('participant_status', ['active', 'inactive']);
 export const participants = pgTable(
   'participants',
@@ -93,6 +100,10 @@ export const participants = pgTable(
   (t) => [
     unique().on(t.poolId, t.id),
     unique().on(t.poolId, t.normalizedName),
+    uniqueIndex(participantEmailIndex).on(
+      t.poolId,
+      sql`nullif(lower(btrim(${t.email}, ${emailTrimCharacters}) collate "C"), '')`,
+    ),
     check('participants_name_length', sql`char_length(${t.normalizedName}) between 2 and 100`),
     index().on(t.poolId, t.status),
   ],
