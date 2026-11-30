@@ -31,6 +31,13 @@ O proprietário é responsável por executar e conferir os backups. A ADR estabe
 
 ## Backlog e riscos residuais
 
+### Funcionalidades
+
+- **FUN13 — Próximos sorteios.** Regra temporal compartilhada com o WhatsApp e independente da situação administrativa. Implementada, aguardando aprovação para publicação.
+- **FUN01 — Visão do participante.** Reutilizar a regra de próximos sorteios e restringir a seleção aos jogos vinculados ao participante. Fora do escopo da FUN13.
+
+### Operação
+
 - Configurar a identificação do cliente pela cadeia de proxies confiáveis do Render e verificar a separação dos contadores de login. O contador atual pode agrupar clientes e bloquear temporariamente acessos legítimos.
 - Avaliar autenticação em duas etapas para a conta administrativa.
 - Avaliar a separação dos papéis de aplicação e migração, conforme a ADR.

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { balances, exactNumber, planOperation, type PoolState } from './bolao';
 
 const date = '2026-04-01';
+const afterDraw = new Date('2026-04-02T00:01:00Z');
 const state: PoolState = {
   revision: 0n,
   movements: [],
@@ -21,7 +22,7 @@ describe('regras financeiras', () => {
     const plan = planOperation(
       state,
       { type: 'individual', id: 'p', kind, amount: 100, date, description: 'Teste' },
-      date,
+      afterDraw,
       'test',
     );
     expect(plan.movement?.postings.find((entry) => entry.personId)?.value).toBe(individual);
@@ -45,7 +46,7 @@ describe('regras financeiras', () => {
     expect(() => exactNumber(value + 1n)).toThrow('limite');
   });
 
-  it('bloqueia inativação com jogo aberto mesmo com saldo zero', () => {
+  it('bloqueia inativação com jogo aberto após o sorteio mesmo com saldo zero', () => {
     expect(() =>
       planOperation(
         {
@@ -64,7 +65,7 @@ describe('regras financeiras', () => {
           ],
         },
         { type: 'setActive', id: 'p', active: false },
-        date,
+        afterDraw,
         'test',
       ),
     ).toThrow('Jogo fictício');

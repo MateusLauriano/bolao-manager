@@ -536,23 +536,44 @@ describe('MVP no PostgreSQL', () => {
       prize: 3_400_000_000,
       draw: '2099-01-02',
     } as const;
-    await a.execute({ ...game, description: 'Sorteio posterior' });
-    await a.execute({ ...game, draw: '2099-01-01', description: 'Primeiro sorteio' });
+    const finalized = await a.execute({ ...game, description: 'Sorteio finalizado' });
+    await a.execute({ type: 'finishGame', id: finalized, date, amount: 450 });
+    const settled = await a.execute({
+      ...game,
+      draw: '2099-01-01',
+      description: 'Sorteio baixado',
+    });
+    await a.execute({ type: 'finishGame', id: settled, date, amount: 450 });
+    await a.execute({ type: 'settleGames', ids: [settled], ...payment });
+    await a.execute({ ...game, draw: '2099-01-03', description: 'Sorteio futuro em andamento' });
+    await a.execute({ ...game, draw: '2000-01-01', description: 'Sorteio passado em andamento' });
     const closed = await a.execute({ ...game, description: 'Sorteio cancelado' });
     await a.execute({ type: 'cancelGame', id: closed });
+    const beforeMessage = await a.read();
     const review = await a.preview({ type: 'message' });
     const idempotencyKey = randomUUID();
     const first = await a.confirm(review, idempotencyKey);
     expect(first.statusCode).toBe(200);
     expect((await a.confirm(review, idempotencyKey)).body).toBe(first.body);
     const message: string = first.json().message;
-    expect(message.match(/🍀 .+/g)).toEqual(['🍀 Primeiro sorteio', '🍀 Sorteio posterior']);
+    expect(message.match(/🍀 .+/g)).toEqual([
+      '🍀 Sorteio baixado',
+      '🍀 Sorteio finalizado',
+      '🍀 Sorteio futuro em andamento',
+    ]);
+    const afterMessage = await a.read();
+    expect(afterMessage.games).toEqual(beforeMessage.games);
+    expect(afterMessage.entries).toEqual(beforeMessage.entries);
     expect(message.match(/PIX:/g)).toHaveLength(1);
-    expect(message).toMatch(/Pessoa fictícia: R\$\s*-9,00/);
+    expect(message).toMatch(/Pessoa fictícia: R\$\s*-18,00/);
     expect(message).not.toMatch(/Sorteio cancelado|outro-bolao|Saldo bancário|Diferença/);
-    const audit = (await a.get('/api/bolao/audit')).json<AuditPage>();
-    expect(audit.events.filter((event) => event.kind === 'message')).toHaveLength(2);
-    expect(JSON.stringify(audit)).not.toContain(key);
+    const audits = await Promise.all(
+      [1, 2].map(async (page) => (await a.get(`/api/bolao/audit?page=${page}`)).json<AuditPage>()),
+    );
+    expect(
+      audits.flatMap((audit) => audit.events).filter((event) => event.kind === 'message'),
+    ).toHaveLength(2);
+    expect(JSON.stringify(audits)).not.toContain(key);
     expect((await b.confirm(await b.preview({ type: 'message' }))).json().message).not.toContain(
       key,
     );

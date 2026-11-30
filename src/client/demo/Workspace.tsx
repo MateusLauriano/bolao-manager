@@ -175,7 +175,7 @@ export function Workspace({
         return (
           <section className="panel stack record-detail message-panel">
             <h2>Mensagem do bolão</h2>
-            <p>Gere um texto com os jogos em andamento, a chave PIX e os pagamentos pendentes.</p>
+            <p>Gere um texto com os próximos sorteios, a chave PIX e os pagamentos pendentes.</p>
             <div className="actions message-actions">
               <button disabled={generating} onClick={() => void generate()}>
                 {generating ? 'Gerando…' : 'Gerar mensagem'}
