@@ -146,7 +146,11 @@ export function Workspace({
       case 'dashboard':
         return <Dashboard {...props} />;
       case 'participantes':
-        return id ? <PersonDetail key={id} {...props} id={id} /> : <People {...props} />;
+        return id ? (
+          <PersonDetail key={id} {...props} id={id} poolId={poolId} />
+        ) : (
+          <People {...props} />
+        );
       case 'jogos':
         return id ? <GameDetail key={id} {...props} id={id} /> : <Games {...props} />;
       case 'financeiro':

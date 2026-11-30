@@ -81,3 +81,33 @@ Se a 0005 falhar, confirme que o índice `participants_pool_email_unique` não f
 ## M9.5 — Publicação consolidada
 
 A publicação das entregas M9.1 a M9.4 fica concentrada na M9.5. Antes de aplicar qualquer migração em produção, conclua o backup criptografado, verifique a possibilidade de restauração em ambiente isolado e execute as pré-verificações de todas as migrações pendentes.
+
+## M9.2 — Configuração e migração da autenticação
+
+Aplique a 0006 depois da 0005. Em uma restauração isolada da cópia pré-migração, confira as versões registradas e a unicidade da 0005, aplique as migrações pendentes e confira as quatro tabelas novas, as chaves estrangeiras compostas e a conciliação dos registros de negócio. A 0006 acrescenta estruturas vazias e não transforma dados existentes. Se houver falha, confira o registro de migrações e use o procedimento de [recuperação](#recuperação) quando necessário. Mantenha o acesso desabilitado durante essa verificação.
+
+Configure as variáveis exclusivamente no backend autorizado. Ausência ou invalidez da configuração mantém a autenticação do participante indisponível e preserva o login administrativo.
+
+| Variável                                                        | Finalidade                                                                                                                                                   |
+| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PARTICIPANT_AUTH_ENABLED`                                      | Use `1` somente após validação e autorização. O padrão é desabilitado.                                                                                       |
+| `PARTICIPANT_AUTH_POOL_ID`                                      | UUID do bolão que a entrada pública atende.                                                                                                                  |
+| `PARTICIPANT_AUTH_SECRET`                                       | Segredo aleatório exclusivo com 32 bytes em hexadecimal. A rotação invalida códigos pendentes e reinicia os orçamentos, mas não invalida sessões existentes. |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Credenciais OAuth mantidas no backend. Autorize exclusivamente o escopo `https://www.googleapis.com/auth/gmail.send`.                                        |
+| `GMAIL_FROM`                                                    | Endereço autorizado do remetente Controle de Bolão.                                                                                                          |
+| `PARTICIPANT_AUTH_TRUSTED_PROXIES`                              | Endereços e CIDRs confiáveis, separados por vírgula. Vazio usa o endereço do socket.                                                                         |
+
+Antes de habilitar no Render, confirme a origem dos saltos de proxy e o tratamento de `X-Forwarded-For` na implantação. Valide que clientes externos não conseguem escolher o IP efetivo, inclusive com cabeçalhos forjados. Configure apenas endereços ou redes verificados. Sem configuração confiável, clientes podem compartilhar o limite do proxy. A seleção de IP é exclusiva da autenticação dos participantes.
+
+Antes da ativação, revise a Política de Privacidade e os Termos de Uso para refletir os cookies e o tratamento de dados da sessão do participante.
+
+Cada grupo de limites usa uma janela de 60 minutos a partir da primeira ocorrência. Os limites são por solicitação e incluem endereços desconhecidos. Configure valores de 1 a 10.000.
+
+| Grupo       | Por e-mail                                | Por IP                                  | Global                                       |
+| ----------- | ----------------------------------------- | --------------------------------------- | -------------------------------------------- |
+| Emissão     | `PARTICIPANT_AUTH_LIMIT_SEND_EMAIL` (4)   | `PARTICIPANT_AUTH_LIMIT_SEND_IP` (20)   | `PARTICIPANT_AUTH_LIMIT_SEND_GLOBAL` (120)   |
+| Verificação | `PARTICIPANT_AUTH_LIMIT_VERIFY_EMAIL` (5) | `PARTICIPANT_AUTH_LIMIT_VERIFY_IP` (60) | `PARTICIPANT_AUTH_LIMIT_VERIFY_GLOBAL` (360) |
+
+Os limites acima complementam as cinco tentativas por código e os 60 segundos entre emissões para o mesmo endereço. O backend limpa contadores vencidos a cada 15 minutos e elimina códigos e sessões sete dias após o vencimento. O último acesso permanece associado ao cadastro. Uma revogação administrativa é registrada no histórico do bolão.
+
+Em caso de falhas de envio, confira o diagnóstico sanitizado de autorização, quota ou indisponibilidade. Se o Refresh Token tiver sido revogado, repita o procedimento OAuth autorizado antes de substituí-lo. Um timeout pode ocorrer após o aceite do Google. A aplicação aguarda nova solicitação explícita e respeita os limites de emissão. Cada processo aceita até oito envios simultâneos. Em caso de saturação, registra o diagnóstico sem identificar o destinatário. O ensaio automatizado usa remetente simulado e não solicita envio real.

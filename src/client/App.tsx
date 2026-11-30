@@ -2,8 +2,21 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { createApiSource } from './api';
 import { Workspace } from './demo/Workspace';
+import { LoginLegal, ParticipantLogin } from './ParticipantLogin';
 import { Startup } from './Startup';
 import { sessionSchema } from '../contracts/auth';
+
+import { participantSessionSchema } from '../contracts/participant-auth';
+
+async function getParticipantSession(signal: AbortSignal) {
+  const response = await fetch('/api/participant/session', {
+    cache: 'no-store',
+    redirect: 'error',
+    signal: AbortSignal.any([signal, AbortSignal.timeout(10_000)]),
+  });
+  if (!response.ok) throw new Error('Servidor indisponível.');
+  return participantSessionSchema.parse(await response.json());
+}
 
 const sessionKey = ['administrator-session'];
 
@@ -40,6 +53,15 @@ export function App() {
     queryFn: ({ signal }) => getSession(signal),
     retry: (failureCount) => queryClient.getQueryData(sessionKey) === undefined && failureCount < 6,
     retryDelay: (attempt) => Math.min(2_000 * 2 ** attempt, 12_000),
+  });
+  const adminPath = window.location.pathname.replace(/\/$/, '') === '/administrador';
+  const participant = useQuery({
+    queryKey: ['participant-session'],
+    queryFn: ({ signal }) => getParticipantSession(signal),
+    enabled: !adminPath && session.data === null,
+    refetchInterval: ({ state }) => (state.data?.participant ? 60_000 : false),
+    retry: false,
+    gcTime: 0,
   });
   const login = useMutation({
     networkMode: 'always',
@@ -95,6 +117,18 @@ export function App() {
   if (session.isError) {
     return <Startup retry={session.isFetching ? undefined : () => void session.refetch()} />;
   }
+  if (!adminPath && participant.isPending && !participant.isError) return <Startup />;
+  if (!adminPath && participant.isError && participant.data?.enabled)
+    return (
+      <Startup retry={participant.isFetching ? undefined : () => void participant.refetch()} />
+    );
+  if (!adminPath && participant.data?.enabled)
+    return (
+      <ParticipantLogin
+        participant={participant.data.participant}
+        refresh={() => participant.refetch()}
+      />
+    );
   return (
     <main className="login">
       <section aria-labelledby="page-title" className="login-card stack">
@@ -134,14 +168,12 @@ export function App() {
             )}
           </form>
         )}
-        <footer className="login-legal">
-          <a className="legal-link" href="/privacidade">
-            Política de Privacidade
+        {adminPath && (
+          <a className="legal-link" href="/">
+            Acesso do participante
           </a>
-          <a className="legal-link" href="/termos">
-            Termos de Uso
-          </a>
-        </footer>
+        )}
+        <LoginLegal />
       </section>
     </main>
   );

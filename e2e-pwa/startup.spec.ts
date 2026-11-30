@@ -44,7 +44,15 @@ test('opens from precache, recovers from cold start and keeps the API outside Ca
   expect(attempts).toBeGreaterThanOrEqual(3);
   await context.unroute('**/api/auth/session');
 
-  for (const endpoint of ['/api/health', '/api/bolao', '/api/bolao/audit?page=1']) {
+  expect((await request.get('/api/participant/session')).headers()['cache-control']).toBe(
+    'no-store',
+  );
+  for (const endpoint of [
+    '/api/health',
+    '/api/bolao',
+    '/api/bolao/audit?page=1',
+    '/api/participant/session',
+  ]) {
     await page.evaluate((url) => fetch(url).then((response) => response.text()), endpoint);
   }
   const cachedPaths = await page.evaluate(async () => {

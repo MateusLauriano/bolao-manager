@@ -81,3 +81,9 @@ A [documentação de operação e recuperação](Operacao_e_Recuperacao.md) reú
 Base local da M9.0 em `21df48d`. Implementar situação derivada, filtro e edição auditada do e-mail, com unicidade por bolão no PostgreSQL e preservação dos cadastros. Validar autorização, concorrência, estados e responsividade com dados fictícios locais. A aplicação da migração em outro ambiente depende de aprovação e segue o procedimento operacional.
 
 A M9.2 implementará a autenticação conforme o contrato da SFS. Login, códigos, sessões, área individual e a integração Gmail no backend ficam fora da M9.1.
+
+## 17. M9.2 — Autenticação por e-mail e sessões
+
+Base na M9.1 aprovada em `9d2e9f4`. Implementar código por e-mail, sessão de participante, revogação administrativa e tela protegida provisória. Exercitar o provedor simulado, o PostgreSQL descartável e os navegadores locais com dados fictícios. A visão funcional do participante pertence à M9.3.
+
+A migração 0006 acompanha a publicação consolidada M9.5. O acesso permanece desabilitado até configuração explícita do ambiente e validação da cadeia de proxies e do remetente. Aplique o procedimento de backup e pré-verificação antes da publicação.

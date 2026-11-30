@@ -3,9 +3,13 @@ import { healthResponseSchema, type HealthResponse } from '../contracts/health.j
 import { Forbidden, IdempotencyConflict } from '../infrastructure/persistence/transaction.js';
 import { registerBolao } from './bolao.js';
 import { RuleError } from '../domain/bolao.js';
+import type { ParticipantAuth } from '../infrastructure/security/participant-access.js';
+import { registerParticipantAuth } from './participant-auth.js';
 import { registerAuth } from './auth.js';
 
-export function buildServer(options?: Parameters<typeof registerAuth>[1]): FastifyInstance {
+export function buildServer(
+  options?: Parameters<typeof registerAuth>[1] & { participantAuth?: ParticipantAuth },
+): FastifyInstance {
   const server = Fastify({
     logger: { level: process.env.LOG_LEVEL ?? 'info' },
     logController: new Fastify.LogController({ disableRequestLogging: true }),
@@ -56,5 +60,12 @@ export function buildServer(options?: Parameters<typeof registerAuth>[1]): Fasti
     options ?? { origin: 'http://localhost:5173', secure: false },
   );
   registerBolao(server, options?.db, authenticate);
+  registerParticipantAuth(
+    server,
+    options?.db,
+    options?.participantAuth,
+    options?.secure ?? false,
+    authenticate,
+  );
   return server;
 }

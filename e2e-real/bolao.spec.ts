@@ -1,13 +1,17 @@
+import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
-import { sessions } from '../src/infrastructure/persistence/schema.js';
+import { participants, sessions } from '../src/infrastructure/persistence/schema.js';
 import { expect, test, type Page } from '@playwright/test';
 import { buildServer } from '../src/server/app.js';
 import { isolatedPostgres } from '../test/postgres.js';
+import { simulatedMailer } from '../test/participant-mail.js';
 import { password, provisionTestPool } from '../test/fixtures.js';
 
 let db: Awaited<ReturnType<typeof isolatedPostgres>>;
 let server: ReturnType<typeof buildServer>;
 let messagePool: string;
+const delivery = simulatedMailer();
+const participantEmail = 'navegador@example.test';
 
 test.beforeAll(async ({ baseURL }) => {
   db = await isolatedPostgres();
@@ -15,7 +19,18 @@ test.beforeAll(async ({ baseURL }) => {
   await provisionTestPool(db.db, 'ficticio-jogos');
   await provisionTestPool(db.db, 'ficticio-acesso');
   messagePool = await provisionTestPool(db.db, 'ficticio-mensagem');
-  server = buildServer({ db: db.db, origin: baseURL!, secure: false });
+  const participantPool = await provisionTestPool(db.db, 'ficticio-login-participante');
+  await db.db.insert(participants).values({
+    poolId: participantPool,
+    name: 'Pessoa fictícia do navegador',
+    email: participantEmail,
+  });
+  server = buildServer({
+    db: db.db,
+    origin: baseURL!,
+    secure: false,
+    participantAuth: { poolId: participantPool, secret: randomBytes(32), mailer: delivery.mailer },
+  });
   await server.listen({ host: '127.0.0.1', port: 43003 });
 });
 test.afterAll(async () => {
@@ -24,7 +39,7 @@ test.afterAll(async () => {
 });
 
 async function login(page: Page, user = 'ficticio-browser') {
-  await page.goto('/');
+  await page.goto('/administrador');
   await page.getByLabel('Login', { exact: true }).fill(user);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar', exact: true }).click();
@@ -318,7 +333,9 @@ test('edita o acesso administrativo e filtra as três situações em tela compac
   const access = page.getByRole('region', { name: 'Acesso ao aplicativo' });
   await expect(access).toContainText('Não habilitado');
   await expect(access).toContainText('Não informado');
-  await expect(access).toContainText('A autenticação dos participantes ainda não está disponível.');
+  await expect(access).toContainText(
+    'A autenticação dos participantes está indisponível neste ambiente.',
+  );
   await access.getByRole('button', { name: 'Cadastrar e-mail' }).click();
   await dialog(page).getByLabel('E-mail (opcional)').fill(email.toUpperCase());
   await save(page, /participante\.ficticio/);
@@ -356,4 +373,62 @@ test('edita o acesso administrativo e filtra as três situações em tela compac
   await page.getByRole('link', { name: '← Participantes' }).click();
   await filter.selectOption('Não habilitado');
   await expect(record).toBeVisible();
+});
+
+test('autentica participante em 320 px e mantém o acesso administrativo separado', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.goto('/');
+  await expect(page.getByRole('link', { name: 'Política de Privacidade' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Termos de Uso' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Acesso administrativo' })).toBeVisible();
+  await page
+    .getByRole('textbox', { name: 'E-mail', exact: true })
+    .fill(participantEmail.toUpperCase());
+  await page.getByRole('button', { name: 'Receber código de acesso' }).click();
+  await expect(page.getByRole('heading', { name: 'Confirme seu acesso' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Reenviar código em/ })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Alterar e-mail' })).toBeVisible();
+  const input = page.getByRole('textbox', { name: 'Código de 6 dígitos' });
+  await expect(input).toHaveAttribute('autocomplete', 'one-time-code');
+  await expect(input).toHaveAttribute('inputmode', 'numeric');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const code = delivery.code(participantEmail);
+  await input.fill(code.slice(0, 3) + ' ' + code.slice(3));
+  await expect(input).toHaveValue(code);
+  await page.getByRole('button', { name: 'Confirmar acesso' }).click();
+  await expect(
+    page.getByRole('heading', { name: 'Olá, Pessoa fictícia do navegador' }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole('heading', { name: 'Olá, Pessoa fictícia do navegador' }),
+  ).toBeVisible();
+  expect((await page.request.get('/api/bolao')).status()).toBe(401);
+  await page.getByRole('button', { name: 'Sair', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Receber código de acesso' })).toBeVisible();
+  await page.getByRole('link', { name: 'Acesso administrativo' }).click();
+  await expect(page.getByRole('button', { name: 'Entrar', exact: true })).toBeVisible();
+  // The other scenarios already exercise the admin form and share its loopback IP budget.
+  const admin = await server.inject({
+    method: 'POST',
+    url: '/api/auth/login',
+    remoteAddress: '192.0.2.10',
+    headers: { origin: new URL(page.url()).origin },
+    payload: { login: 'ficticio-login-participante', password },
+  });
+  expect(admin.statusCode).toBe(204);
+  const [name, value] = String(admin.headers['set-cookie']).split(';')[0].split('=');
+  await page.context().addCookies([{ name, value, url: new URL(page.url()).origin }]);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
+  await section(page, 'Participantes');
+  await page.getByRole('link', { name: 'Pessoa fictícia do navegador' }).click();
+  const access = page.getByRole('region', { name: 'Acesso ao aplicativo' });
+  await expect(access.getByText('Último acesso bem-sucedido')).toBeVisible();
+  await expect(access.getByText('Sessões válidas')).toBeVisible();
+  await access.getByRole('button', { name: 'Revogar sessões e códigos' }).click();
+  await access.getByRole('button', { name: 'Confirmar revogação' }).click();
+  await expect(access.getByRole('status')).toHaveText('Sessões e códigos revogados.');
 });

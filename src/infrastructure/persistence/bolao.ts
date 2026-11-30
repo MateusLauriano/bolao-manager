@@ -13,6 +13,7 @@ import {
   type Plan,
   type PoolState,
 } from '../../domain/bolao.js';
+import { revokeParticipantAccess } from '../security/participant-access.js';
 import type { Database, Transaction } from './postgres.js';
 import {
   administrators,
@@ -246,6 +247,9 @@ export async function persistPlan(
           .where(and(eq(participants.poolId, poolId), eq(participants.id, person.id)));
       } else {
         await tx.insert(participants).values({ ...fields, id: person.id, poolId, createdAt: now });
+      }
+      if (before && (before.email !== person.email || (before.active && !person.active))) {
+        await revokeParticipantAccess(tx, { poolId, participantId: person.id }, now);
       }
     } catch (error) {
       const cause = error instanceof Error ? (error.cause ?? error) : error;
