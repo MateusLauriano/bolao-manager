@@ -95,6 +95,25 @@ export function registerParticipantAuth(
   const ip = (request: FastifyRequest) =>
     config.clientIp?.(request.ip, request.headers['x-forwarded-for']) ?? request.ip;
   const pending = new Set<Promise<void>>();
+  let running = 0;
+
+  async function authenticate(run: () => Promise<string | undefined>) {
+    const start = performance.now();
+    let result: string | undefined;
+    if (running < 2) {
+      running++;
+      try {
+        result = await run();
+      } catch {
+        server.log.warn('participant authentication temporarily unavailable');
+      } finally {
+        running--;
+      }
+    }
+    await delay(Math.max(0, 150 - (performance.now() - start)));
+    return result;
+  }
+
   let cleanup: Promise<void> | undefined;
   const timer = setInterval(() => {
     cleanup ??= auth
@@ -110,11 +129,9 @@ export function registerParticipantAuth(
   });
 
   server.post('/api/participant/request-code', bodyLimit, async (request, reply) => {
-    const start = performance.now();
     const parsed = requestCodeSchema.safeParse(request.body);
     const email = parsed.success ? parsed.data.email : '';
-    const code = await auth.issue(email, ip(request));
-    await delay(Math.max(0, 150 - (performance.now() - start)));
+    const code = await authenticate(() => auth.issue(email, ip(request)));
     if (code && pending.size < 8) {
       const delivery = Promise.resolve()
         .then(() => config.mailer.send(accessCodeMail(email, code)))
@@ -134,15 +151,15 @@ export function registerParticipantAuth(
     return reply.code(202).send({ code: 'accepted' });
   });
   server.post('/api/participant/verify-code', bodyLimit, async (request, reply) => {
-    const start = performance.now();
     const parsed = verifyCodeSchema.safeParse(request.body);
-    const token = await auth.verify(
-      parsed.success ? parsed.data.email : '',
-      parsed.success ? parsed.data.code : '',
-      ip(request),
-      readToken(request, name),
+    const token = await authenticate(() =>
+      auth.verify(
+        parsed.success ? parsed.data.email : '',
+        parsed.success ? parsed.data.code : '',
+        ip(request),
+        readToken(request, name),
+      ),
     );
-    await delay(Math.max(0, 150 - (performance.now() - start)));
     if (!token) return reply.code(401).send(denied);
     return reply
       .header('Set-Cookie', sessionCookie(name, token, participantSessionSeconds, secure))

@@ -66,6 +66,7 @@ export function loadParticipantAuth(env: NodeJS.ProcessEnv): ParticipantAuth | u
     ['sendEmail', 'SEND_EMAIL'],
     ['sendIp', 'SEND_IP'],
     ['sendGlobal', 'SEND_GLOBAL'],
+    ['sendDaily', 'SEND_DAILY'],
     ['verifyEmail', 'VERIFY_EMAIL'],
     ['verifyIp', 'VERIFY_IP'],
     ['verifyGlobal', 'VERIFY_GLOBAL'],
@@ -80,7 +81,7 @@ export function loadParticipantAuth(env: NodeJS.ProcessEnv): ParticipantAuth | u
   try {
     return {
       secret: Buffer.from(configuration.PARTICIPANT_AUTH_SECRET, 'hex'),
-      poolId: configuration.PARTICIPANT_AUTH_POOL_ID,
+      poolId: configuration.PARTICIPANT_AUTH_POOL_ID.toLowerCase(),
       limits,
       clientIp: trustedClientIp(env.PARTICIPANT_AUTH_TRUSTED_PROXIES ?? ''),
       mailer: gmailMailer({

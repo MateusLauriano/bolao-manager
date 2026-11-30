@@ -21,6 +21,7 @@ export const defaultAccessLimits = {
   sendEmail: 4,
   sendIp: 20,
   sendGlobal: 120,
+  sendDaily: 200,
   verifyEmail: 5,
   verifyIp: 60,
   verifyGlobal: 360,
@@ -167,18 +168,26 @@ export function participantAuthentication(db: Database, config: ParticipantAuth)
       return false;
     if (action === 'send' && !(await spend(tx, hmac('rate', 'cooldown', email), 1, minute, now)))
       return false;
-    return spend(
-      tx,
-      hmac('rate', action, 'email', email),
-      limits[`${action}Email`],
-      60 * minute,
-      now,
+    if (
+      !(await spend(
+        tx,
+        hmac('rate', action, 'email', email),
+        limits[`${action}Email`],
+        60 * minute,
+        now,
+      ))
+    )
+      return false;
+    return (
+      action === 'verify' ||
+      spend(tx, hmac('rate', 'send', 'daily'), limits.sendDaily, 24 * 60 * minute, now)
     );
   }
 
   return {
     issue(email: string, ip: string) {
       return db.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL lock_timeout = '100ms'`);
         const now = new Date();
         if (!(await allowed(tx, 'send', email, ip, now)) || !email) return;
         const scope = await lockParticipant(tx, email);
@@ -205,6 +214,7 @@ export function participantAuthentication(db: Database, config: ParticipantAuth)
     },
     verify(email: string, digits: string, ip: string, previousToken?: string) {
       return db.transaction(async (tx) => {
+        await tx.execute(sql`SET LOCAL lock_timeout = '100ms'`);
         const now = new Date();
         if (!(await allowed(tx, 'verify', email, ip, now)) || !email) return;
         const scope = await lockParticipant(tx, email);

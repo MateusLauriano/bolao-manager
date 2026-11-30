@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { password, provisionTestPool } from '../../test/fixtures.js';
@@ -131,7 +131,9 @@ describe('Autenticação de participantes no PostgreSQL', () => {
   it('usa respostas genéricas para e-mails desconhecidos, inativos, de outro bolão ou inválidos', async () => {
     const f = await fixture();
     try {
+      const start = performance.now();
       const accepted = await f.issue('  PESSOA.FICTICIA+UM@Example.TEST ');
+      expect(performance.now() - start).toBeGreaterThanOrEqual(130);
       expect(accepted.statusCode).toBe(202);
       expect(accepted.headers['cache-control']).toBe('no-store');
       expect(accepted.json()).toEqual({ code: 'accepted' });
@@ -149,7 +151,12 @@ describe('Autenticação de participantes no PostgreSQL', () => {
         'isolado@example.test',
         'ausente@example.test',
       ]) {
-        expect((await f.issue(address)).body).toBe(accepted.body);
+        const start = performance.now();
+        const response = await f.issue(address);
+        expect(response.statusCode).toBe(accepted.statusCode);
+        expect(response.body).toBe(accepted.body);
+        expect(response.headers['set-cookie']).toBeUndefined();
+        expect(performance.now() - start).toBeGreaterThanOrEqual(130);
         expect((await f.verify(code, address)).json()).toEqual({ code: 'invalid_code' });
       }
       expect(f.simulated.outbox.map(({ to }) => to)).toEqual([email]);
@@ -163,11 +170,21 @@ describe('Autenticação de participantes no PostgreSQL', () => {
       expect(confirmed.body).toBe('');
       expect((await f.verify(code)).statusCode).toBe(401);
       const cookie = cookieFrom(confirmed.headers);
+      const rawToken = cookie.split('=')[1];
+      const [storedSession] = await f.db
+        .select()
+        .from(participantSessions)
+        .where(eq(participantSessions.participantId, f.person.id));
+      expect(storedSession.tokenHash).toBe(createHash('sha256').update(rawToken).digest('hex'));
+      expect(JSON.stringify(storedSession)).not.toContain(rawToken);
+
       expect((await f.session(cookie)).json()).toEqual({
         enabled: true,
         participant: { name: f.person.name },
       });
       expect((await f.get('/api/auth/session', cookie)).statusCode).toBe(401);
+      const renamed = cookie.replace('__Host-bolao_participant=', '__Host-bolao_session=');
+      expect((await f.get('/api/auth/session', renamed)).statusCode).toBe(401);
       expect((await f.get('/api/bolao', cookie)).statusCode).toBe(401);
       const admin = await f.adminLogin();
       expect((await f.session(admin)).json().participant).toBeNull();
@@ -323,6 +340,83 @@ describe('Autenticação de participantes no PostgreSQL', () => {
       expect((await f.verify(pendingNew, newEmail)).statusCode).toBe(401);
       await f.execute({ type: 'editPerson', id, name, email: newEmail }, admin);
       expect((await f.verify(pendingNew, newEmail)).statusCode).toBe(401);
+    } finally {
+      await f.server.close();
+    }
+  });
+
+  it('limita o volume em 24 horas inclusive quando o primeiro endereço é desconhecido', async () => {
+    const f = await fixture({ limits: { ...defaultAccessLimits, sendDaily: 1 } });
+    try {
+      const promised = await f.issue('ausente@example.test');
+      const limited = await f.issue(email);
+      expect([limited.statusCode, limited.body]).toEqual([promised.statusCode, promised.body]);
+      expect(f.simulated.outbox).toEqual([]);
+      await f.db.update(participantRateLimits).set({ expiresAt: stale });
+      await f.issue(email);
+      expect(f.simulated.outbox).toHaveLength(1);
+    } finally {
+      await f.server.close();
+    }
+  });
+
+  it('preserva a administração e responde genericamente sob contenção das solicitações públicas', async () => {
+    const f = await fixture();
+    try {
+      const admin = await f.adminLogin();
+      await f.db.transaction(async (tx) => {
+        await tx.execute(sql`lock table participant_rate_limits in access exclusive mode`);
+        const responses = await Promise.all([
+          f.issue(email),
+          f.issue(otherEmail),
+          f.issue('ausente@example.test'),
+          f.verify('000000'),
+          f.get('/api/bolao', admin),
+        ]);
+        expect(responses.slice(0, 3).map((r) => r.statusCode)).toEqual([202, 202, 202]);
+        expect(responses[3].statusCode).toBe(401);
+        expect(responses[4].statusCode).toBe(200);
+      });
+      expect(f.simulated.outbox).toEqual([]);
+      await f.issue(email);
+      expect(f.simulated.outbox).toHaveLength(1);
+    } finally {
+      await f.server.close();
+    }
+  });
+
+  it('inativação concorrente com verificação e reenvio encerra todo acesso', async () => {
+    const f = await fixture();
+    try {
+      const admin = await f.adminLogin();
+      const previous = await f.authenticate();
+      await f.resetCooldown();
+      await f.issue();
+      const code = f.simulated.code(email);
+      const requested = { type: 'setActive', id: f.person.id, active: false };
+      const preview = (await f.post('/api/bolao/preview', requested, admin)).json<Preview>();
+      await f.resetCooldown();
+      const [verification, , change] = await Promise.all([
+        f.verify(code),
+        f.issue(),
+        f.post(
+          '/api/bolao/confirm',
+          { operation: preview.operation, token: preview.token },
+          admin,
+          randomUUID(),
+        ),
+      ]);
+      expect(change.statusCode).toBe(200);
+      expect([204, 401]).toContain(verification.statusCode);
+      if (verification.statusCode === 204)
+        expect((await f.session(cookieFrom(verification.headers))).json().participant).toBeNull();
+      expect((await f.session(previous)).json().participant).toBeNull();
+      expect(
+        await f.db
+          .select()
+          .from(participantCodes)
+          .where(eq(participantCodes.participantId, f.person.id)),
+      ).toEqual([]);
     } finally {
       await f.server.close();
     }
