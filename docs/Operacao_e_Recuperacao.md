@@ -59,7 +59,7 @@ As [decisões de arquitetura do envio](Architecture_Decision_Record_ADR.md#12-m9
 
 ## M9.1 — Migração da unicidade de e-mail
 
-Antes da aplicação autorizada, faça backup e execute a consulta de pré-verificação abaixo com a conexão de migração. Ela retorna IDs e quantidades, sem revelar os endereços. Restrinja a execução e a análise dos resultados à administração.
+Antes da aplicação autorizada, conclua e confira o [backup criptografado](#backup-operacional). Execute a consulta de pré-verificação abaixo com a conexão de migração. Ela retorna IDs e quantidades, sem revelar os endereços. Restrinja a execução e a análise dos resultados à administração.
 
 ```sql
 WITH normalized AS (
@@ -75,3 +75,9 @@ HAVING count(*) > 1;
 ```
 
 Se houver resultados, interrompa a aplicação. O administrador deve verificar os cadastros indicados e decidir qualquer correção individual pelo fluxo administrativo auditado. Depois, execute novamente a consulta. Com resultado vazio, aplique `npm run db:migrate` usando a conexão de migração autorizada. O índice é criado transacionalmente e volta a verificar duplicidades. Se a migração falhar, investigue antes de repetir. A migração preserva os valores dos cadastros e um conflito impede a criação do índice.
+
+Se a 0005 falhar, confirme que o índice `participants_pool_email_unique` não foi criado e que a migração não foi registrada. A falha transacional dispensa restauração por si só. Se for necessário recuperar a base, siga a seção [Recuperação](#recuperação) com o backup pré-migração. Valide o schema, os registros e a conciliação financeira em um destino separado antes de autorizar a troca da conexão.
+
+## M9.5 — Publicação consolidada
+
+A publicação das entregas M9.1 a M9.4 fica concentrada na M9.5. Antes de aplicar qualquer migração em produção, conclua o backup criptografado, verifique a possibilidade de restauração em ambiente isolado e execute as pré-verificações de todas as migrações pendentes.
