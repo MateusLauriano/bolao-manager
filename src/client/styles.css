@@ -1009,6 +1009,10 @@ dialog .icon-button {
   font-size: 0.8rem;
   font-weight: 500;
 }
+.participant-email,
+.record-people .muted {
+  overflow-wrap: anywhere;
+}
 .record-people .amount {
   text-align: right;
 }

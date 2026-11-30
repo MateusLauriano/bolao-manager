@@ -1,7 +1,28 @@
 import { moneyCents } from '../contracts/money.js';
 import { whatsappMessage } from '../contracts/whatsapp.js';
 import { displayShare } from '../contracts/prize.js';
-import type { Game, ValidatedOperation, Person } from '../contracts/bolao.js';
+import {
+  normalizeEmail,
+  type Game,
+  type ValidatedOperation,
+  type Person,
+} from '../contracts/bolao.js';
+
+export const accessStatuses = ['Habilitado', 'Não habilitado', 'Bloqueado'] as const;
+
+export function participantAccess({ active, email }: Pick<Person, 'active' | 'email'>) {
+  if (!active) return 'Bloqueado';
+  return email.trim() ? 'Habilitado' : 'Não habilitado';
+}
+
+export function emailInUse(people: Person[], email: string, editingId?: string) {
+  return Boolean(
+    email &&
+    people.some((person) => person.id !== editingId && normalizeEmail(person.email) === email),
+  );
+}
+
+export const duplicateEmailMessage = 'Já existe um participante com esse e-mail.';
 
 export type FinancialKind =
   | 'opening'
@@ -271,6 +292,7 @@ export function planOperation(
       ) {
         throw new RuleError('Já existe um participante com esse nome.');
       }
+      if (emailInUse(state.people, email, before?.id)) throw new RuleError(duplicateEmailMessage);
       const after = { id, created: date, active: true, ...before, name, phone, email };
       return {
         person: { before, after },

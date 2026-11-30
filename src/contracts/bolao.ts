@@ -4,6 +4,8 @@ const text = (min: number, max: number) => z.string().trim().min(min).max(max);
 const id = z.string().min(1);
 const cents = z.number().int().positive().max(100_000_000_000);
 const date = z.iso.date();
+export const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
 const person = {
   name: z
     .string()
@@ -15,7 +17,11 @@ const person = {
     .trim()
     .regex(/^(?:(?:\([1-9]\d\)|[1-9]\d)[ .-]?9?\d{4}[ .-]?\d{4})?$/)
     .default(''),
-  email: z.union([z.literal(''), z.email()]).default(''),
+  email: z
+    .string()
+    .transform(normalizeEmail)
+    .pipe(z.union([z.literal(''), z.email()]))
+    .default(''),
 };
 const payment = { amount: cents, date, description: text(1, 140) };
 const game = { description: text(2, 140), draw: date, prize: cents };

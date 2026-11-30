@@ -10,6 +10,22 @@ RF01: autenticação obrigatória para dados e mutações; um administrador e bo
 
 Cadastro nome 2--100 caracteres, normalizar espaços e caixa para unicidade no bolão; telefone/e-mail opcionais, validar formato quando preenchidos. Criar ativo, SI zero. Editar somente nome/contatos. Listar nome, estado, saldo, contatos; pesquisa parcial sem distinção de caixa, filtros todos/ativo/inativo/negativo/positivo/zero, ordenação nome/saldo. Detalhe com extrato e ações. Inativar somente ativo, SI=0 e nenhum jogo aberto vinculado; retornar motivos e jogos pendentes. Reativar somente inativo; sem lançamentos ou inclusão retroativa. Nunca excluir. Aceite: duplicidade rejeitada; saldo +1 ou −1 centavo bloqueia; saldo zero com jogo aberto bloqueia; zero sem jogo permite; reativação preserva histórico.
 
+### M9.1 — Gestão administrativa de acesso
+
+Manter a lista compacta e os padrões mobile-first da M8.1. Combinar o filtro de acesso com a pesquisa e os filtros existentes. No detalhe, exibir o e-mail cadastrado e a situação derivada **Habilitado**, **Não habilitado** ou **Bloqueado**. Reutilizar a edição cadastral para incluir, alterar ou remover o endereço. Informar que a elegibilidade é automática e que a autenticação de participantes ainda está indisponível.
+
+O backend aplica as regras da EN e exige sessão administrativa no bolão para leitura e escrita de contatos. O banco protege a unicidade mesmo com concorrência. O aceite cobre os três estados, inclusão, alteração e remoção, rejeição de duplicidade com inativos e reutilização do endereço em outro bolão.
+
+### M9.2 — Contrato de autenticação
+
+- Alterar ou remover o e-mail invalida todas as sessões e códigos de autenticação existentes.
+- Inativar invalida todas as sessões e códigos existentes. Reativar exige nova autenticação.
+- O administrador pode revogar todas as sessões de um participante sem impedir novas autenticações.
+- Cada participante pode usar múltiplos dispositivos. Cada sessão expira 30 dias após a emissão, com validade fixa.
+- O backend verifica a elegibilidade ao autenticar e durante o uso de sessões existentes.
+
+Controles e estruturas de autenticação e sessão de participantes pertencem à M9.2.
+
 ## 3. Financeiro individual (RF20--RF25)
 
 Formulário tipo recebimento/devolução/ajuste positivo/ajuste negativo, valor, descrição, data efetiva. Exibir SI antes/depois e efeitos no caixa. Ativo obrigatório. Conforme EN: recebimento (+SI,+SB), devolução (−SI,−SB), ajuste (+/−SI,0 SB). SC derivado; D = SB − FA − SC. Permitir devolução superior ao SI e exibir alerta explícito na prévia sempre que o saldo resultante for negativo. Não editar/excluir. Estorno individual vinculado a recebimento, devolução ou ajuste, valor positivo até saldo estornável, motivo, data; inverso dos efeitos originais, ativo obrigatório, sem estorno de estorno. Cobrança de jogo só revertida por cancelamento. Abertura corrigida por ajuste, não por edição. Aceite: recebimento 50 sobre SI −10 resulta 40, SB e SC +50; devolução 50 inverte e alerta se o SI resultante for negativo; ajuste +10 altera SC mas não SB; estorno parcial 20 de 100 deixa 80, novo estorno 81 rejeitado; falha no segundo lançamento reverte tudo.

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Entry, Game, Snapshot } from '../../contracts/bolao';
+import { accessStatuses, participantAccess } from '../../domain/bolao';
 import { Amount, BalanceCards, Empty, Ledger, Period } from './components';
 import {
   balances,
@@ -219,12 +220,13 @@ export function People({ state, act }: Props) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
   const [sort, setSort] = useState('name');
+  const [access, setAccess] = useState('');
   const people = peopleWithBalance(state)
     .filter((person) => {
       const matches = person.name
         .toLocaleLowerCase('pt-BR')
         .includes(query.trim().toLocaleLowerCase('pt-BR'));
-      if (!matches) return false;
+      if (!matches || (access && participantAccess(person) !== access)) return false;
       switch (filter) {
         case 'active':
           return person.active;
@@ -261,6 +263,15 @@ export function People({ state, act }: Props) {
             <option value="negative">Negativos</option>
             <option value="positive">Positivos</option>
             <option value="zero">Saldo zero</option>
+          </select>
+        </label>
+        <label>
+          Situação de acesso
+          <select value={access} onChange={(event) => setAccess(event.target.value)}>
+            <option value="">Todas</option>
+            {accessStatuses.map((status) => (
+              <option key={status}>{status}</option>
+            ))}
           </select>
         </label>
         <label>
@@ -322,8 +333,7 @@ export function PersonDetail({ state, act, id }: Props & { id: string }) {
           <span className="status">{person.active ? 'Ativo' : 'Inativo'}</span>
         </div>
         <p className="muted">
-          Cadastro em {day(person.created)} · {person.phone || 'Sem telefone'} ·{' '}
-          {person.email || 'Sem e-mail'}
+          Cadastro em {day(person.created)} · {person.phone || 'Sem telefone'}
         </p>
         <div className="actions">
           {person.active && (
@@ -334,6 +344,24 @@ export function PersonDetail({ state, act, id }: Props & { id: string }) {
           </button>
           <button className="quiet" onClick={() => act({ type: 'setActive', person })}>
             {person.active ? 'Inativar' : 'Reativar'}
+          </button>
+        </div>
+      </section>
+      <section className="panel stack record-detail" aria-labelledby="participant-access">
+        <div className="section-heading">
+          <h3 id="participant-access">Acesso ao aplicativo</h3>
+          <span className="status">{participantAccess(person)}</span>
+        </div>
+        <p className="participant-email">
+          E-mail cadastrado: {person.email.trim() || 'Não informado'}
+        </p>
+        <p className="muted">
+          O acesso é habilitado automaticamente para participantes ativos com e-mail. A autenticação
+          dos participantes ainda não está disponível.
+        </p>
+        <div className="actions">
+          <button className="quiet" onClick={() => act({ type: 'editPerson', person })}>
+            {person.email.trim() ? 'Editar ou remover e-mail' : 'Cadastrar e-mail'}
           </button>
         </div>
       </section>

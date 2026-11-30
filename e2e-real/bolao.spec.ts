@@ -13,6 +13,7 @@ test.beforeAll(async ({ baseURL }) => {
   db = await isolatedPostgres();
   await provisionTestPool(db.db, 'ficticio-browser');
   await provisionTestPool(db.db, 'ficticio-jogos');
+  await provisionTestPool(db.db, 'ficticio-acesso');
   messagePool = await provisionTestPool(db.db, 'ficticio-mensagem');
   server = buildServer({ db: db.db, origin: baseURL!, secure: false });
   await server.listen({ host: '127.0.0.1', port: 43003 });
@@ -303,4 +304,56 @@ test('não reenvia a confirmação financeira ao reconectar', async ({ page, con
   await expect(confirm).toBeEnabled();
   await expect(dialog(page)).toContainText('Sem conexão.');
   expect(confirmations).toBe(1);
+});
+
+test('edita o acesso administrativo e filtra as três situações em tela compacta', async ({
+  page,
+}) => {
+  await login(page, 'ficticio-acesso');
+  const name = 'Participante de acesso fictício';
+  const email = 'participante.ficticio+teste-longo@example.test';
+  await participant(page, name);
+  const record = page.getByRole('link', { name, exact: true });
+  await record.click();
+  const access = page.getByRole('region', { name: 'Acesso ao aplicativo' });
+  await expect(access).toContainText('Não habilitado');
+  await expect(access).toContainText('Não informado');
+  await expect(access).toContainText('A autenticação dos participantes ainda não está disponível.');
+  await access.getByRole('button', { name: 'Cadastrar e-mail' }).click();
+  await dialog(page).getByLabel('E-mail (opcional)').fill(email.toUpperCase());
+  await save(page, /participante\.ficticio/);
+  await expect(access.getByText('Habilitado', { exact: true })).toBeVisible();
+  await expect(access).toContainText(email);
+  const expectNoOverflow = async () => {
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  };
+  await expectNoOverflow();
+  await page.getByRole('link', { name: '← Participantes' }).click();
+  const filter = page.getByLabel('Situação de acesso');
+  await filter.selectOption('Não habilitado');
+  await expect(record).toBeHidden();
+  await filter.selectOption('Habilitado');
+  await expect(record).toBeVisible();
+  await expectNoOverflow();
+  await record.click();
+  await page.getByRole('button', { name: 'Inativar', exact: true }).click();
+  await save(page);
+  await expect(access).toContainText('Bloqueado');
+  await expect(access).toContainText(email);
+  await page.getByRole('link', { name: '← Participantes' }).click();
+  await filter.selectOption('Bloqueado');
+  await record.click();
+  await page.getByRole('button', { name: 'Reativar', exact: true }).click();
+  await save(page);
+  await expect(access.getByText('Habilitado', { exact: true })).toBeVisible();
+  await access.getByRole('button', { name: 'Editar ou remover e-mail' }).click();
+  await dialog(page).getByLabel('E-mail (opcional)').fill('');
+  await save(page);
+  await expect(access).toContainText('Não habilitado');
+  await expect(access).toContainText('Não informado');
+  await page.getByRole('link', { name: '← Participantes' }).click();
+  await filter.selectOption('Não habilitado');
+  await expect(record).toBeVisible();
 });

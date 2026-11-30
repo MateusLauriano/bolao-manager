@@ -14,6 +14,12 @@ Saldo individual (SI): crédito positivo, dívida negativa ou zero. Saldo de Con
 
 Nome obrigatório, único ignorando caixa e espaços normalizados; telefone com DDD e e-mail opcionais. Cadastro ativo, saldo zero, data automática. Editar nome e contatos sem alterar histórico. Não excluir. Inativar somente ativo com saldo exatamente zero e sem vínculo com jogo em andamento; informar impedimentos. Inativação e reativação não movimentam dinheiro. Reativação não inclui em jogos anteriores. Pesquisa parcial por nome, filtros todos/ativos/inativos/positivos/negativos/zero; ordem padrão alfabética, opção por saldo. Extrato individual disponível.
 
+### M9.1 — Acesso dos participantes
+
+Todo participante ativo com e-mail cadastrado é automaticamente elegível. Participante ativo sem e-mail não está habilitado. Participante inativo fica bloqueado mesmo com e-mail. A situação é derivada do cadastro.
+
+O e-mail é opcional. Somente o administrador pode cadastrar, alterar ou remover o endereço. O sistema valida o formato, remove espaços externos e converte para minúsculas. Pontos e sufixos com sinal de mais são preservados. O endereço é único no bolão, inclusive entre inativos. Alterações seguem a auditoria cadastral e não disparam mensagens.
+
 ## 4. Movimentações individuais
 
 Para participante ativo, informar tipo, valor positivo, descrição obrigatória e data efetiva. Registro automático de data/hora. Confirmar antes de efetivar.
