@@ -134,6 +134,14 @@ export function App() {
             )}
           </form>
         )}
+        <footer className="login-legal">
+          <a className="legal-link" href="/privacidade">
+            Política de Privacidade
+          </a>
+          <a className="legal-link" href="/termos">
+            Termos de Uso
+          </a>
+        </footer>
       </section>
     </main>
   );
