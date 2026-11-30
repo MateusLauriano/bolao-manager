@@ -14,10 +14,12 @@ const fieldLabels: Record<string, string> = {
 
 export function createApiSource(onUnauthorized: () => void) {
   async function request<T>(path: string, body?: object, key?: string): Promise<T> {
+    if (body && !navigator.onLine) throw new Error('Sem conexão. Tente novamente ao reconectar.');
     const response = await fetch(
       '/api/bolao' + path,
       body && {
         method: 'POST',
+        redirect: 'error',
         headers: { 'Content-Type': 'application/json', ...(key && { 'Idempotency-Key': key }) },
         body: JSON.stringify(body),
       },

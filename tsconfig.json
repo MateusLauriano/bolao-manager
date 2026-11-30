@@ -26,6 +26,7 @@
     "test",
     "e2e",
     "e2e-real",
+    "e2e-pwa",
     "playwright*.config.ts",
     "vite.config.ts",
     "vitest.config.ts"

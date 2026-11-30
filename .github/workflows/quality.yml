@@ -47,6 +47,7 @@ jobs:
         env:
           VITE_DEMO: '1'
       - run: npm run test:production
+      - run: npm run test:e2e:pwa
       - run: npm exec drizzle-kit check
       - run: npm audit --omit=dev --audit-level=high
       - run: npm audit --audit-level=high

@@ -35,9 +35,26 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 }
 if (secure) {
   const root = fileURLToPath(new URL('../../client/', import.meta.url));
-  await server.register(fastifyStatic, { root });
+  await server.register(fastifyStatic, {
+    root,
+    setHeaders(reply, filePath) {
+      const relativePath = filePath.slice(root.length);
+      const versioned = /^assets\/[^/]+-[\w-]{8,}\.(js|css)$/.test(relativePath);
+      reply.header('Cache-Control', versioned ? 'public, max-age=31536000, immutable' : 'no-cache');
+    },
+  });
   server.setNotFoundHandler((request, reply) => {
-    if (request.raw.url?.startsWith('/api/')) return reply.code(404).send({ message: 'Not found' });
+    const pathname = request.url.split('?')[0];
+    if (
+      request.method !== 'GET' ||
+      pathname === '/api' ||
+      pathname.startsWith('/api/') ||
+      pathname.startsWith('/assets/') ||
+      pathname.startsWith('/icons/') ||
+      /\.[^/]+$/.test(pathname)
+    ) {
+      return reply.code(404).send({ message: 'Not found' });
+    }
     return reply.sendFile('index.html');
   });
 }

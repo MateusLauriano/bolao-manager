@@ -1235,3 +1235,69 @@ dialog .icon-button {
     justify-self: end;
   }
 }
+
+.startup {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 1rem;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  background: #15392f;
+  color: #fff;
+  text-align: center;
+}
+
+.startup img {
+  mask-image: radial-gradient(black 50%, transparent 70%);
+}
+
+.startup h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.startup p {
+  margin: 0;
+  color: #c5e5a4;
+}
+
+.startup-spinner {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin-block: 0.5rem;
+  border: 2px solid #3b6959;
+  border-top-color: #c5e5a4;
+  border-radius: 50%;
+  animation: startup-spin 0.9s linear infinite;
+}
+
+@keyframes startup-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .startup-spinner {
+    animation: none;
+  }
+}
+
+.pwa-update {
+  position: fixed;
+  z-index: 5;
+  inset-block-start: max(0.75rem, env(safe-area-inset-top));
+  inset-inline-end: max(0.75rem, env(safe-area-inset-right));
+  max-width: min(22rem, calc(100vw - 1.5rem));
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.75rem;
+  background: #15392f;
+  color: #fff;
+  font-size: 0.875rem;
+  pointer-events: none;
+}

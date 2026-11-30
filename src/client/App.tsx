@@ -2,22 +2,47 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { createApiSource } from './api';
 import { Workspace } from './demo/Workspace';
+import { Startup } from './Startup';
 import { sessionSchema } from '../contracts/auth';
 
 const sessionKey = ['administrator-session'];
 
-async function getSession() {
-  const response = await fetch('/api/auth/session');
-  if (response.status === 401) return null;
-  if (!response.ok) throw new Error('Servidor indisponível.');
-  return sessionSchema.parse(await response.json());
+async function getSession(signal: AbortSignal) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  const timeout = window.setTimeout(abort, 10_000);
+  signal.addEventListener('abort', abort, { once: true });
+  try {
+    if (signal.aborted) abort();
+    const response = await fetch('/api/auth/session', {
+      signal: controller.signal,
+      cache: 'no-store',
+      redirect: 'error',
+    });
+    if (response.headers.get('content-type')?.startsWith('application/json')) {
+      if (response.status === 200) return sessionSchema.parse(await response.json());
+      if (response.status === 401 && (await response.json())?.code === 'unauthenticated') {
+        return null;
+      }
+    }
+    throw new Error('Servidor indisponível.');
+  } finally {
+    window.clearTimeout(timeout);
+    signal.removeEventListener('abort', abort);
+  }
 }
 
 export function App() {
   const queryClient = useQueryClient();
   const [sessionExpired, setSessionExpired] = useState(false);
-  const session = useQuery({ queryKey: sessionKey, queryFn: getSession, retry: false });
+  const session = useQuery({
+    queryKey: sessionKey,
+    queryFn: ({ signal }) => getSession(signal),
+    retry: (failureCount) => queryClient.getQueryData(sessionKey) === undefined && failureCount < 6,
+    retryDelay: (attempt) => Math.min(2_000 * 2 ** attempt, 12_000),
+  });
   const login = useMutation({
+    networkMode: 'always',
     mutationFn: async (form: HTMLFormElement) => {
       const data = new FormData(form);
       const body = JSON.stringify({ login: data.get('login'), password: data.get('password') });
@@ -38,6 +63,7 @@ export function App() {
     },
   });
   const logout = useMutation({
+    networkMode: 'always',
     mutationFn: async () => {
       const response = await fetch('/api/auth/logout', { method: 'POST' });
       if (!response.ok) throw new Error('Não foi possível encerrar a sessão. Tente novamente.');
@@ -65,20 +91,15 @@ export function App() {
         logoutError={logout.error?.message}
       />
     );
+  if (session.isPending) return <Startup />;
+  if (session.isError) {
+    return <Startup retry={session.isFetching ? undefined : () => void session.refetch()} />;
+  }
   return (
     <main className="login">
       <section aria-labelledby="page-title" className="login-card stack">
         <h1 id="page-title">Controle de Bolão</h1>
-        {session.isPending && <p role="status">Verificando sessão…</p>}
-        {session.isError && (
-          <>
-            <p className="error" role="alert">
-              Servidor indisponível.
-            </p>
-            <button onClick={() => void session.refetch()}>Tentar novamente</button>
-          </>
-        )}
-        {!session.isError && session.data === null && (
+        {session.data === null && (
           <form className="stack" onSubmit={submit}>
             {sessionExpired && (
               <p className="notice" role="alert">

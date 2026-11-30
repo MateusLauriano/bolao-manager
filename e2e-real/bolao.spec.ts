@@ -277,3 +277,30 @@ test('integra PIX, WhatsApp, cópia, dashboard e recuperação de falhas', async
     await page.evaluate(() => window.innerWidth),
   );
 });
+
+test('não reenvia a confirmação financeira ao reconectar', async ({ page, context }) => {
+  await login(page);
+  await page.getByRole('button', { name: 'Lançamento bancário' }).click();
+  await dialog(page).getByLabel('Valor (R$)').fill('7,00');
+  await dialog(page).getByLabel('Descrição').fill('Confirmação interrompida');
+  await dialog(page).getByRole('button', { name: 'Ver prévia' }).click();
+  const confirm = dialog(page).getByRole('button', { name: 'Confirmar', exact: true });
+  let confirmations = 0;
+  await page.route('**/api/bolao/confirm', async (route) => {
+    confirmations++;
+    await route.abort();
+  });
+  await confirm.click();
+  await expect(dialog(page)).toContainText('Servidor indisponível. Tente novamente.');
+  expect(confirmations).toBe(1);
+
+  await context.setOffline(true);
+  await confirm.click();
+  await expect(dialog(page)).toContainText('Sem conexão.');
+  expect(confirmations).toBe(1);
+
+  await context.setOffline(false);
+  await expect(confirm).toBeEnabled();
+  await expect(dialog(page)).toContainText('Sem conexão.');
+  expect(confirmations).toBe(1);
+});
