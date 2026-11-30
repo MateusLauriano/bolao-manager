@@ -1,6 +1,7 @@
 import type { Game } from './bolao.js';
 import { moneyCents } from './money.js';
 import { displayShare } from './prize.js';
+import { upcomingDraws } from './upcoming-draws.js';
 
 const byName = new Intl.Collator('pt-BR', { sensitivity: 'base' }).compare;
 
@@ -8,9 +9,9 @@ export function whatsappMessage(
   games: readonly Game[],
   pix: string,
   people: readonly { id: string; name: string; balance: bigint }[],
+  now: Date,
 ) {
-  const draws = games
-    .filter((game) => game.status === 'Em andamento')
+  const draws = upcomingDraws(games, now)
     .sort((a, b) => a.draw.localeCompare(b.draw) || a.id.localeCompare(b.id))
     .map((game) =>
       [

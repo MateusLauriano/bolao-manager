@@ -247,9 +247,10 @@ function gamePlan(
 export function planOperation(
   state: PoolState,
   operation: ValidatedOperation,
-  date: string,
+  now: Date,
   id: string,
 ): Plan {
+  const date = localDay(now);
   if ('date' in operation && operation.date > date) {
     throw new RuleError('A data efetiva não pode ser futura.', 400);
   }
@@ -421,6 +422,7 @@ export function planOperation(
             ...person,
             balance: balances.get(person.id) ?? 0n,
           })),
+          now,
         ),
       };
     }

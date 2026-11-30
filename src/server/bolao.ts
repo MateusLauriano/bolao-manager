@@ -123,8 +123,9 @@ export function registerBolao(
     const operation = verifyOperation(parsed.data);
     return db.transaction(async (tx): Promise<Preview> => {
       const state = await loadPool(tx, scope.poolId);
-      const date = localDay(new Date());
-      const plan = planOperation(state, operation, date, randomUUID());
+      const now = new Date();
+      const date = localDay(now);
+      const plan = planOperation(state, operation, now, randomUUID());
       return {
         ...financialEffects(state, plan),
         revision: exactNumber(state.revision),
@@ -159,7 +160,7 @@ export function registerBolao(
         if (!timingSafeEqual(Buffer.from(expected), Buffer.from(parsed.data.token))) {
           throw new RuleError('A prévia está desatualizada. Volte e gere uma nova prévia.');
         }
-        const plan = planOperation(state, operation, date, randomUUID());
+        const plan = planOperation(state, operation, now, randomUUID());
         const effect = financialEffects(state, plan);
         const { id, references } = await persistPlan(tx, poolId, scope.administratorId, plan, now);
         return {

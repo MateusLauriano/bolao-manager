@@ -75,7 +75,9 @@ Extratos individual e bancário: data efetiva, descrição, tipo, valor assinado
 
 ## 9. WhatsApp
 
-Uma mensagem copiável com todos os jogos em andamento, sorteio mais próximo primeiro; PIX configurável e negativos em ordem alfabética apenas uma vez ao final. Não divulgar SB, FA, SC ou D. Valores em reais com duas casas. Exemplo (chave fictícia para documentação):
+Uma mensagem copiável com os próximos sorteios, do mais próximo ao mais distante. A FUN13 considera próximo todo sorteio de jogo não cancelado cujo dia, às 21h00 no fuso America/Sao_Paulo, ainda esteja no futuro. No dia do sorteio, o jogo sai da seleção às 21h00. A regra inclui jogos Em andamento ainda não comprados, Finalizados e Baixados. A data do sorteio não altera a situação administrativa nem os indicadores do dashboard, saldos ou faturas.
+
+A mensagem informa o PIX configurável e os saldos negativos em ordem alfabética apenas uma vez ao final. Não divulgar SB, FA, SC ou D. Valores em reais com duas casas. Exemplo (chave fictícia para documentação):
 
     🍀 Mega Sena - 3088
     📅 Sorteio: 17/11/2026

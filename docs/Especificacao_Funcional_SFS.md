@@ -43,7 +43,7 @@ Calcular SI por soma de lançamentos individuais, SB por soma bancária, SC por 
 
 ## 8. WhatsApp e configuração (RF70--RF72)
 
-Configurar PIX por bolão; não publicar chave real em fixtures. Gerar texto conforme EN §9, todos jogos abertos por sorteio ascendente, desempate estável; negativos alfabéticos, PIX e situação uma vez, sem indicadores internos. Formatar pt-BR, preservar emojis e quebras. Copiar texto, alternativa seleção manual se clipboard falhar. Sem jogos, gerar cobrança; sem negativos, informar ausência. Auditar geração sem registrar conteúdo sensível em logs técnicos. Aceite: comparação textual com fixture, múltiplos jogos, nenhum jogo, nenhum negativo; estimativa de 34 milhões/39 = R\$ 871.794,87.
+Configurar PIX por bolão; não publicar chave real em fixtures. Gerar texto conforme EN §9 usando a regra compartilhada de próximos sorteios da FUN13. Selecionar jogos Em andamento, Finalizados e Baixados com data posterior à data local, ou com sorteio no dia local antes das 21h00. Usar America/Sao_Paulo e o instante da confirmação no servidor. Ordenar por data do sorteio ascendente e, no empate, por ID; negativos alfabéticos, PIX e situação uma vez, sem indicadores internos. Formatar pt-BR, preservar emojis e quebras. Copiar texto, alternativa seleção manual se clipboard falhar. Sem jogos, gerar cobrança; sem negativos, informar ausência. Auditar geração sem registrar conteúdo sensível em logs técnicos. Aceite: comparação textual com fixture, jogos futuros e passados, limite às 20h59, 21h00 e 21h01, quatro situações administrativas, fuso do processo diferente de São Paulo, nenhum jogo, nenhum negativo; estimativa de 34 milhões/39 = R\$ 871.794,87.
 
 ## 9. Auditoria, carga e recuperação (RF80--RF83)
 

@@ -59,6 +59,7 @@ export const whatsapp = (state: Snapshot) =>
       ...person,
       balance: BigInt(person.balance),
     })),
+    new Date(),
   );
 export const collectives = (state: Snapshot) =>
   state.entries.filter((entry) => entry.kind === 'Crédito coletivo' && !entry.personId);

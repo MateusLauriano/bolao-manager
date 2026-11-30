@@ -191,6 +191,7 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
 });
 
 test('collective, WhatsApp, audit, responsive navigation and reset', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-30T15:00:00Z'));
   await enter(page);
   await go(page, 'Crédito coletivo');
   await page.getByRole('button', { name: 'Novo crédito coletivo' }).click();
