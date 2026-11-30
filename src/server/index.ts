@@ -1,5 +1,6 @@
 import fastifyStatic from '@fastify/static';
 import { fileURLToPath } from 'node:url';
+import { loadParticipantAuth } from '../infrastructure/config/participant-auth.js';
 import { loadEnvironment } from '../infrastructure/config/environment.js';
 import { openPostgres } from '../infrastructure/persistence/postgres.js';
 import { buildServer } from './app.js';
@@ -21,11 +22,15 @@ if (
   throw new Error('APP_ORIGIN deve ser uma origem válida, sem caminho e com HTTPS em produção.');
 }
 const connection = databaseUrl ? openPostgres(databaseUrl) : undefined;
+const participantAuth = demo ? undefined : loadParticipantAuth(process.env);
 const server = buildServer({
   ...(connection && { db: connection.db }),
   origin: origin.origin,
+  participantAuth,
   secure,
 });
+if (!demo && process.env.PARTICIPANT_AUTH_ENABLED === '1' && (!participantAuth || !connection))
+  server.log.warn('participant authentication configuration incomplete');
 if (connection) {
   connection.pool.on('error', () => server.log.error('postgres idle connection failed'));
   server.addHook('onClose', () => connection.pool.end());

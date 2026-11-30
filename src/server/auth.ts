@@ -14,7 +14,7 @@ interface AuthOptions {
   secure: boolean;
 }
 
-function readToken(request: FastifyRequest, name: string) {
+export function readToken(request: FastifyRequest, name: string) {
   const values = request.headers.cookie
     ?.split(';')
     .map((entry) => entry.trim())
@@ -24,10 +24,13 @@ function readToken(request: FastifyRequest, name: string) {
   return /^[A-Za-z0-9_-]{43}$/.test(token) ? token : undefined;
 }
 
+export function sessionCookie(name: string, token: string, age: number, secure: boolean) {
+  return `${name}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure ? '; Secure' : ''}`;
+}
+
 export function registerAuth(server: FastifyInstance, { db, origin, secure }: AuthOptions) {
   const cookieName = secure ? '__Host-bolao_session' : 'bolao_session';
-  const cookie = (token: string, age: number) =>
-    `${cookieName}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure ? '; Secure' : ''}`;
+  const cookie = (token: string, age: number) => sessionCookie(cookieName, token, age, secure);
 
   const attempts = new Map<string, number>();
   let resetAt = Date.now() + 60_000;

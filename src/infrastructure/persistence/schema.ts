@@ -1,10 +1,11 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQLWrapper } from 'drizzle-orm';
 import {
   bigint,
   check,
   date,
   foreignKey,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -82,6 +83,9 @@ const emailTrimCharacters = sql.raw(
   String.raw`U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF'`,
 );
 
+export const participantEmailKey = (email: SQLWrapper) =>
+  sql`nullif(lower(btrim(${email}, ${emailTrimCharacters}) collate "C"), '')`;
+
 export const participantStatus = pgEnum('participant_status', ['active', 'inactive']);
 export const participants = pgTable(
   'participants',
@@ -100,10 +104,7 @@ export const participants = pgTable(
   (t) => [
     unique().on(t.poolId, t.id),
     unique().on(t.poolId, t.normalizedName),
-    uniqueIndex(participantEmailIndex).on(
-      t.poolId,
-      sql`nullif(lower(btrim(${t.email}, ${emailTrimCharacters}) collate "C"), '')`,
-    ),
+    uniqueIndex(participantEmailIndex).on(t.poolId, participantEmailKey(t.email)),
     check('participants_name_length', sql`char_length(${t.normalizedName}) between 2 and 100`),
     index().on(t.poolId, t.status),
   ],
@@ -337,4 +338,73 @@ export const obligationEntries = pgTable(
     check('obligation_entries_nonzero', sql`${t.amountCents} <> 0`),
     index().on(t.poolId, t.gameId),
   ],
+);
+
+export const participantCodes = pgTable(
+  'participant_codes',
+  {
+    poolId: uuid('pool_id').notNull(),
+    participantId: uuid('participant_id').notNull(),
+    digest: varchar('digest', { length: 64 }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    attempts: integer('attempts').notNull().default(0),
+  },
+  (t) => [
+    primaryKey({ columns: [t.poolId, t.participantId] }),
+    foreignKey({
+      name: 'participant_codes_participant_fk',
+      columns: [t.poolId, t.participantId],
+      foreignColumns: [participants.poolId, participants.id],
+    }),
+    check('participant_codes_attempts_range', sql`${t.attempts} between 0 and 5`),
+    index().on(t.expiresAt),
+  ],
+);
+
+export const participantSessions = pgTable(
+  'participant_sessions',
+  {
+    tokenHash: varchar('token_hash', { length: 64 }).primaryKey(),
+    poolId: uuid('pool_id').notNull(),
+    participantId: uuid('participant_id').notNull(),
+    createdAt: createdAt(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: 'participant_sessions_participant_fk',
+      columns: [t.poolId, t.participantId],
+      foreignColumns: [participants.poolId, participants.id],
+    }),
+    index().on(t.poolId, t.participantId),
+    index().on(t.expiresAt),
+  ],
+);
+
+export const participantAccessHistory = pgTable(
+  'participant_access_history',
+  {
+    poolId: uuid('pool_id').notNull(),
+    participantId: uuid('participant_id').notNull(),
+    lastAccessAt: timestamp('last_access_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.poolId, t.participantId] }),
+    foreignKey({
+      name: 'participant_access_history_participant_fk',
+      columns: [t.poolId, t.participantId],
+      foreignColumns: [participants.poolId, participants.id],
+    }),
+  ],
+);
+
+export const participantRateLimits = pgTable(
+  'participant_rate_limits',
+  {
+    key: varchar('key', { length: 64 }).primaryKey(),
+    count: integer('count').notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index().on(t.expiresAt)],
 );

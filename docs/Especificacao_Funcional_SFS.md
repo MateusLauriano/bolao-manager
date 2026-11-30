@@ -24,7 +24,11 @@ O backend aplica as regras da EN e exige sessão administrativa no bolão para l
 - Cada participante pode usar múltiplos dispositivos. Cada sessão expira 30 dias após a emissão, com validade fixa.
 - O backend verifica a elegibilidade ao autenticar e durante o uso de sessões existentes.
 
-Controles e estruturas de autenticação e sessão de participantes pertencem à M9.2.
+Quando o acesso estiver configurado, a entrada principal solicita o e-mail cadastrado. O formulário administrativo tem rota própria. A confirmação aceita seis dígitos, colagem e preenchimento de código no iPhone e exibe a espera de 60 segundos antes de reenviar. A tela protegida provisória identifica o participante e permite sair do dispositivo. Uma sessão de participante não autoriza acesso administrativo.
+
+O código expira em cinco minutos, admite cinco tentativas e só pode ser usado uma vez. Um reenvio substitui o código anterior. O servidor aplica o orçamento de tentativas por e-mail entre emissões e os limites por IP e volume global. Solicitações públicas têm respostas genéricas sem indicação da situação cadastral.
+
+A administração consulta o último acesso bem-sucedido, a quantidade de sessões válidas e pode revogar todas as sessões e códigos pendentes. O envio usa remetente Controle de Bolão, assunto **Seu código de acesso ao Controle de Bolão**, HTML e texto simples. A mensagem destaca a validade e orienta a não compartilhar o código e a ignorar solicitações não reconhecidas.
 
 ## 3. Financeiro individual (RF20--RF25)
 

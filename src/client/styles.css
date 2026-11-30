@@ -1324,3 +1324,58 @@ dialog .icon-button {
   font-size: 0.875rem;
   pointer-events: none;
 }
+
+.participant-login-header,
+.participant-login-links {
+  text-align: center;
+}
+.participant-login-header img {
+  border-radius: 18px;
+  margin-bottom: 0.9rem;
+}
+.participant-login .login-card {
+  width: min(100%, 30rem);
+  border-radius: 1.4rem;
+}
+.participant-login .login-card button,
+.participant-login .login-card input {
+  min-height: 48px;
+}
+.participant-admin-link {
+  justify-self: center;
+}
+.access-code {
+  position: relative;
+}
+.access-code input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: text;
+}
+.access-code-boxes {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(0.25rem, 2vw, 0.6rem);
+  pointer-events: none;
+}
+.access-code-boxes span {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 0.65rem;
+  min-height: 48px;
+  font-size: 1.4rem;
+  font-weight: 700;
+  background: white;
+}
+.access-code:focus-within .current {
+  outline: 2px solid var(--green);
+  outline-offset: -2px;
+}
+.participant-login-links {
+  display: grid;
+  justify-items: center;
+}

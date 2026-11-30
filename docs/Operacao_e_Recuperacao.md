@@ -81,3 +81,45 @@ Se a 0005 falhar, confirme que o índice `participants_pool_email_unique` não f
 ## M9.5 — Publicação consolidada
 
 A publicação das entregas M9.1 a M9.4 fica concentrada na M9.5. Antes de aplicar qualquer migração em produção, conclua o backup criptografado, verifique a possibilidade de restauração em ambiente isolado e execute as pré-verificações de todas as migrações pendentes.
+
+## M9.2 — Configuração e migração da autenticação
+
+Aplique a 0006 depois da 0005. Em uma restauração isolada da cópia pré-migração, confira as versões registradas e a unicidade da 0005, aplique as migrações pendentes e confira as quatro tabelas novas, as chaves estrangeiras compostas e a conciliação dos registros de negócio. A 0006 acrescenta estruturas vazias e não transforma dados existentes. Se houver falha, confira o registro de migrações e use o procedimento de [recuperação](#recuperação) quando necessário. Mantenha o acesso desabilitado durante essa verificação.
+
+Configure as variáveis exclusivamente no backend autorizado. Ausência ou invalidez da configuração mantém a autenticação do participante indisponível e preserva o login administrativo.
+
+| Variável                                                        | Finalidade                                                                                                                                                                                      |
+| --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PARTICIPANT_AUTH_ENABLED`                                      | Use `1` somente após validação e autorização. O padrão é desabilitado.                                                                                                                          |
+| `PARTICIPANT_AUTH_POOL_ID`                                      | UUID do bolão que a entrada pública atende.                                                                                                                                                     |
+| `PARTICIPANT_AUTH_SECRET`                                       | Segredo aleatório exclusivo com 32 bytes em hexadecimal, gerado com `openssl rand -hex 32`. A rotação invalida códigos pendentes e reinicia os orçamentos, mas não invalida sessões existentes. |
+| `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Credenciais OAuth mantidas no backend. Autorize exclusivamente o escopo `https://www.googleapis.com/auth/gmail.send`.                                                                           |
+| `GMAIL_FROM`                                                    | Endereço autorizado do remetente Controle de Bolão.                                                                                                                                             |
+| `PARTICIPANT_AUTH_TRUSTED_PROXIES`                              | Endereços e CIDRs confiáveis, separados por vírgula. Vazio usa o endereço do socket.                                                                                                            |
+
+Antes de habilitar no Render, confirme a origem dos saltos de proxy e o tratamento de `X-Forwarded-For` na implantação. Valide que clientes externos não conseguem escolher o IP efetivo, inclusive com cabeçalhos forjados. Configure apenas endereços ou redes verificados. Sem configuração confiável, clientes podem compartilhar o limite do proxy. A seleção de IP é exclusiva da autenticação dos participantes.
+
+Antes da ativação, revise a Política de Privacidade e os Termos de Uso para refletir os cookies e o tratamento de dados da sessão do participante.
+
+Cada grupo de limites usa uma janela de 60 minutos a partir da primeira ocorrência. Os limites são por solicitação e incluem endereços desconhecidos. Configure valores de 1 a 10.000.
+
+| Grupo       | Por e-mail                                | Por IP                                  | Global                                       |
+| ----------- | ----------------------------------------- | --------------------------------------- | -------------------------------------------- |
+| Emissão     | `PARTICIPANT_AUTH_LIMIT_SEND_EMAIL` (4)   | `PARTICIPANT_AUTH_LIMIT_SEND_IP` (20)   | `PARTICIPANT_AUTH_LIMIT_SEND_GLOBAL` (120)   |
+| Verificação | `PARTICIPANT_AUTH_LIMIT_VERIFY_EMAIL` (5) | `PARTICIPANT_AUTH_LIMIT_VERIFY_IP` (60) | `PARTICIPANT_AUTH_LIMIT_VERIFY_GLOBAL` (360) |
+
+A emissão também tem teto global de 200 solicitações admitidas por janela de 24 horas, ajustável com `PARTICIPANT_AUTH_LIMIT_SEND_DAILY`. O orçamento diário inclui endereços desconhecidos e limita o número de tentativas de envio atribuíveis à autenticação. Os limites por IP e e-mail continuam aplicáveis.
+
+Os limites acima complementam as cinco tentativas por código e os 60 segundos entre emissões para o mesmo endereço. O backend limpa contadores vencidos a cada 15 minutos e elimina códigos e sessões sete dias após o vencimento. O último acesso permanece associado ao cadastro. Uma revogação administrativa é registrada no histórico do bolão.
+
+Em caso de falhas de envio, confira o diagnóstico sanitizado de autorização, quota ou indisponibilidade. Se o Refresh Token tiver sido revogado, repita o procedimento OAuth autorizado antes de substituí-lo. Um timeout pode ocorrer após o aceite do Google. A aplicação aguarda nova solicitação explícita e respeita os limites de emissão. Cada processo aceita até oito envios simultâneos. Em caso de saturação, registra o diagnóstico sem identificar o destinatário. O ensaio automatizado usa remetente simulado e não solicita envio real.
+
+### Revisão final de segurança da M9.2
+
+Os padrões comportam cerca de 40 participantes em redes distintas, inclusive com reenvios ocasionais. O teto de 200 em 24 horas deixa margem em relação ao limite de referência do Gmail pessoal. O Google pode aplicar restrições próprias, e outros fluxos do mesmo remetente compartilham a quota real. Um IP comum a muitos participantes ou tráfego abusivo pode consumir os orçamentos antes de usuários legítimos. Valide a distribuição dos IPs, o comportamento com cabeçalhos ausentes, malformados ou forjados e a capacidade do remetente antes da ativação na M9.5. [Limites de envio publicados pelo Gmail](https://support.google.com/mail/answer/22839?hl=pt-BR).
+
+O processo admite até duas transações públicas de emissão ou verificação de cada vez, com espera por lock de até 100 ms por aquisição. A aplicação usa até cinco conexões por processo. O limite protege parte dessa capacidade para as consultas e operações administrativas. Os envios usam até oito vagas em memória e só começam após a transação terminar. O timeout é de cinco segundos no OAuth e cinco segundos no envio, até dez segundos em sequência se houver renovação. A entrega fica fora do tempo de espera da resposta pública. A solicitação de código responde com o mesmo status e corpo para endereços aceitos, suprimidos ou inexistentes. A confirmação rejeitada também usa resposta uniforme. As duas aplicam um piso de aproximadamente 150 ms. Sob carga, a rede e o banco ainda podem produzir variação de latência. Uma mensagem já entregue ao Gmail pode chegar após a revogação. O código correspondente fica inválido no PostgreSQL.
+
+Com 40 participantes, códigos e último acesso têm até uma linha por cadastro. Sessões crescem por autenticação bem-sucedida e são retidas por até 37 dias desde a criação, mais o intervalo da próxima limpeza enquanto o processo estiver ativo. Com os padrões e uso contínuo no teto, a ordem de grandeza é de até oito mil sessões retidas. Os contadores crescem com os IPs e endereços admitidos e são de curta duração. Há índices para a expiração de códigos, sessões e limites. A limpeza depende de processo ativo e pode atrasar durante suspensão ou indisponibilidade. Na M9.5, observe latência, conexões e acúmulo de linhas após a ativação. O provedor simulado existe apenas nos testes e o build do cliente verifica a ausência do adaptador e da configuração privada.
+
+As auditorias npm online da revisão repetiram o resultado da M9.1. A auditoria de produção ficou sem ocorrências e a completa mostrou os quatro achados moderados já conhecidos na cadeia de desenvolvimento da PWA, associados a `glob` e `minimatch`.

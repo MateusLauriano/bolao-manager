@@ -16,6 +16,7 @@ import {
   share,
   time,
 } from './format';
+import { ParticipantAccess } from './ParticipantAccess';
 import type { Action } from './forms';
 
 type Props = { state: Snapshot; act: (action: Action) => void };
@@ -319,7 +320,7 @@ function reverseAction(state: Snapshot, act: Props['act'], entry: Entry) {
   act({ type: 'reverse', entry, limit: remaining(state, entry) });
 }
 
-export function PersonDetail({ state, act, id }: Props & { id: string }) {
+export function PersonDetail({ state, act, id, poolId }: Props & { id: string; poolId?: string }) {
   const person = state.people.find((item) => item.id === id);
   if (!person) return <Empty>Participante não encontrado.</Empty>;
   return (
@@ -364,6 +365,13 @@ export function PersonDetail({ state, act, id }: Props & { id: string }) {
             {person.email.trim() ? 'Editar ou remover e-mail' : 'Cadastrar e-mail'}
           </button>
         </div>
+        {poolId ? (
+          <ParticipantAccess key={`${id}:${state.revision}`} poolId={poolId} id={id} />
+        ) : (
+          <p className="muted">
+            A autenticação dos participantes está indisponível na demonstração.
+          </p>
+        )}
       </section>
       <Ledger
         key={id}

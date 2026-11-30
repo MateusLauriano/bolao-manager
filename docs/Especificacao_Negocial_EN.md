@@ -20,6 +20,10 @@ Todo participante ativo com e-mail cadastrado é automaticamente elegível. Part
 
 O e-mail é opcional. Somente o administrador pode cadastrar, alterar ou remover o endereço. O sistema valida o formato, remove espaços externos e converte para minúsculas. Pontos e sufixos com sinal de mais são preservados. O endereço é único no bolão, inclusive entre inativos. Alterações seguem a auditoria cadastral e não disparam mensagens.
 
+### M9.2 — Autenticação por e-mail
+
+O participante elegível entra com um código temporário enviado ao e-mail cadastrado. Pode usar vários dispositivos e sair de cada um separadamente. Cada sessão vale 30 dias. Alterar ou remover o e-mail, inativar o cadastro ou revogar o acesso administrativamente invalida sessões e códigos pendentes. Uma revogação administrativa ou reativação permite nova autenticação quando o cadastro estiver elegível. A administração pode consultar o último acesso bem-sucedido e a quantidade de sessões válidas.
+
 ## 4. Movimentações individuais
 
 Para participante ativo, informar tipo, valor positivo, descrição obrigatória e data efetiva. Registro automático de data/hora. Confirmar antes de efetivar.
