@@ -22,6 +22,14 @@ for (const viewport of [
       await expect(
         page.getByRole('link', { name: 'controle.bolao.app@gmail.com' }),
       ).toHaveAttribute('href', 'mailto:controle.bolao.app@gmail.com');
+      if (path === '/privacidade') {
+        await expect(page.getByText(/Gmail API/, { exact: false }).first()).toBeVisible();
+        await expect(page.getByText(/sessão do participante vale 30 dias/)).toBeVisible();
+      } else {
+        await expect(
+          page.getByText(/estimativa individual não confirma prêmio recebido/),
+        ).toBeVisible();
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         viewport.width,
       );

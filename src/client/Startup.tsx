@@ -1,16 +1,7 @@
-import { useSyncExternalStore } from 'react';
-
-function subscribeOnline(listener: () => void) {
-  window.addEventListener('online', listener);
-  window.addEventListener('offline', listener);
-  return () => {
-    window.removeEventListener('online', listener);
-    window.removeEventListener('offline', listener);
-  };
-}
+import { useOnline } from './online';
 
 export function Startup({ retry }: { retry?: () => void }) {
-  const online = useSyncExternalStore(subscribeOnline, () => navigator.onLine);
+  const online = useOnline();
   return (
     <main className="startup">
       <img src="/icons/bolao-192.png" alt="" width={72} height={72} />

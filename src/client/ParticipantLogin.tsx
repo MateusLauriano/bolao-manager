@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
 import { useEffect, useState, type FormEvent } from 'react';
+import { announceSessionChange } from './session-lifecycle';
 import { normalizeEmail } from '../contracts/bolao';
 
 export function LoginLegal() {
@@ -56,6 +57,7 @@ export function ParticipantLogin({ refresh }: { refresh: () => Promise<unknown> 
     gcTime: 0,
     mutationFn: () => post('verify-code', { email, code: digits }),
     onSuccess: () => {
+      announceSessionChange();
       setRequested(false);
       setEmail('');
       setDigits('');

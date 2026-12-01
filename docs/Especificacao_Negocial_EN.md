@@ -30,6 +30,10 @@ O participante autenticado consulta o próprio saldo, extrato e jogos vinculados
 
 Os próximos sorteios usam a FUN13. A estimativa individual considera a quantidade original de participantes vinculados mais o administrador. O histórico identifica cancelamentos e exibe a contribuição original de cada jogo. A área permite consultar o próprio perfil e encerrar a sessão, mantendo a administração como responsável pelas alterações cadastrais.
 
+### M9.4 — Privacidade no dispositivo
+
+O participante consulta os próprios registros com uma sessão válida. Informações privadas ficam disponíveis só durante o uso conectado. Ao sair ou mudar de conta no mesmo navegador, as outras abas do aplicativo voltam a verificar a sessão. As páginas de privacidade e termos são públicas e informam como solicitar correções ou tratar divergências pelo canal oficial.
+
 ## 4. Movimentações individuais
 
 Para participante ativo, informar tipo, valor positivo, descrição obrigatória e data efetiva. Registro automático de data/hora. Confirmar antes de efetivar.

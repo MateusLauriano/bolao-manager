@@ -15,6 +15,7 @@ import {
   participantStatementSchema,
   type ParticipantGame,
 } from '../contracts/participant-area';
+import { announceSessionChange } from './session-lifecycle';
 import { LoginLegal } from './ParticipantLogin';
 import { TabIcon } from './TabIcon';
 import { primaryIcons } from './tab-icons';
@@ -337,6 +338,7 @@ function Profile({ access }: { access: Access }) {
         throw new Error('Não foi possível sair. Tente novamente.');
     },
     onSuccess: () => {
+      announceSessionChange();
       client.clear();
       access.onExit();
     },
@@ -382,7 +384,14 @@ export function ParticipantWorkspace({
   onExit: () => void;
 }) {
   const [client] = useState(() => new QueryClient());
-  useEffect(() => () => client.clear(), [client]);
+  useEffect(() => {
+    const clear = () => client.clear();
+    window.addEventListener('pagehide', clear);
+    return () => {
+      window.removeEventListener('pagehide', clear);
+      clear();
+    };
+  }, [client]);
   const [tab, setTab] = useState<Tab>('Início');
   const access = { context: participant.context, onExit };
   const content = useRef<HTMLElement>(null);
