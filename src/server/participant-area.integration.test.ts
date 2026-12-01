@@ -213,4 +213,31 @@ describe('Área do participante no PostgreSQL', () => {
       expect((await read(path, 2)).statusCode).toBe(401);
     }
   });
+
+  it('fecha acesso já autenticado com a flag desabilitada e mantém a administração operacional', async () => {
+    const disabled = buildServer({ db: database.db, origin, secure: true });
+    const headers = { cookie: sessions[0].cookie };
+    try {
+      expect((await app.inject({ url: '/api/participant/home', headers })).statusCode).toBe(200);
+      const session = await disabled.inject({ url: '/api/participant/session', headers });
+      expect(session.json()).toEqual({ enabled: false, participant: null });
+      expect(session.headers['cache-control']).toBe('no-store');
+      expect((await disabled.inject({ url: '/api/participant/home', headers })).statusCode).toBe(
+        404,
+      );
+      const admin = await disabled.inject({
+        method: 'POST',
+        url: '/api/auth/login',
+        headers: { origin },
+        payload: { login: 'area-ficticia', password },
+      });
+      expect(admin.statusCode).toBe(204);
+      const cookie = String(admin.headers['set-cookie']).split(';')[0];
+      expect((await disabled.inject({ url: '/api/bolao', headers: { cookie } })).statusCode).toBe(
+        200,
+      );
+    } finally {
+      await disabled.close();
+    }
+  });
 });

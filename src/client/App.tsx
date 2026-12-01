@@ -4,7 +4,9 @@ import { createApiSource } from './api';
 import { Workspace } from './demo/Workspace';
 import { ParticipantWorkspace } from './ParticipantWorkspace';
 import { LoginLegal, ParticipantLogin } from './ParticipantLogin';
+import { announceSessionChange, watchSessionChanges } from './session-lifecycle';
 import { Startup } from './Startup';
+import { useOnline } from './online';
 import { sessionSchema } from '../contracts/auth';
 
 import { participantSessionSchema } from '../contracts/participant-auth';
@@ -49,6 +51,8 @@ async function getSession(signal: AbortSignal) {
 
 export function App() {
   const queryClient = useQueryClient();
+  const online = useOnline();
+  useEffect(() => watchSessionChanges(() => queryClient.clear()), [queryClient]);
   const [sessionExpired, setSessionExpired] = useState(false);
   const session = useQuery({
     queryKey: sessionKey,
@@ -61,10 +65,19 @@ export function App() {
     queryKey: participantSessionKey,
     queryFn: ({ signal }) => getParticipantSession(signal),
     enabled: !adminPath && session.data === null,
-    retry: false,
+    retry: (failureCount) =>
+      queryClient.getQueryData(participantSessionKey) === undefined && failureCount < 2,
+    retryDelay: (attempt) => 1_000 * 2 ** attempt,
     gcTime: 0,
   });
   const adminContext = adminPath || Boolean(session.data);
+  const hasParticipant = !adminContext && Boolean(participant.data?.participant);
+  useEffect(() => {
+    if (!hasParticipant) return;
+    const reload = () => window.location.reload();
+    window.addEventListener('online', reload);
+    return () => window.removeEventListener('online', reload);
+  }, [hasParticipant]);
   useEffect(() => {
     if (adminContext) queryClient.removeQueries({ queryKey: participantSessionKey });
   }, [adminContext, queryClient]);
@@ -85,6 +98,7 @@ export function App() {
       if (!response.ok) throw new Error('Servidor indisponível.');
     },
     onSuccess: () => {
+      announceSessionChange();
       setSessionExpired(false);
       return queryClient.invalidateQueries({ queryKey: sessionKey });
     },
@@ -96,6 +110,7 @@ export function App() {
       if (!response.ok) throw new Error('Não foi possível encerrar a sessão. Tente novamente.');
     },
     onSuccess: () => {
+      announceSessionChange();
       queryClient.setQueryData(sessionKey, null);
       queryClient.removeQueries({ queryKey: ['bolao'] });
       queryClient.removeQueries({ queryKey: ['audit'] });
@@ -107,6 +122,7 @@ export function App() {
     login.mutate(event.currentTarget);
   }
 
+  if (!online && !session.data) return <Startup />;
   if (session.data && !session.isError)
     return (
       <Authenticated
@@ -123,7 +139,7 @@ export function App() {
     return <Startup retry={session.isFetching ? undefined : () => void session.refetch()} />;
   }
   if (!adminPath && participant.isPending && !participant.isError) return <Startup />;
-  if (!adminPath && participant.isError && participant.data?.enabled)
+  if (!adminPath && participant.isError)
     return (
       <Startup retry={participant.isFetching ? undefined : () => void participant.refetch()} />
     );

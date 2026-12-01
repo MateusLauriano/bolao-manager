@@ -47,13 +47,13 @@ function PrivacyPolicy() {
         </p>
       </section>
       <section className="stack">
-        <h2>Acesso futuro por e-mail</h2>
+        <h2>Acesso individual por e-mail</h2>
         <p>
-          O acesso individual por código de uso temporário enviado ao e-mail cadastrado está
-          planejado e ainda não está disponível. Para esse acesso, a integração prevista com a Gmail
-          API usará a conta remetente do aplicativo exclusivamente para enviar mensagens, sem acesso
-          à leitura da caixa de entrada. O endereço do destinatário e o conteúdo da mensagem,
-          incluindo o código, serão encaminhados ao Google para entrega.
+          Quando habilitado no ambiente, o acesso individual fica disponível para participantes
+          ativos com e-mail cadastrado. A autenticação usa um código de uso único, válido por cinco
+          minutos, enviado pela Gmail API. O endereço do destinatário e a mensagem com o código são
+          encaminhados ao Google para entrega. A integração usa permissão apenas para enviar
+          mensagens.
         </p>
       </section>
       <section className="stack">
@@ -70,20 +70,30 @@ function PrivacyPolicy() {
       <section className="stack">
         <h2>Segurança e armazenamento no dispositivo</h2>
         <p>
-          Em produção, o aplicativo usa HTTPS. A área administrativa exige autenticação, e o
-          servidor verifica a sessão e a autorização para acessar os registros do bolão. A senha
-          administrativa é armazenada como hash Argon2id, e o banco guarda um hash do token de
-          sessão. O login tem limite de tentativas e a sessão expira.
+          Em produção, o aplicativo usa HTTPS. A administração e os participantes usam sessões
+          separadas. O servidor verifica a autorização de cada consulta e limita as tentativas de
+          autenticação. O banco guarda hashes dos tokens de sessão e uma representação do código
+          protegida por segredo do servidor.
         </p>
         <p>
-          O navegador guarda um cookie para identificar a sessão administrativa, com os atributos
-          HttpOnly e SameSite=Strict e, em produção, Secure. A PWA armazena no cache do navegador a
-          página inicial, scripts, estilos e ícones. As respostas da API, que incluem os registros
-          dos participantes, ficam fora desse cache.
+          Os cookies necessários à autenticação usam HttpOnly e SameSite=Strict e, em produção,
+          Secure. A sessão do participante vale 30 dias a partir da autenticação. O acesso é
+          revogado quando o participante é inativado, o e-mail é alterado ou removido ou a
+          administração revoga as sessões.
+        </p>
+        <p>
+          A PWA pode abrir a interface sem conexão. Consultar dados privados e registrar operações
+          exige conexão. O Cache Storage guarda a página inicial e arquivos públicos. Saldos,
+          extratos e jogos privados permanecem fora do cache persistente do aplicativo.
         </p>
       </section>
       <section className="stack">
         <h2>Retenção e histórico financeiro</h2>
+        <p>
+          A rotina de limpeza trata códigos e sessões vencidos após sete dias do vencimento e remove
+          contadores de autenticação após a expiração de suas janelas. A administração pode
+          consultar o último acesso bem-sucedido enquanto o cadastro é mantido.
+        </p>
         <p>
           O cadastro pode ser inativado, e o sistema mantém os lançamentos e o histórico associados
           para conferência de saldos, prestação de contas e apuração de divergências. Há cópias de
@@ -115,8 +125,9 @@ function TermsOfUse() {
           O Bolão Manager é um aplicativo privado e não comercial para organizar o bolão e
           acompanhar participantes, jogos, pagamentos, saldos e premiações. O acesso às áreas
           restritas é reservado à administração e aos participantes autorizados, conforme as
-          funcionalidades disponíveis. Atualmente, o login é administrativo. O acesso individual dos
-          participantes está planejado.
+          funcionalidades habilitadas. Quando habilitado, o participante ativo entra com um código
+          enviado ao e-mail cadastrado e pode consultar o próprio saldo, extrato, jogos vinculados e
+          perfil. A sessão vale 30 dias e pode ser revogada antes do vencimento.
         </p>
       </section>
       <section className="stack">
@@ -137,7 +148,9 @@ function TermsOfUse() {
         <p>
           As estimativas de premiação têm caráter informativo e podem variar conforme os resultados
           e valores oficiais. Os registros do aplicativo servem ao controle interno. A efetivação da
-          aposta é comprovada pelo comprovante oficial emitido pelo operador da loteria.
+          aposta é comprovada pelo comprovante oficial emitido pelo operador da loteria. A
+          estimativa individual não confirma prêmio recebido. Copiar a chave PIX não registra
+          pagamento nem altera saldo.
         </p>
       </section>
       <section className="stack">
@@ -145,7 +158,8 @@ function TermsOfUse() {
         <p>
           O aplicativo pode ficar temporariamente indisponível por manutenção, falhas de conexão ou
           interrupções de infraestrutura. Se precisar consultar um registro ou comunicar uma
-          divergência durante uma interrupção, use o canal de contato abaixo.
+          divergência durante uma interrupção, use o canal de contato abaixo. A PWA pode abrir a
+          interface offline. As consultas privadas e operações dependem de conexão.
         </p>
       </section>
     </>
