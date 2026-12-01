@@ -12,12 +12,14 @@ import { runPoolMutation } from '../infrastructure/persistence/transaction.js';
 import {
   logoutParticipant,
   participantAuthentication,
+  participantContext,
   participantSessionSeconds,
   readParticipantAccess,
   readParticipantSession,
   revokeParticipantAccess,
   type ParticipantAuth,
 } from '../infrastructure/security/participant-access.js';
+import { registerParticipantArea } from './participant-area.js';
 import { readToken, sessionCookie, type registerAuth } from './auth.js';
 
 const bodyLimit = { bodyLimit: 4096 };
@@ -37,7 +39,13 @@ export function registerParticipantAuth(
     const token = readToken(request, name);
     const participant =
       db && config && token ? await readParticipantSession(db, config.poolId, token) : undefined;
-    return { enabled, participant: participant ?? null };
+    return {
+      enabled,
+      participant:
+        participant && token
+          ? { name: participant.name, context: participantContext(token) }
+          : null,
+    };
   });
 
   if (!db) return;
@@ -91,6 +99,7 @@ export function registerParticipantAuth(
 
   if (!config) return;
 
+  registerParticipantArea(server, db, config.poolId, name);
   const auth = participantAuthentication(db, config);
   const ip = (request: FastifyRequest) =>
     config.clientIp?.(request.ip, request.headers['x-forwarded-for']) ?? request.ip;
@@ -168,6 +177,9 @@ export function registerParticipantAuth(
   });
   server.post('/api/participant/logout', async (request, reply) => {
     const token = readToken(request, name);
+    const context = request.headers['x-participant-context'];
+    if (token && context !== undefined && context !== participantContext(token))
+      return reply.code(401).send({ code: 'unauthenticated' });
     if (token) await logoutParticipant(db, config.poolId, token);
     return reply
       .header('Set-Cookie', sessionCookie(name, '', 0, secure))

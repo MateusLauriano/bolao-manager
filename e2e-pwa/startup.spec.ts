@@ -52,6 +52,10 @@ test('opens from precache, recovers from cold start and keeps the API outside Ca
     '/api/bolao',
     '/api/bolao/audit?page=1',
     '/api/participant/session',
+    '/api/participant/home',
+    '/api/participant/statement',
+    '/api/participant/games',
+    '/api/participant/profile',
   ]) {
     await page.evaluate((url) => fetch(url).then((response) => response.text()), endpoint);
   }

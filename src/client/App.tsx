@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { createApiSource } from './api';
 import { Workspace } from './demo/Workspace';
+import { ParticipantWorkspace } from './ParticipantWorkspace';
 import { LoginLegal, ParticipantLogin } from './ParticipantLogin';
 import { Startup } from './Startup';
 import { sessionSchema } from '../contracts/auth';
@@ -19,6 +20,7 @@ async function getParticipantSession(signal: AbortSignal) {
 }
 
 const sessionKey = ['administrator-session'];
+const participantSessionKey = ['participant-session'];
 
 async function getSession(signal: AbortSignal) {
   const controller = new AbortController();
@@ -56,13 +58,16 @@ export function App() {
   });
   const adminPath = window.location.pathname.replace(/\/$/, '') === '/administrador';
   const participant = useQuery({
-    queryKey: ['participant-session'],
+    queryKey: participantSessionKey,
     queryFn: ({ signal }) => getParticipantSession(signal),
     enabled: !adminPath && session.data === null,
-    refetchInterval: ({ state }) => (state.data?.participant ? 60_000 : false),
     retry: false,
     gcTime: 0,
   });
+  const adminContext = adminPath || Boolean(session.data);
+  useEffect(() => {
+    if (adminContext) queryClient.removeQueries({ queryKey: participantSessionKey });
+  }, [adminContext, queryClient]);
   const login = useMutation({
     networkMode: 'always',
     mutationFn: async (form: HTMLFormElement) => {
@@ -122,13 +127,22 @@ export function App() {
     return (
       <Startup retry={participant.isFetching ? undefined : () => void participant.refetch()} />
     );
-  if (!adminPath && participant.data?.enabled)
-    return (
-      <ParticipantLogin
-        participant={participant.data.participant}
-        refresh={() => participant.refetch()}
+  if (!adminPath && participant.data?.enabled) {
+    const active = participant.data.participant;
+    const refresh = () => participant.refetch();
+    return active ? (
+      <ParticipantWorkspace
+        key={active.context}
+        participant={active}
+        onExit={() => {
+          queryClient.setQueryData(participantSessionKey, { enabled: true, participant: null });
+          void refresh();
+        }}
       />
+    ) : (
+      <ParticipantLogin refresh={refresh} />
     );
+  }
   return (
     <main className="login">
       <section aria-labelledby="page-title" className="login-card stack">

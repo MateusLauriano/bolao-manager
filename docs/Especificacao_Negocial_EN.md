@@ -24,6 +24,12 @@ O e-mail é opcional. Somente o administrador pode cadastrar, alterar ou remover
 
 O participante elegível entra com um código temporário enviado ao e-mail cadastrado. Pode usar vários dispositivos e sair de cada um separadamente. Cada sessão vale 30 dias. Alterar ou remover o e-mail, inativar o cadastro ou revogar o acesso administrativamente invalida sessões e códigos pendentes. Uma revogação administrativa ou reativação permite nova autenticação quando o cadastro estiver elegível. A administração pode consultar o último acesso bem-sucedido e a quantidade de sessões válidas.
 
+### M9.3 — Consulta individual
+
+O participante autenticado consulta o próprio saldo, extrato e jogos vinculados no snapshot. Saldo positivo indica que está em dia. Saldo negativo indica contribuição pendente. Saldo zero indica ausência de saldo disponível e de pendências. A exibição e a cópia da chave PIX do bolão servem apenas para orientar a contribuição.
+
+Os próximos sorteios usam a FUN13. A estimativa individual considera a quantidade original de participantes vinculados mais o administrador. O histórico identifica cancelamentos e exibe a contribuição original de cada jogo. A área permite consultar o próprio perfil e encerrar a sessão, mantendo a administração como responsável pelas alterações cadastrais.
+
 ## 4. Movimentações individuais
 
 Para participante ativo, informar tipo, valor positivo, descrição obrigatória e data efetiva. Registro automático de data/hora. Confirmar antes de efetivar.

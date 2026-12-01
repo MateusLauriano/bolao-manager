@@ -180,7 +180,7 @@ describe('Autenticação de participantes no PostgreSQL', () => {
 
       expect((await f.session(cookie)).json()).toEqual({
         enabled: true,
-        participant: { name: f.person.name },
+        participant: { name: f.person.name, context: expect.stringMatching(/^[a-f0-9]{32}$/) },
       });
       expect((await f.get('/api/auth/session', cookie)).statusCode).toBe(401);
       const renamed = cookie.replace('__Host-bolao_participant=', '__Host-bolao_session=');

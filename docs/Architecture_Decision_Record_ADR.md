@@ -75,3 +75,11 @@ A migração 0006 adiciona tabelas de códigos, sessões, último acesso e limit
 Os limites de acesso persistem no PostgreSQL e são aplicados antes da consulta ao cadastro, inclusive para endereços desconhecidos. Os identificadores de endereço e IP nos limites são protegidos por HMAC. Solicitações públicas recebem resposta genérica com tempo mínimo, independente do envio. Códigos válidos são consumidos uma única vez. O orçamento por e-mail abrange reenvios. A resolução de IP segue a cadeia apenas a partir de pares confiáveis configurados explicitamente.
 
 O backend envia e-mail pela interface de provedor. O adaptador Gmail usa somente `gmail.send`, MIME com texto e HTML, timeout por chamada, cache e renovação do Access Token. O envio ocorre após a confirmação da transação e o provedor não repete uma tentativa de envio. Falhas geram diagnóstico sanitizado e a próxima solicitação explícita depende dos limites normais. O provedor simulado fica restrito aos testes.
+
+## 15. M9.3 — Consultas da área individual
+
+Quatro endpoints de leitura em `/api/participant` atendem `home`, `statement`, `games` e `profile`. Cada consulta usa uma transação somente leitura com snapshot consistente entre a validação da sessão e a leitura. Bolão e participante são derivados do cookie opaco e da elegibilidade cadastral. O frontend não envia IDs de titulares. Extrato e jogos reutilizam os índices por bolão e participante e consultam até 21 linhas para entregar 20 e sinalizar a próxima página, sem contagem integral.
+
+O saldo usa a soma dos lançamentos individuais existentes. A consulta de jogos reutiliza a primeira data elegível da FUN13 e calcula a estimativa de próximos sorteios sobre a contagem original do snapshot. Os DTOs omitem identificadores financeiros e administrativos, dados de terceiros e estados administrativos do jogo. A migração existente permanece suficiente.
+
+A área usa um cliente de consultas em memória dedicado à sessão, com identificador opaco separado do token. Esse identificador impede que uma troca de cookie em outra aba atribua a resposta à sessão anterior. Logout, perda de autorização e troca de contexto descartam o cache privado. A aplicação revalida ao consultar, retornar à aba ou reconectar, sem polling periódico. A PWA precacheia o shell e arquivos públicos.

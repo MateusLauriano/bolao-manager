@@ -28,13 +28,7 @@ async function post(path: string, payload?: object) {
   if (!response.ok) throw new Error('Não foi possível concluir. Tente novamente.');
 }
 
-export function ParticipantLogin({
-  participant,
-  refresh,
-}: {
-  participant: { name: string } | null;
-  refresh: () => Promise<unknown>;
-}) {
+export function ParticipantLogin({ refresh }: { refresh: () => Promise<unknown> }) {
   const [email, setEmail] = useState('');
   const [requested, setRequested] = useState(false);
   const [digits, setDigits] = useState('');
@@ -47,6 +41,7 @@ export function ParticipantLogin({
   }, [resendAt, requested, clock]);
 
   const request = useMutation({
+    gcTime: 0,
     mutationFn: (address: string) => post('request-code', { email: address }),
     onSuccess: (_, address) => {
       const now = Date.now();
@@ -58,6 +53,7 @@ export function ParticipantLogin({
     },
   });
   const verify = useMutation({
+    gcTime: 0,
     mutationFn: () => post('verify-code', { email, code: digits }),
     onSuccess: () => {
       setRequested(false);
@@ -66,11 +62,10 @@ export function ParticipantLogin({
       return refresh();
     },
   });
-  const logout = useMutation({ mutationFn: () => post('logout'), onSuccess: refresh });
   const busy = request.isPending || verify.isPending;
   const remaining = Math.max(0, Math.ceil((resendAt - clock) / 1000));
   const countdown = remaining === 60 ? '01:00' : `00:${String(remaining).padStart(2, '0')}`;
-  const error = request.error ?? verify.error ?? logout.error;
+  const error = request.error ?? verify.error;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -82,110 +77,97 @@ export function ParticipantLogin({
   return (
     <main className="login participant-login">
       <section className="login-card stack" aria-labelledby="page-title">
-        {participant ? (
-          <>
-            <h1 id="page-title">Olá, {participant.name}</h1>
-            <p>Você está na área do participante.</p>
-            <button disabled={logout.isPending} onClick={() => logout.mutate()}>
-              Sair
+        <header className="participant-login-header">
+          {!requested && <img src="/icons/bolao-192.png" alt="" width={64} height={64} />}
+          <h1 id="page-title">{requested ? 'Confirme seu acesso' : 'Controle de Bolão'}</h1>
+          {!requested && <p>Acompanhe sua participação</p>}
+        </header>
+        <form onSubmit={submit} className="stack">
+          {requested ? (
+            <>
+              <p id="code-hint">
+                Se o e-mail estiver habilitado, você receberá um código de 6 dígitos.
+              </p>
+              <div className="access-code">
+                <input
+                  aria-label="Código de 6 dígitos"
+                  autoFocus
+                  aria-describedby="code-hint"
+                  autoComplete="one-time-code"
+                  inputMode="numeric"
+                  value={digits}
+                  onChange={(event) => setDigits(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                  pattern="[0-9]{6}"
+                  required
+                />
+                <div className="access-code-boxes" aria-hidden="true">
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <span
+                      className={index === Math.min(digits.length, 5) ? 'current' : ''}
+                      key={index}
+                    >
+                      {digits[index] ?? '–'}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <button disabled={busy || digits.length !== 6}>Confirmar acesso</button>
+            </>
+          ) : (
+            <>
+              <h2>Acesse sua conta</h2>
+              <p>Informe o e-mail cadastrado no bolão.</p>
+              <label>
+                E-mail
+                <input
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  placeholder="seuemail@exemplo.com"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                />
+              </label>
+              <button disabled={busy}>Receber código de acesso</button>
+            </>
+          )}
+        </form>
+        {requested ? (
+          <div className="participant-login-links">
+            <button
+              className="quiet"
+              disabled={busy || remaining > 0}
+              onClick={() => {
+                verify.reset();
+                request.mutate(email);
+              }}
+            >
+              {remaining > 0 ? 'Reenviar código em ' + countdown : 'Reenviar código'}
             </button>
-          </>
+            <button
+              className="quiet"
+              disabled={busy}
+              onClick={() => {
+                verify.reset();
+                request.reset();
+                setDigits('');
+                setRequested(false);
+              }}
+            >
+              Alterar e-mail
+            </button>
+          </div>
         ) : (
           <>
-            <header className="participant-login-header">
-              {!requested && <img src="/icons/bolao-192.png" alt="" width={64} height={64} />}
-              <h1 id="page-title">{requested ? 'Confirme seu acesso' : 'Controle de Bolão'}</h1>
-              {!requested && <p>Acompanhe sua participação</p>}
-            </header>
-            <form onSubmit={submit} className="stack">
-              {requested ? (
-                <>
-                  <p id="code-hint">
-                    Se o e-mail estiver habilitado, você receberá um código de 6 dígitos.
-                  </p>
-                  <div className="access-code">
-                    <input
-                      aria-label="Código de 6 dígitos"
-                      autoFocus
-                      aria-describedby="code-hint"
-                      autoComplete="one-time-code"
-                      inputMode="numeric"
-                      value={digits}
-                      onChange={(event) =>
-                        setDigits(event.target.value.replace(/\D/g, '').slice(0, 6))
-                      }
-                      pattern="[0-9]{6}"
-                      required
-                    />
-                    <div className="access-code-boxes" aria-hidden="true">
-                      {Array.from({ length: 6 }, (_, index) => (
-                        <span
-                          className={index === Math.min(digits.length, 5) ? 'current' : ''}
-                          key={index}
-                        >
-                          {digits[index] ?? '–'}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <button disabled={busy || digits.length !== 6}>Confirmar acesso</button>
-                </>
-              ) : (
-                <>
-                  <h2>Acesse sua conta</h2>
-                  <p>Informe o e-mail cadastrado no bolão.</p>
-                  <label>
-                    E-mail
-                    <input
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      autoCapitalize="none"
-                      placeholder="seuemail@exemplo.com"
-                      value={email}
-                      onChange={(event) => setEmail(event.target.value)}
-                      required
-                    />
-                  </label>
-                  <button disabled={busy}>Receber código de acesso</button>
-                </>
-              )}
-            </form>
-            {requested ? (
-              <div className="participant-login-links">
-                <button
-                  className="quiet"
-                  disabled={busy || remaining > 0}
-                  onClick={() => {
-                    verify.reset();
-                    request.mutate(email);
-                  }}
-                >
-                  {remaining > 0 ? 'Reenviar código em ' + countdown : 'Reenviar código'}
-                </button>
-                <button
-                  className="quiet"
-                  disabled={busy}
-                  onClick={() => {
-                    verify.reset();
-                    request.reset();
-                    setDigits('');
-                    setRequested(false);
-                  }}
-                >
-                  Alterar e-mail
-                </button>
-              </div>
-            ) : (
-              <>
-                <a className="legal-link participant-admin-link" href="/administrador">
-                  Acesso administrativo
-                </a>
-                <LoginLegal />
-              </>
-            )}
+            <a className="legal-link participant-admin-link" href="/administrador">
+              Acesso administrativo
+            </a>
+            <LoginLegal />
           </>
         )}
+
         {error && (
           <p className="error" role="alert">
             {error.message}

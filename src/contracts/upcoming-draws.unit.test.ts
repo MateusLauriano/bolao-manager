@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Game } from './bolao';
-import { upcomingDraws } from './upcoming-draws';
+import { firstUpcomingDrawDate, upcomingDraws } from './upcoming-draws';
 
 const statuses = [
   'Em andamento',
@@ -32,4 +32,9 @@ it('respeita o horário de verão histórico de São Paulo', () => {
   const game = { draw: '2018-12-01', status: 'Em andamento' } as const;
   expect(upcomingDraws([game], new Date('2018-12-01T22:59:00Z'))).toEqual([game]);
   expect(upcomingDraws([game], new Date('2018-12-01T23:00:00Z'))).toEqual([]);
+});
+
+it('avança a data civil na virada do ano após o corte', () => {
+  expect(firstUpcomingDrawDate(new Date('2026-12-31T23:59:00Z'))).toBe('2026-12-31');
+  expect(firstUpcomingDrawDate(new Date('2027-01-01T00:00:00Z'))).toBe('2027-01-01');
 });
