@@ -91,3 +91,5 @@ A migração 0006 acompanha a publicação consolidada M9.5. O acesso permanece 
 ## 18. M9.3 — Área individual do participante
 
 Base na M9.2 em `c786116`. Entregar Início, Extrato, Jogos e Perfil, autorizados pela sessão de participante. Reaproveitar a FUN13, as regras de estimativa e os índices existentes. Validar isolamento, troca de contexto, paginação, responsividade e cache da PWA com dados fictícios locais. A M9.3 não exige migração adicional. A publicação permanece consolidada na M9.5.
+
+O proprietário concluiu e aprovou a validação visual e de usabilidade da M9.3 em 30/11/2026, sem solicitar ajustes. A revisão do commit `1279c80` confirmou a ausência de novas migrações e de mudanças nas regras financeiras. As auditorias npm online registraram zero ocorrências de produção e os quatro achados moderados já conhecidos na cadeia de desenvolvimento da PWA. A publicação segue consolidada na M9.5.
