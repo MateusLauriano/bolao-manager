@@ -97,3 +97,15 @@ O proprietário concluiu e aprovou a validação visual e de usabilidade da M9.3
 ## 19. M9.4 — Revisão integrada
 
 Base em `92c2f20`. Validar autorização, ciclo de vida de sessões e PWA, atualizar os textos legais e ensaiar com dados fictícios o volume esperado e a compatibilidade com o schema migrado. Entregar a lista de verificações da M9.5 sem executar nenhuma operação em produção. A escolha do SHA de publicação depende da aprovação e integração da M9.4.
+
+## 20. M9.6 — Encerramento por decisão negocial
+
+O proprietário dispensou o período formal de acompanhamento e os testes previstos para a M9.6. A etapa foi encerrada por decisão negocial, com base nos testes da M9.5.8. Ocorrências e oportunidades identificadas no uso real entram no backlog evolutivo.
+
+## 21. M9.7 — Liberação geral tecnicamente concluída
+
+O acesso individual está disponível em produção no SHA `1224f45` para participantes ativos com e-mail cadastrado. A M9.5.8 confirmou entrega de código, login, persistência de sessão, isolamento visual entre dois titulares, extrato, jogos, cópia da chave PIX e sessão e saída na PWA do iPhone. A liberação geral foi aprovada sem alteração de aplicação ou infraestrutura.
+
+O responsável pelo bolão cadastrará os demais e-mails confirmados com seus titulares e comunicará a liberação em grupos, conforme a disponibilidade do serviço. Essas atividades operacionais podem continuar após o encerramento da etapa.
+
+**Milestone M9 encerrada.** FUN01 (área individual) e FUN02 (autenticação por e-mail) estão concluídas. A M9.6 foi encerrada por decisão negocial, com o acompanhamento formal e os testes previstos dispensados. As pendências técnicas permanecem no [backlog operacional](Operacao_e_Recuperacao.md#backlog-e-riscos-residuais).

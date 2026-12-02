@@ -31,14 +31,18 @@ O proprietário é responsável por executar e conferir os backups. A ADR estabe
 
 ## Backlog e riscos residuais
 
-### Funcionalidades
+### Funcionais
 
-- **FUN13 — Próximos sorteios.** Regra temporal compartilhada com o WhatsApp e independente da situação administrativa. Implementada, aguardando aprovação para publicação.
-- **FUN01 — Visão do participante.** Reutilizar a regra de próximos sorteios e restringir a seleção aos jogos vinculados ao participante. Fora do escopo da FUN13.
+Nenhum item funcional pendente no backlog atual.
 
-### Operação
+### Técnicos
 
-- Configurar a identificação do cliente pela cadeia de proxies confiáveis do Render e verificar a separação dos contadores de login. O contador atual pode agrupar clientes e bloquear temporariamente acessos legítimos.
+- **Disponibilidade do acesso individual na M9.7.** Com a lista de proxies confiáveis vazia, o backend ignora cabeçalhos encaminhados para a escolha do contador, e diferentes participantes podem compartilhar o IP do proxy. Os limites padrão são 20 solicitações e 60 verificações por IP por hora. Se os 38 participantes usarem o mesmo contador, pelo menos 18 solicitações da primeira rodada podem ficar de fora. Distribuir os convites e registrar atrasos, reenvios e bloqueios observados. Avaliar a identificação segura do IP de entrada sem custo adicional antes de alterar a confiança no proxy ou os limites.
+- **Ocorrências durante o uso real.** Registrar falhas de entrega, autenticação, sessão e PWA com horário, funcionalidade e sintoma, sem endereços, códigos, tokens ou dados financeiros.
+- **HTTP 401 no piloto.** Investigar as oito respostas 401 observadas no trecho da M9.5.8. O registro disponível carece das rotas e a causa segue indeterminada. Se a ocorrência voltar, correlacionar horário, rota e contexto de autenticação sem registrar segredos.
+- **Sessões após desativação emergencial.** Validar o bloqueio com a opção desligada e o comportamento de sessões e códigos anteriores após reativação. A desativação pelo flag bloqueia o acesso enquanto está desligado. A revogação persistente é uma operação separada e deve ser verificada quando a causa exigir invalidar acessos anteriores.
+- Confirmar os critérios de retenção e descarte de cadastros, registros financeiros e backups e definir o atendimento aos pedidos de titulares.
+- Documentar as regiões ativas do Render e do Neon.
 - Avaliar autenticação em duas etapas para a conta administrativa.
 - Avaliar a separação dos papéis de aplicação e migração, conforme a ADR.
 - Confirmar a retenção nativa disponível no Neon, manter cópia criptografada independente e medir o tempo completo de recuperação. A execução manual depende da disponibilidade do proprietário e da disciplina de backup.
@@ -87,10 +91,14 @@ Roteiro para uma janela autorizada futura. A publicação das entregas M9.1 a M9
 3. Usando a conexão direta de migração, execute a [pré-verificação de e-mails](#m91--migração-da-unicidade-de-e-mail). Havendo duplicidades, interrompa para decisão do administrador. Execute `npm run db:migrate` no checkout validado, que contém as migrações e as dependências de desenvolvimento, com `MIGRATION_DATABASE_URL` protegida. O journal determina a ordem 0005 e 0006. Confirme as versões e o índice no PostgreSQL. Refaça as contagens e concilie todos os indicadores do passo 2 antes do deploy.
 4. Configure as variáveis do [acesso dos participantes](#m92--configuração-e-migração-da-autenticação) no ambiente protegido do serviço, mantendo `PARTICIPANT_AUTH_ENABLED=0`. O proprietário transfere os valores OAuth do próprio Keychain diretamente para campos protegidos de configuração por sessão autorizada. Evite exportações, impressão em terminal, histórico de shell, gravação de tela e mensagens. Se usar a área de transferência temporariamente, limpe-a após o preenchimento e confirme o remetente autorizado.
 5. Publique o SHA fixado com a flag desabilitada. Confira inicialização, páginas legais, login e logout administrativos, indicadores reconciliados e indisponibilidade da área de participantes enquanto desabilitada. Se o serviço sofrer cold start, meça tempo de recuperação, conexões e memória sem tráfego sintético de manutenção.
-6. Confirme o bolão configurado, a lista e contagem de participantes elegíveis, as cotas do remetente e a cadeia real de proxies. Verifique a origem efetiva com clientes de redes distintas e cabeçalhos ausentes, inválidos e forjados. Use somente pares de proxy confirmados. Valide a utilização compartilhada de IP e os limites globais. Se a origem não puder ser determinada com confiança, mantenha o acesso desabilitado.
+6. Confirme o bolão configurado, a lista e contagem de participantes elegíveis, as cotas do remetente e a cadeia real de proxies. Verifique a origem efetiva com clientes de redes distintas e cabeçalhos ausentes, inválidos e forjados. Use somente pares de proxy confirmados. Valide a utilização compartilhada de IP e os limites globais. Se a origem não puder ser determinada com confiança, mantenha a lista de proxies vazia. A decisão operacional da M9.7 é distribuir os primeiros acessos com essa configuração conservadora e acompanhar ocorrências no uso real.
 7. Habilite em uma janela acompanhada e teste um acesso real explicitamente autorizado. Confira entrega do código, login, titularidade dos dados, logout e revogação. A habilitação torna todos os participantes elegíveis do bolão aptos a solicitar código. Observe falhas de e-mail, latência, conexões e limpeza antes de encerrar a janela.
 8. Para desativar emergencialmente, volte `PARTICIPANT_AUTH_ENABLED` para `0`, aplique a configuração ao runtime e confirme que uma sessão de participante já válida perdeu acesso e o administrativo continua disponível. A flag não revoga registros persistidos. Se o incidente exigir revogação durável, revogue sessões e códigos dos afetados pelo fluxo administrativo antes de reativar.
 9. Se a falha exigir rollback, reverta primeiro a aplicação ao artefato validado, mantendo o banco migrado. A 0006 acrescenta estruturas e a 0005 preserva dados, mas o índice ainda rejeita e-mails duplicados mesmo com o código anterior. O ensaio local usou `21df48d` como referência anterior à M9.1. Confirme a compatibilidade do SHA realmente publicado com uma restauração isolada antes da janela. Só considere recuperar o banco diante de dano que o rollback da aplicação não resolva. Preserve um snapshot atual e reconcilie as movimentações posteriores ao backup antes de qualquer troca de conexão. A restauração integral pode perder esses registros.
+
+### Desativação emergencial do acesso individual
+
+Com autorização, definir `PARTICIPANT_AUTH_ENABLED=0` e aplicar com **Save and deploy** no build existente. Confirmar o SHA esperado, `enabled: false` em `/api/participant/session`, a indisponibilidade da área individual e o acesso administrativo. Se o incidente exigir revogação, verificar separadamente a invalidação das sessões e códigos antes de reativar.
 
 ## M9.2 — Configuração e migração da autenticação
 
