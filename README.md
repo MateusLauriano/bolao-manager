@@ -112,6 +112,10 @@ maior cenário. Antes dela, a consulta de 50.000 lançamentos teve p95 de 454 ms
 de consultar e processar o conjunto completo permanece. O roteiro não mede renderização do
 navegador nem latência de Wi-Fi.
 
+## Backlog evolutivo
+
+Consulte o [Backlog Evolutivo](docs/Backlog_Evolutivo.md) para as funcionalidades concluídas, evoluções planejadas e pendências técnicas.
+
 ## Páginas públicas
 
 A M9.0.1 adiciona a Política de Privacidade em `/privacidade` e os Termos de Uso em

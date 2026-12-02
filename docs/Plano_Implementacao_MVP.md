@@ -108,4 +108,4 @@ O acesso individual está disponível em produção no SHA `1224f45` para partic
 
 O responsável pelo bolão cadastrará os demais e-mails confirmados com seus titulares e comunicará a liberação em grupos, conforme a disponibilidade do serviço. Essas atividades operacionais podem continuar após o encerramento da etapa.
 
-**Milestone M9 encerrada.** FUN01 (área individual) e FUN02 (autenticação por e-mail) estão concluídas. A M9.6 foi encerrada por decisão negocial, com o acompanhamento formal e os testes previstos dispensados. As pendências técnicas permanecem no [backlog operacional](Operacao_e_Recuperacao.md#backlog-e-riscos-residuais).
+**Milestone M9 encerrada.** FUN01 (área individual) e FUN02 (autenticação por e-mail) estão concluídas. A M9.6 foi encerrada por decisão negocial, com o acompanhamento formal e os testes previstos dispensados. As pendências técnicas permanecem no [Backlog Evolutivo](Backlog_Evolutivo.md).

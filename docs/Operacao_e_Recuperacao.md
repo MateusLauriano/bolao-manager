@@ -31,22 +31,7 @@ O proprietário é responsável por executar e conferir os backups. A ADR estabe
 
 ## Backlog e riscos residuais
 
-### Funcionais
-
-Nenhum item funcional pendente no backlog atual.
-
-### Técnicos
-
-- **Disponibilidade do acesso individual na M9.7.** Com a lista de proxies confiáveis vazia, o backend ignora cabeçalhos encaminhados para a escolha do contador, e diferentes participantes podem compartilhar o IP do proxy. Os limites padrão são 20 solicitações e 60 verificações por IP por hora. Se os 38 participantes usarem o mesmo contador, pelo menos 18 solicitações da primeira rodada podem ficar de fora. Distribuir os convites e registrar atrasos, reenvios e bloqueios observados. Avaliar a identificação segura do IP de entrada sem custo adicional antes de alterar a confiança no proxy ou os limites.
-- **Ocorrências durante o uso real.** Registrar falhas de entrega, autenticação, sessão e PWA com horário, funcionalidade e sintoma, sem endereços, códigos, tokens ou dados financeiros.
-- **HTTP 401 no piloto.** Investigar as oito respostas 401 observadas no trecho da M9.5.8. O registro disponível carece das rotas e a causa segue indeterminada. Se a ocorrência voltar, correlacionar horário, rota e contexto de autenticação sem registrar segredos.
-- **Sessões após desativação emergencial.** Validar o bloqueio com a opção desligada e o comportamento de sessões e códigos anteriores após reativação. A desativação pelo flag bloqueia o acesso enquanto está desligado. A revogação persistente é uma operação separada e deve ser verificada quando a causa exigir invalidar acessos anteriores.
-- Confirmar os critérios de retenção e descarte de cadastros, registros financeiros e backups e definir o atendimento aos pedidos de titulares.
-- Documentar as regiões ativas do Render e do Neon.
-- Avaliar autenticação em duas etapas para a conta administrativa.
-- Avaliar a separação dos papéis de aplicação e migração, conforme a ADR.
-- Confirmar a retenção nativa disponível no Neon, manter cópia criptografada independente e medir o tempo completo de recuperação. A execução manual depende da disponibilidade do proprietário e da disciplina de backup.
-- Reavaliar a disponibilidade observada no Render e no Neon se o padrão de uso mudar, considerando inicialização a frio e limites dos planos atuais.
+Consulte o [Backlog Evolutivo](Backlog_Evolutivo.md) para as evoluções planejadas e pendências técnicas.
 
 ## M9.0 — Validação técnica local concluída
 
