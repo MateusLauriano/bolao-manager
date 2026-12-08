@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Entry, Game, Snapshot } from '../../contracts/bolao';
 import { accessStatuses, participantAccess } from '../../domain/bolao';
 import { Amount, BalanceCards, Empty, Ledger, Period } from './components';
@@ -17,6 +17,7 @@ import {
   time,
 } from './format';
 import { ParticipantAccess } from './ParticipantAccess';
+import { indexLedger } from './ledger-context';
 import type { Action } from './forms';
 
 type Props = { state: Snapshot; act: (action: Action) => void };
@@ -546,6 +547,7 @@ export function GameDetail({ state, act, id }: Props & { id: string }) {
 }
 
 export function Finance({ state, act }: Props) {
+  const ledgerContext = useMemo(() => indexLedger(state), [state]);
   return (
     <div className="stack">
       <BalanceCards values={balances(state)} />
@@ -559,8 +561,8 @@ export function Finance({ state, act }: Props) {
       <Ledger
         entries={state.entries.filter((entry) => !entry.personId)}
         total={balances(state).bank}
-        gameNames={Object.fromEntries(state.games.map((game) => [game.id, game.description]))}
-        canReverse={(entry) => Boolean(entry.reversible && remaining(state, entry) > 0)}
+        ledgerContext={ledgerContext.resolve}
+        canReverse={(entry) => Boolean(entry.reversible && ledgerContext.remaining(entry) > 0)}
         onReverse={(entry) => reverseAction(state, act, entry)}
       />
     </div>
@@ -615,11 +617,12 @@ export function Collective({ state, act }: Props) {
 }
 
 export function Reversals({ state, act }: Props) {
+  const ledgerContext = useMemo(() => indexLedger(state), [state]);
   const eligible = state.entries
     .filter(
       (entry) =>
-        (entry.reversible && remaining(state, entry) > 0) ||
-        (entry.kind === 'Baixa financeira de jogos' && !reversed(state, entry.id).length),
+        (entry.reversible && ledgerContext.remaining(entry) > 0) ||
+        (entry.kind === 'Baixa financeira de jogos' && !ledgerContext.hasReversals(entry.id)),
     )
     .reverse();
   const completed = state.entries.filter(
@@ -634,37 +637,42 @@ export function Reversals({ state, act }: Props) {
         <h2>Lançamentos estornáveis</h2>
         {eligible.length ? (
           <ul className="rows ledger-entries">
-            {eligible.map((entry) => (
-              <li className="row" key={entry.id}>
-                <div>
-                  <strong>{entry.description}</strong>
-                  <p className="muted">
-                    {entry.kind} · {day(entry.date)} ·{' '}
-                    {entry.personId
-                      ? state.people.find((item) => item.id === entry.personId)?.name
-                      : 'Caixa'}
-                  </p>
-                </div>
-                <div className="row-end record-amount-actions">
-                  <div className="available-to-reverse">
-                    <span>Disponível</span>
-                    <Amount value={remaining(state, entry)} />
+            {eligible.map((entry) => {
+              const { context } = ledgerContext.resolve(entry);
+              return (
+                <li className="row" key={entry.id}>
+                  <div>
+                    <strong>{entry.description}</strong>
+                    <p className="muted">
+                      {context.length ? (
+                        <>
+                          <b>{context.join(' · ')}</b> ·{' '}
+                        </>
+                      ) : null}
+                      {entry.kind} · {day(entry.date)}
+                    </p>
                   </div>
-                  <button
-                    className="quiet"
-                    onClick={() =>
-                      entry.kind === 'Baixa financeira de jogos'
-                        ? act({ type: 'reverseSettlement', entry })
-                        : reverseAction(state, act, entry)
-                    }
-                  >
-                    {entry.kind === 'Baixa financeira de jogos'
-                      ? 'Estornar integralmente'
-                      : 'Estornar'}
-                  </button>
-                </div>
-              </li>
-            ))}
+                  <div className="row-end record-amount-actions">
+                    <div className="available-to-reverse">
+                      <span>Disponível</span>
+                      <Amount value={ledgerContext.remaining(entry)} />
+                    </div>
+                    <button
+                      className="quiet"
+                      onClick={() =>
+                        entry.kind === 'Baixa financeira de jogos'
+                          ? act({ type: 'reverseSettlement', entry })
+                          : reverseAction(state, act, entry)
+                      }
+                    >
+                      {entry.kind === 'Baixa financeira de jogos'
+                        ? 'Estornar integralmente'
+                        : 'Estornar'}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         ) : (
           <Empty>Nenhum lançamento estornável.</Empty>
@@ -673,7 +681,7 @@ export function Reversals({ state, act }: Props) {
           Estornar um crédito coletivo
         </a>
       </section>
-      <Ledger entries={completed} />
+      <Ledger entries={completed} ledgerContext={ledgerContext.resolve} />
     </div>
   );
 }

@@ -29,6 +29,31 @@ Este documento é a fonte oficial do backlog do Controle de Bolão. As definiç�
 
 Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou finalização ainda esteja pendente. A preferência inicial é WhatsApp, com e-mail como alternativa. Horários e frequência serão definidos no detalhamento. O gatilho usa a situação administrativa do jogo. A FUN13 classifica sorteios pelo corte temporal e continua independente desse gatilho.
 
+## Melhorias de experiência e usabilidade
+
+| ID   | Melhoria                                                    | Situação                                                                            |
+| ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| UX08 | Identificação amigável no extrato financeiro administrativo | Implementada em branch, aguardando validação visual e aprovação para merge e deploy |
+
+### UX08 — Identificação amigável no extrato financeiro administrativo
+
+**Diagnóstico.** O extrato Financeiro lista os lançamentos bancários, identificados pela ausência de `personId`. A resposta administrativa já traz os cadastros (inclusive inativos), jogos e lançamentos do bolão. Cada recebimento ou devolução bancária aponta, por `originalId`, para o lançamento individual correspondente, que contém o `personId`. Nos estornos, `originalId` aponta para o lançamento original da mesma conta. Créditos coletivos e seus estornos compartilham o `collectiveId`. As baixas e seus estornos expõem `gameIds` a partir dos registros de obrigação, e lançamentos legados de jogo podem trazer `gameId`. Hoje, os detalhes mostram principalmente UUIDs, com links nomeados para jogos em baixas quando o cadastro está disponível.
+
+**Proposta.** Gerar o contexto de exibição na área administrativa a partir dos dados já carregados. Preservar a descrição original, o tipo, a data e o valor. Acrescentar o contexto junto à descrição e evitar repeti-lo nos detalhes. Quando a própria descrição já identificar claramente a mesma entidade, evitar uma segunda menção equivalente.
+
+| Lançamento                          | Na linha do extrato                                                                                                                             | Em Registro e referências                                                                                |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Recebimento e devolução             | Nome atual do participante, resolvido pelo lançamento individual vinculado, inclusive se o cadastro estiver inativo                             | Data e hora do registro e referência ao lançamento individual                                            |
+| Estorno                             | Tipo da operação original e nome do participante quando houver vínculo individual. Estorno puramente bancário exibe apenas o contexto da origem | Lançamento original identificado por descrição, data e valor                                             |
+| Crédito coletivo e estorno coletivo | Quantidade de beneficiários originais, apurada pelos lançamentos individuais do crédito original agrupados por `collectiveId`                   | Nomes dos beneficiários sob expansão e referência ao crédito original no estorno                         |
+| Baixa de jogos e seu estorno        | Nome para um jogo ou quantidade para vários, usando também `gameId` quando houver apenas o vínculo legado                                       | Links com nomes dos jogos, sem repetir o nome exibido na linha, e referência à baixa original no estorno |
+
+Manter os UUIDs disponíveis em uma seção recolhível de identificadores técnicos, com rótulos por referência disponível, incluindo lançamento, operação, origem, coletivo e jogos. Para referências sem correspondência, usar indicação discreta de indisponibilidade nos detalhes e manter o UUID para rastreabilidade. Resolver apenas vínculos existentes, sem deduzir identidades pelo texto, pela data ou pelo valor. Os nomes refletem o cadastro atual.
+
+**Desempenho e isolamento.** Criar índices em memória por ID e por coletivo, uma vez por conjunto de dados carregado, evitando varrer o histórico para cada linha. A proposta dispensa consultas adicionais, alterações no contrato da API e migração ou preenchimento retroativo. A validação deve medir o tempo de montagem e renderização com histórico representativo e confirmar que o volume da resposta e a contagem de consultas permanecem iguais. Restringir o contexto à interface administrativa. A área individual autenticada usa uma consulta separada, limitada ao bolão e ao participante da sessão. Preservar essa consulta e sua resposta, bem como descrições armazenadas, registros, saldos e regras financeiras.
+
+**Aceite.** Validar lançamentos históricos e novos, inclusive participante renomeado ou inativo, vínculo ausente, estornos parciais, coletivo com alteração posterior no cadastro de ativos e baixa de um ou vários jogos. Conferir no iPhone e no desktop que nomes e descrições longos quebram linha sem esconder o valor ou as ações, e que os detalhes e UUIDs podem ser consultados sem rolagem horizontal. Verificar também a apresentação na consulta administrativa de estornos e a paridade dos vínculos na demonstração, que simula as movimentações com dados locais.
+
 ## Pendências técnicas
 
 | ID    | Pendência                                                                                                                                                                                                                                                                                                                                                       |

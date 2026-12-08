@@ -59,7 +59,10 @@ test('individual movements, inactivation block and partial reversal', async ({ p
   await confirm(page);
 
   await go(page, 'Estornos');
-  const original = page.getByRole('listitem').filter({ hasText: 'Recebimento de teste' });
+  const original = page.getByRole('listitem').filter({
+    has: page.getByRole('button', { name: 'Estornar', exact: true }),
+    hasText: 'Recebimento de teste',
+  });
   await original.getByRole('button', { name: 'Estornar', exact: true }).click();
   await dialog(page).getByLabel('Valor (R$)').fill('20');
   await dialog(page).getByLabel('Motivo').fill('Estorno parcial de teste');
@@ -392,4 +395,44 @@ test('dashboard game, bank and collective actions update in place and cancel wit
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
   );
+});
+
+test('financeiro exibe o contexto dos lançamentos e mantém filtros e referências', async ({
+  page,
+}) => {
+  await enter(page);
+  await go(page, 'Participantes');
+  await page.getByRole('link', { name: 'Ana Ribeiro' }).click();
+  for (const kind of ['Recebimento', 'Devolução']) {
+    await page.getByRole('button', { name: 'Nova movimentação' }).click();
+    await dialog(page).getByLabel('Tipo').selectOption(kind);
+    await dialog(page)
+      .getByLabel('Valor (R$)')
+      .fill(kind === 'Recebimento' ? '70' : '50');
+    await dialog(page)
+      .getByLabel('Descrição')
+      .fill(kind + ' via Pix');
+    await preview(page);
+    await confirm(page);
+  }
+  await go(page, 'Financeiro');
+  const ledger = page.locator('.ledger');
+  const rows = ledger.locator('.ledger-entries > li');
+  for (const kind of ['Recebimento', 'Devolução']) {
+    const row = rows.filter({ hasText: kind + ' via Pix' });
+    await expect(row.getByText('Ana Ribeiro', { exact: true })).toBeVisible();
+    await expect(row.getByText(kind + ' via Pix', { exact: true })).toBeVisible();
+    await expect(row.getByText('Identificadores técnicos')).toBeHidden();
+    await row.getByText('Registro e referências', { exact: true }).click();
+    await row.getByText('Identificadores técnicos', { exact: true }).click();
+    await expect(row.getByText('Lançamento vinculado', { exact: true })).toBeVisible();
+    expect(await row.evaluate((element) => element.scrollWidth <= element.clientWidth + 1)).toBe(
+      true,
+    );
+  }
+  await ledger.getByLabel('Ordenar por').selectOption('value');
+  await expect(rows.first()).toContainText('Abertura fictícia do caixa');
+  await ledger.getByLabel('Tipo').selectOption('Devolução');
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first()).toContainText('Devolução via Pix');
 });

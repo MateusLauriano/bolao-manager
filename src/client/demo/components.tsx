@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Balances, Entry, Game, Person, Preview } from '../../contracts/bolao';
 import { day, formatMoneyInput, money, share, time, today } from './format';
 
+import type { LedgerContext } from './ledger-context';
+
 const balanceLabels = {
   bank: 'Saldo bancário',
   invoices: 'Faturas em aberto',
@@ -801,12 +803,12 @@ export function Ledger({
   total,
   onReverse,
   canReverse,
-  gameNames,
+  ledgerContext,
 }: {
   entries: Entry[];
   total?: number;
   onReverse?: (entry: Entry) => void;
-  gameNames?: Record<string, string>;
+  ledgerContext?: LedgerContext;
   canReverse?: (entry: Entry) => boolean;
 }) {
   const [kind, setKind] = useState('');
@@ -859,54 +861,152 @@ export function Ledger({
       </div>
       {rows.length ? (
         <ul className="rows ledger-entries">
-          {rows.map((entry) => (
-            <li key={entry.id} className="row">
-              <div>
-                <strong>{entry.description}</strong>
-                <p className="muted">
-                  {entry.kind} · {day(entry.date)}
-                </p>
-                <details>
-                  <summary>Registro e referências</summary>
-                  <p>
-                    {entry.id} · {time(entry.recorded)}
+          {rows.map((entry) => {
+            const context = ledgerContext?.(entry);
+            return (
+              <li key={entry.id} className="row">
+                <div className={context ? 'ledger-entry-main' : undefined}>
+                  <strong>{entry.description}</strong>
+                  <p className="muted">
+                    {context?.context.length ? (
+                      <>
+                        <b>{context.context.join(' · ')}</b> ·{' '}
+                      </>
+                    ) : null}
+                    {entry.kind} · {day(entry.date)}
                   </p>
-                  {entry.gameIds?.length && (
-                    <ul>
-                      {entry.gameIds.map((id) => (
-                        <li key={id}>
-                          <a href={'#/jogos/' + id}>{gameNames?.[id] ?? id}</a>
-                        </li>
-                      ))}
-                    </ul>
+                  {context ? (
+                    <LedgerReferences entry={entry} context={context} />
+                  ) : (
+                    <details>
+                      <summary>Registro e referências</summary>
+                      <p>
+                        {entry.id} · {time(entry.recorded)}
+                      </p>
+                      {entry.gameIds?.length && (
+                        <ul>
+                          {entry.gameIds.map((id) => (
+                            <li key={id}>
+                              <a href={'#/jogos/' + id}>{id}</a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      {(entry.originalId || entry.gameId || entry.collectiveId) && (
+                        <p>
+                          Vínculos{' '}
+                          {[entry.originalId, entry.gameId, entry.collectiveId]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </p>
+                      )}
+                    </details>
                   )}
-                  {(entry.originalId || entry.gameId || entry.collectiveId) && (
-                    <p>
-                      Vínculos{' '}
-                      {[entry.originalId, entry.gameId, entry.collectiveId]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
+                </div>
+                <div className="row-end">
+                  <strong className={entry.value < 0 ? 'amount negative' : 'amount'}>
+                    {entry.value > 0 ? '+' : ''}
+                    {money(entry.value)}
+                  </strong>
+                  {onReverse && canReverse?.(entry) && (
+                    <button className="quiet" onClick={() => onReverse(entry)}>
+                      Estornar
+                    </button>
                   )}
-                </details>
-              </div>
-              <div className="row-end">
-                <strong className={entry.value < 0 ? 'amount negative' : 'amount'}>
-                  {entry.value > 0 ? '+' : ''}
-                  {money(entry.value)}
-                </strong>
-                {onReverse && canReverse?.(entry) && (
-                  <button className="quiet" onClick={() => onReverse(entry)}>
-                    Estornar
-                  </button>
-                )}
-              </div>
-            </li>
-          ))}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <Empty>Nenhum lançamento encontrado.</Empty>
       )}
     </section>
+  );
+}
+
+function LedgerReferences({
+  entry,
+  context,
+}: {
+  entry: Entry;
+  context: ReturnType<LedgerContext>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [showBeneficiaries, setShowBeneficiaries] = useState(false);
+  const { origin, beneficiaries, names, relatedGames, personId } = context;
+  const references = [
+    ['Lançamento', entry.id],
+    ['Operação', entry.operationId],
+    [origin ? 'Lançamento original' : 'Lançamento vinculado', entry.originalId],
+    ['Participante', personId],
+    ['Crédito coletivo', entry.collectiveId],
+    ['Jogos', relatedGames.map(({ id }) => id).join(', ')],
+  ];
+  return (
+    <details
+      onToggle={(event) => {
+        if (event.target !== event.currentTarget) return;
+        setOpen(event.currentTarget.open);
+        if (!event.currentTarget.open) setShowBeneficiaries(false);
+      }}
+    >
+      <summary>Registro e referências</summary>
+      {open && (
+        <>
+          <p>Registrado em {time(entry.recorded)}</p>
+          {origin && (
+            <p>
+              Lançamento original · {origin.description} · {day(origin.date)} ·{' '}
+              {money(origin.value)}
+            </p>
+          )}
+          {relatedGames.some(({ name }) => name) && (
+            <ul>
+              {relatedGames
+                .filter(({ name }) => name)
+                .map(({ id, name }) => (
+                  <li key={id}>
+                    <a
+                      href={'#/jogos/' + id}
+                      aria-label={
+                        relatedGames.length === 1 ? `Abrir jogo vinculado: ${name}` : undefined
+                      }
+                    >
+                      {relatedGames.length === 1 ? 'Abrir jogo vinculado' : name}
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          )}
+          {beneficiaries?.size ? (
+            <details onToggle={(event) => setShowBeneficiaries(event.currentTarget.open)}>
+              <summary>Beneficiários originais</summary>
+              {showBeneficiaries && (
+                <ul>
+                  {[...beneficiaries].map((id) => (
+                    <li key={id}>{names.get(id) ?? 'Cadastro indisponível'}</li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          ) : null}
+          {context.missing && <p>Uma ou mais referências estão indisponíveis.</p>}
+          <details>
+            <summary>Identificadores técnicos</summary>
+            <dl>
+              {references
+                .filter(([, value]) => value)
+                .map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+            </dl>
+          </details>
+        </>
+      )}
+    </details>
   );
 }

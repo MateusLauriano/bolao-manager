@@ -125,6 +125,19 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await dialog(page).getByLabel('Valor (R$)').fill('20');
   await dialog(page).getByLabel('Motivo').fill('Estorno fictício parcial');
   await save(page, /30,01/);
+  await section(page, 'Financeiro');
+  const bankReceipt = page
+    .locator('.ledger-entries > li')
+    .filter({ hasText: 'Recebimento fictício' })
+    .filter({
+      has: page.getByText('Recebimento fictício', { exact: true }),
+    });
+  await expect(bankReceipt.getByText('Ágata Fictícia', { exact: true })).toBeVisible();
+  await bankReceipt.getByText('Registro e referências', { exact: true }).click();
+  await bankReceipt.getByText('Identificadores técnicos', { exact: true }).click();
+  await expect(bankReceipt.locator('dd').first()).toHaveText(
+    /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i,
+  );
   await section(page, 'Histórico');
   await expect(page.getByText(/Estorno de Recebimento/)).toBeVisible();
 });
@@ -171,6 +184,7 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await expect(page.locator('.summary')).toContainText('1 Baixado');
   await section(page, 'Financeiro');
   const settlement = page.getByRole('listitem').filter({ hasText: 'Pagamento da fatura' });
+  await expect(settlement.getByText('Jogo fictício principal', { exact: true })).toBeVisible();
   await settlement.getByText('Registro e referências').click();
   await expect(settlement.getByRole('link', { name: 'Jogo fictício principal' })).toBeVisible();
   await expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(
