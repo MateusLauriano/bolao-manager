@@ -31,9 +31,9 @@ Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou
 
 ## Melhorias de experiência e usabilidade
 
-| ID   | Melhoria                                                    | Situação                                                                            |
-| ---- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| UX08 | Identificação amigável no extrato financeiro administrativo | Implementada em branch, aguardando validação visual e aprovação para merge e deploy |
+| ID   | Melhoria                                                    | Situação                                               |
+| ---- | ----------------------------------------------------------- | ------------------------------------------------------ |
+| UX08 | Identificação amigável no extrato financeiro administrativo | Validação visual aprovada. Publicação manual pendente. |
 
 ### UX08 — Identificação amigável no extrato financeiro administrativo
 
@@ -66,6 +66,7 @@ Manter os UUIDs disponíveis em uma seção recolhível de identificadores técn
 | TEC06 | Medir o tempo completo de recuperação do serviço, incluindo acesso à cópia, restauração, reconfiguração e validação.                                                                                                                                                                                                                                            |
 | TEC07 | Monitorar os limites dos planos gratuitos do Render e do Neon e reavaliar a disponibilidade se o uso mudar.                                                                                                                                                                                                                                                     |
 | TEC08 | Avaliar desempenho e escalabilidade conforme o uso, incluindo inicialização a frio e impacto da concorrência.                                                                                                                                                                                                                                                   |
+| TEC09 | Atualizar a cadeia de build da PWA para tratar os achados moderados remanescentes da auditoria npm.                                                                                                                                                                                                                                                             |
 
 ### Pendências técnicas sem identificador histórico recuperado
 
@@ -76,7 +77,7 @@ Manter os UUIDs disponíveis em uma seção recolhível de identificadores técn
 - **Infraestrutura:** documentar as regiões ativas do Render e do Neon.
 - **Banco de dados:** avaliar a separação dos papéis de aplicação e migração conforme a ADR.
 
-### Vulnerabilidades residuais na cadeia de build da PWA
+### TEC09 — Vulnerabilidades residuais na cadeia de build da PWA
 
 - **`glob` 11.1.0 via `workbox-build`.** Os avisos de severidade moderada tratam de varredura de arquivos que pode continuar após cancelamento e de exclusões absolutas que podem falhar para determinados diretórios de build. Os efeitos possíveis são consumo excessivo de recursos ou inclusão indevida de arquivos no artefato. As regras de seleção e os caminhos do build do projeto são definidos no repositório. [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) e [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g).
 - **`minimatch` 10.2.6 via `glob` do Workbox.** Os avisos moderados tratam de consumo excessivo de recursos ao processar certos padrões e de correspondência incorreta de padrões escapados. O uso identificado está nas ferramentas de build, com padrões de cache definidos no projeto. O `minimatch` de produção é resolvido separadamente. [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) e [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4).
