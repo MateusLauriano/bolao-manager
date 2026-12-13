@@ -1,7 +1,8 @@
+import { PeriodFilters } from '../PeriodFilters';
 import { defaultConsultationPeriod } from '../consultation-period';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Balances, Entry, Game, Person, Preview } from '../../contracts/bolao';
-import { day, formatMoneyInput, money, share, time, today } from './format';
+import { day, money, share, time, today } from './format';
 
 import type { LedgerContext } from './ledger-context';
 
@@ -62,44 +63,17 @@ export function Field({
   type = 'text',
   value,
   required = true,
-  currencyPrefix = false,
 }: {
   label: string;
   name: string;
   type?: string;
   value?: string;
   required?: boolean;
-  currencyPrefix?: boolean;
 }) {
-  const monetary = name === 'amount' || name === 'prize';
-  const input = (
-    <input
-      name={name}
-      type={type}
-      defaultValue={monetary && value !== undefined ? formatMoneyInput(value) : value}
-      required={required}
-      inputMode={monetary ? 'decimal' : undefined}
-      placeholder={monetary ? '0,00' : undefined}
-      onBlur={
-        monetary
-          ? (event) => {
-              event.currentTarget.value = formatMoneyInput(event.currentTarget.value);
-            }
-          : undefined
-      }
-    />
-  );
   return (
     <label>
       {label}
-      {currencyPrefix ? (
-        <span className="currency-entry">
-          <span aria-hidden="true">R$</span>
-          {input}
-        </span>
-      ) : (
-        input
-      )}
+      <input name={name} type={type} defaultValue={value} required={required} />
     </label>
   );
 }
@@ -774,38 +748,6 @@ export function Effects({
   );
 }
 
-export function Period({
-  dates,
-  onChange,
-}: {
-  dates: ReturnType<typeof defaultConsultationPeriod>;
-  onChange: (dates: ReturnType<typeof defaultConsultationPeriod>) => void;
-}) {
-  return (
-    <>
-      <label>
-        De
-        <input
-          type="date"
-          value={dates.from}
-          onChange={(event) => onChange({ ...dates, from: event.target.value })}
-        />
-      </label>
-      <label>
-        Até
-        <input
-          type="date"
-          value={dates.to}
-          onChange={(event) => onChange({ ...dates, to: event.target.value })}
-        />
-      </label>
-      <button type="button" className="quiet" onClick={() => onChange(defaultConsultationPeriod())}>
-        Restaurar período
-      </button>
-    </>
-  );
-}
-
 export function Ledger({
   entries,
   total,
@@ -848,8 +790,7 @@ export function Ledger({
           </span>
         )}
       </div>
-      <div className="filters">
-        <Period dates={dates} onChange={setDates} />
+      <PeriodFilters dates={dates} onChange={setDates}>
         <label>
           Tipo
           <select value={kind} onChange={(event) => setKind(event.target.value)}>
@@ -866,7 +807,7 @@ export function Ledger({
             <option value="value">Maior valor</option>
           </select>
         </label>
-      </div>
+      </PeriodFilters>
       {rows.length ? (
         <ul className="rows ledger-entries">
           {rows.map((entry) => {

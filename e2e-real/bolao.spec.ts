@@ -88,16 +88,16 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await dialog(page)
     .getByRole('button', { name: /Ágata Fictícia/ })
     .click();
-  await dialog(page).getByLabel('Valor (R$)').fill('50,01');
+  await dialog(page).getByLabel('Valor (R$)').fill('5001');
   await dialog(page).getByLabel('Descrição').fill('Recebimento fictício');
   await save(page, /Saldo de Ágata Fictícia/);
   await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
   await page.getByRole('button', { name: 'Lançamento bancário' }).click();
-  await dialog(page).getByLabel('Valor (R$)').fill('10,00');
+  await dialog(page).getByLabel('Valor (R$)').fill('1000');
   await dialog(page).getByLabel('Descrição').fill('Caixa fictício');
   await save(page, /60,01/);
   await page.getByRole('button', { name: 'Crédito coletivo' }).click();
-  await dialog(page).getByLabel('Valor por participante (R$)').fill('5');
+  await dialog(page).getByLabel('Valor por participante (R$)').fill('500');
   await dialog(page).getByLabel('Descrição').fill('Coletivo fictício');
   await save(page, /2 participantes.*10,00/);
   await section(page, 'Crédito coletivo');
@@ -122,7 +122,7 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await expect(receipt).toHaveCount(0);
   await page.getByLabel('Até', { exact: true }).fill(effective);
   await receipt.getByRole('button', { name: 'Estornar', exact: true }).click();
-  await dialog(page).getByLabel('Valor (R$)').fill('20');
+  await dialog(page).getByLabel('Valor (R$)').fill('2000');
   await dialog(page).getByLabel('Motivo').fill('Estorno fictício parcial');
   await save(page, /30,01/);
   await expect(page.getByLabel('De', { exact: true })).toHaveValue(effective);
@@ -151,8 +151,8 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await page.getByRole('button', { name: 'Novo jogo' }).click();
   await dialog(page).getByLabel('Descrição').fill('Jogo fictício principal');
   await dialog(page).getByLabel('Data do sorteio').fill('2099-02-10');
-  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('50');
-  await dialog(page).getByLabel('Contribuição individual (R$)').fill('10');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('5000');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('1000');
   await save(page, /Prêmio estimado por pessoa:.*25,00/);
   await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
   await participant(page, 'Daniel Fictício');
@@ -164,23 +164,31 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await expect(page.getByRole('link', { name: 'Daniel Fictício' })).toHaveCount(0);
   await page.getByRole('button', { name: 'Editar jogo' }).click();
   await expect(dialog(page).getByLabel('Contribuição individual (R$)')).toHaveCount(0);
-  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('60');
+  await expect(dialog(page).getByLabel('Prêmio estimado (R$)')).toHaveValue('50,00');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('6000');
   await save(page, /30,00/);
   await page.getByRole('button', { name: 'Finalizar jogo' }).click();
-  await dialog(page).getByLabel('Custo real (R$)').fill('21');
+  await dialog(page).getByLabel('Custo real (R$)').fill('2100');
   await save(page, /21,00/);
   await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Corrigir custo real' }).click();
-  await dialog(page).getByLabel('Novo custo real (R$)').fill('16');
+  await dialog(page).getByLabel('Novo custo real (R$)').fill('1600');
   await dialog(page).getByLabel('Motivo').fill('Custo corrigido');
   await save(page, /16,00/);
   await page.reload();
   await expect(page.getByText(/Custo corrigido/)).toBeVisible();
   await section(page, 'Início');
   await page.getByRole('button', { name: 'Faturas em aberto' }).click();
-  await dialog(page)
-    .getByRole('checkbox', { name: /Jogo fictício principal/ })
-    .check();
+  const settlementPeriod = dialog(page).getByRole('group', { name: 'Período de finalização' });
+  const settlementStart = settlementPeriod.getByLabel('De', { exact: true });
+  const defaultStart = await settlementStart.inputValue();
+  const gameToSettle = dialog(page).getByRole('checkbox', { name: /Jogo fictício principal/ });
+  await gameToSettle.check();
+  await settlementStart.fill('2099-01-01');
+  await expect(gameToSettle).toHaveCount(0);
+  await settlementPeriod.getByRole('button', { name: 'Restaurar período' }).click();
+  await expect(settlementStart).toHaveValue(defaultStart);
+  await expect(gameToSettle).toBeChecked();
   await dialog(page).getByLabel('Descrição').fill('Pagamento da fatura');
   await save(page, /saldo bancário negativo/);
   await expect(page.locator('.summary')).toContainText('1 Baixado');
@@ -200,8 +208,8 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await section(page, 'Jogos');
   await page.getByRole('button', { name: 'Novo jogo' }).click();
   await dialog(page).getByLabel('Descrição').fill('Jogo fictício alternativo');
-  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('60');
-  await dialog(page).getByLabel('Contribuição individual (R$)').fill('10');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('6000');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('1000');
   await save(page, /2 participantes/);
   await page.getByRole('link', { name: 'Jogo fictício alternativo' }).click();
   await page.getByRole('button', { name: 'Cancelar jogo' }).click();
@@ -310,7 +318,7 @@ test('integra PIX, WhatsApp, cópia, dashboard e recuperação de falhas', async
 test('não reenvia a confirmação financeira ao reconectar', async ({ page, context }) => {
   await login(page);
   await page.getByRole('button', { name: 'Lançamento bancário' }).click();
-  await dialog(page).getByLabel('Valor (R$)').fill('7,00');
+  await dialog(page).getByLabel('Valor (R$)').fill('700');
   await dialog(page).getByLabel('Descrição').fill('Confirmação interrompida');
   await dialog(page).getByRole('button', { name: 'Ver prévia' }).click();
   const confirm = dialog(page).getByRole('button', { name: 'Confirmar', exact: true });
@@ -434,7 +442,16 @@ test('navega na área privada no desktop e no iPhone de 320 px', async ({ page }
   );
   await expect(workspace.getByRole('button')).toHaveCount(3);
   await expect(page.getByLabel('Data inicial', { exact: true })).toHaveValue('2025-12-21');
-  await expect(page.getByLabel('Data final', { exact: true })).toHaveValue('2026-01-20');
+  const start = page.getByLabel('Data inicial', { exact: true });
+  const end = page.getByLabel('Data final', { exact: true });
+  await expect(end).toHaveValue('2026-01-20');
+  const firstDate = (await start.boundingBox())!;
+  const lastDate = (await end.boundingBox())!;
+  expect(firstDate.x + firstDate.width).toBeLessThanOrEqual(lastDate.x + 1);
+  expect(Math.abs(firstDate.y - lastDate.y)).toBeLessThanOrEqual(1);
+  expect(
+    (await page.getByRole('button', { name: 'Restaurar período' }).boundingBox())?.height,
+  ).toBeGreaterThanOrEqual(44);
   await expect(page.getByText('Movimentação fictícia de terceiro')).toHaveCount(0);
   const balance = page.getByText(/R\$\s*23,50/);
   await expect(balance).toBeVisible();
