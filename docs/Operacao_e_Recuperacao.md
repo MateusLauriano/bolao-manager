@@ -154,3 +154,7 @@ Execute a medição integrada com `TEST_DATABASE_URL` de um PostgreSQL descartá
 O volume esperado mantém códigos e último acesso limitados aos cadastros. Sessões e contadores dependem de uso e da limpeza periódica, que pode atrasar enquanto o serviço estiver suspenso. Latência de cold start, uso de memória e pool no plano gratuito, comportamento do proxy, cotas do remetente e entrega real ficam para a M9.5. Em navegadores sem BroadcastChannel, uma aba revalida ao voltar ao foco ou consultar o servidor. Em dispositivos físicos, testar restauração pelo histórico e retomada da PWA instalada na janela de publicação.
 
 As auditorias npm online repetiram os quatro achados moderados de desenvolvimento da PWA e zero ocorrências em produção.
+
+## Publicação em produção de UX09 e UX10
+
+O deploy manual da versão `761c086298b9cbb92abbc969a8e38024d0b5550b` foi concluído em 13/12/2026 às 15h11, no horário de Brasília (America/Sao_Paulo). O administrador aprovou a validação funcional e visual em produção de UX09 (extrato como tela inicial do participante) e UX10 (padronização dos filtros de data). Ambas foram concluídas em 13/12/2026.

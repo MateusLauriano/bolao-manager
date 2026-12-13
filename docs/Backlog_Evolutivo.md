@@ -31,11 +31,11 @@ Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou
 
 ## Melhorias de experiência e usabilidade
 
-| ID   | Melhoria                                                    | Situação                                                    |
-| ---- | ----------------------------------------------------------- | ----------------------------------------------------------- |
-| UX08 | Identificação amigável no extrato financeiro administrativo | Validação visual aprovada. Publicação manual pendente.      |
-| UX09 | Extrato como tela inicial do participante                   | Validação visual aprovada. Publicação em produção pendente. |
-| UX10 | Padronização dos filtros de data                            | Validação visual aprovada. Publicação em produção pendente. |
+| ID   | Melhoria                                                    | Situação                                                 |
+| ---- | ----------------------------------------------------------- | -------------------------------------------------------- |
+| UX08 | Identificação amigável no extrato financeiro administrativo | Validação visual aprovada. Publicação manual pendente.   |
+| UX09 | Extrato como tela inicial do participante                   | Concluída em 13/12/2026. Validação em produção aprovada. |
+| UX10 | Padronização dos filtros de data                            | Concluída em 13/12/2026. Validação em produção aprovada. |
 
 ### UX08 — Identificação amigável no extrato financeiro administrativo
 
