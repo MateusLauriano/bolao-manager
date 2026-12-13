@@ -28,6 +28,8 @@ O participante elegível entra com um código temporário enviado ao e-mail cada
 
 O participante autenticado consulta o próprio saldo, extrato e jogos vinculados no snapshot. Saldo positivo indica que está em dia. Saldo negativo indica contribuição pendente. Saldo zero indica ausência de saldo disponível e de pendências. A exibição e a cópia da chave PIX do bolão servem apenas para orientar a contribuição.
 
+O extrato abre por padrão com saldo e situação financeira em destaque e acesso à chave PIX. A navegação individual reúne Extrato, Jogos e Perfil. Os períodos de consulta iniciam em hoje menos 30 dias corridos e terminam em hoje, com limites inclusivos e calendário de America/Sao_Paulo.
+
 Os próximos sorteios usam a FUN13. A estimativa individual considera a quantidade original de participantes vinculados mais o administrador. O histórico identifica cancelamentos e exibe a contribuição original de cada jogo. A área permite consultar o próprio perfil e encerrar a sessão, mantendo a administração como responsável pelas alterações cadastrais.
 
 ### M9.4 — Privacidade no dispositivo

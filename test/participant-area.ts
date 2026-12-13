@@ -14,7 +14,16 @@ import {
 export const fictitiousPix = 'pix-ficticio@example.test';
 export const previewEmail = 'navegador@example.test';
 
-export async function seedParticipantArea(db: Database, poolId: string) {
+export async function seedParticipantArea(db: Database, poolId: string, previewToday?: string) {
+  // Keep deterministic historical dates for API tests and useful defaults in the visual preview.
+  const effectiveDates = ['2026-01-10', '2026-01-11', '2026-01-12', '2026-01-13'];
+  if (previewToday) {
+    const date = new Date(previewToday + 'T00:00:00Z');
+    for (let index = effectiveDates.length - 1; index >= 0; index--) {
+      date.setUTCDate(date.getUTCDate() - 1);
+      effectiveDates[index] = date.toISOString().slice(0, 10);
+    }
+  }
   return db.transaction(async (tx) => {
     const [{ administratorId }] = await tx
       .select()
@@ -80,25 +89,25 @@ export async function seedParticipantArea(db: Database, poolId: string) {
         {
           ...seed,
           type: 'positive_adjustment',
-          effectiveOn: '2026-01-10',
+          effectiveOn: effectiveDates[0],
           description: 'Crédito fictício inicial',
         },
         {
           ...seed,
           type: 'individual_reversal',
-          effectiveOn: '2026-01-12',
+          effectiveOn: effectiveDates[2],
           description: 'Estorno fictício parcial',
         },
         {
           ...seed,
           type: 'negative_adjustment',
-          effectiveOn: '2026-01-13',
+          effectiveOn: effectiveDates[3],
           description: 'Movimentação fictícia de terceiro',
         },
         ...Array.from({ length: 20 }, (_, index) => ({
           ...seed,
           type: 'positive_adjustment' as const,
-          effectiveOn: '2026-01-11',
+          effectiveOn: effectiveDates[1],
           description: 'Movimentação fictícia ' + index,
         })),
       ])

@@ -1,3 +1,4 @@
+import { defaultConsultationPeriod } from '../consultation-period';
 import { useMemo, useState } from 'react';
 import type { Entry, Game, Snapshot } from '../../contracts/bolao';
 import { accessStatuses, participantAccess } from '../../domain/bolao';
@@ -388,8 +389,8 @@ export function PersonDetail({ state, act, id, poolId }: Props & { id: string; p
 export function Games({ state, act }: Props) {
   const [status, setStatus] = useState('');
   const [period, setPeriod] = useState<'draw' | 'created' | 'closed'>('draw');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [dates, setDates] = useState(defaultConsultationPeriod);
+  const { from, to } = dates;
   const games = state.games
     .filter((game) => {
       const date = game[period];
@@ -431,7 +432,7 @@ export function Games({ state, act }: Props) {
             <option value="closed">Encerramento</option>
           </select>
         </label>
-        <Period from={from} to={to} onFrom={setFrom} onTo={setTo} />
+        <Period dates={dates} onChange={setDates} />
       </div>
       <GameRows games={games} />
     </section>

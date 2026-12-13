@@ -82,6 +82,7 @@ test('individual movements, inactivation block and partial reversal', async ({ p
 });
 
 test('game lifecycle keeps members fixed and separates bank effects', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-13T15:00:00Z'));
   await enter(page);
   await go(page, 'Jogos');
   await page.getByRole('button', { name: 'Novo jogo' }).click();
@@ -400,6 +401,7 @@ test('dashboard game, bank and collective actions update in place and cancel wit
 test('financeiro exibe o contexto dos lançamentos e mantém filtros e referências', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-12-14T02:00:00Z'));
   await enter(page);
   await go(page, 'Participantes');
   await page.getByRole('link', { name: 'Ana Ribeiro' }).click();
@@ -430,9 +432,22 @@ test('financeiro exibe o contexto dos lançamentos e mantém filtros e referênc
       true,
     );
   }
+  const from = ledger.getByLabel('De', { exact: true });
+  const to = ledger.getByLabel('Até', { exact: true });
+  await expect(from).toHaveValue('2026-11-13');
+  await expect(to).toHaveValue('2026-12-13');
+  await expect(rows.filter({ hasText: 'Abertura fictícia do caixa' })).toHaveCount(0);
+  await from.fill('2026-11-08');
   await ledger.getByLabel('Ordenar por').selectOption('value');
   await expect(rows.first()).toContainText('Abertura fictícia do caixa');
   await ledger.getByLabel('Tipo').selectOption('Devolução');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Devolução via Pix');
+  await expect(from).toHaveValue('2026-11-08');
+  await page.clock.setFixedTime(new Date('2026-12-14T03:00:00Z'));
+  await ledger.getByRole('button', { name: 'Restaurar período' }).click();
+  await expect(from).toHaveValue('2026-11-14');
+  await expect(to).toHaveValue('2026-12-14');
+  await expect(ledger.getByLabel('Tipo')).toHaveValue('Devolução');
+  await expect(ledger.getByLabel('Ordenar por')).toHaveValue('value');
 });

@@ -15,6 +15,7 @@ import {
   participantStatementSchema,
   type ParticipantGame,
 } from '../contracts/participant-area';
+import { defaultConsultationPeriod } from './consultation-period';
 import { announceSessionChange } from './session-lifecycle';
 import { LoginLegal } from './ParticipantLogin';
 import { TabIcon } from './TabIcon';
@@ -24,7 +25,6 @@ type Access = { context: string; onExit: () => void };
 type Participant = { name: string; context: string };
 
 const tabs = {
-  Início: primaryIcons.dashboard,
   Extrato: primaryIcons.financeiro,
   Jogos: primaryIcons.jogos,
   Perfil: primaryIcons.participantes,
@@ -110,73 +110,61 @@ function GameCards({ items }: { items: ParticipantGame[] }) {
 
 function Pix({ value, pending }: { value: string; pending: boolean }) {
   const input = useRef<HTMLInputElement>(null);
+  const details = useRef<HTMLDetailsElement>(null);
   const [feedback, setFeedback] = useState('');
   async function copy() {
     try {
       await navigator.clipboard.writeText(value);
       setFeedback('Chave PIX copiada.');
     } catch {
+      if (details.current) details.current.open = true;
       input.current?.focus();
       input.current?.select();
       setFeedback('Copie a chave selecionada usando o menu do dispositivo.');
     }
   }
   return (
-    <section className={`panel stack participant-pix${pending ? ' participant-pix-pending' : ''}`}>
-      <h2>{pending ? 'Regularizar contribuição via PIX' : 'Adicionar saldo via PIX'}</h2>
+    <div className="participant-pix">
       {value ? (
         <>
-          <label>
-            Chave PIX do bolão
-            <input ref={input} readOnly value={value} />
-          </label>
-          <button onClick={() => void copy()}>Copiar chave PIX</button>
+          <button type="button" onClick={() => void copy()}>
+            Copiar chave PIX
+          </button>
+          <details ref={details}>
+            <summary>
+              {pending ? 'Regularizar contribuição via PIX' : 'Adicionar saldo via PIX'}
+            </summary>
+            <label>
+              Chave PIX do bolão
+              <input ref={input} readOnly value={value} />
+            </label>
+          </details>
           {feedback && <p role="status">{feedback}</p>}
         </>
       ) : (
-        <p className="muted">O administrador ainda não cadastrou uma chave PIX.</p>
+        <p>O administrador ainda não cadastrou uma chave PIX.</p>
       )}
-    </section>
+    </div>
   );
 }
 
-function Home({ access, navigate }: { access: Access; navigate: (tab: Tab) => void }) {
+function Balance({ access }: { access: Access }) {
   const query = usePrivateQuery(access, 'home', participantHomeSchema);
   return (
     <Load query={query}>
-      {({ balance, pix, games }) => (
-        <>
-          <section className="panel stack">
-            <h2>Seu saldo atual</h2>
-            <strong className="participant-balance" data-sign={Math.sign(balance)}>
-              {money(balance)}
-            </strong>
-            <p data-sign={Math.sign(balance)}>
-              {balance > 0
-                ? 'Você está em dia.'
-                : balance < 0
-                  ? 'Contribuição pendente.'
-                  : 'Você não possui saldo disponível nem pendências.'}
-            </p>
-            <button className="quiet participant-shortcut" onClick={() => navigate('Extrato')}>
-              Ver extrato
-            </button>
-          </section>
+      {({ balance, pix }) => (
+        <section className="participant-balance-card stack" aria-label="Saldo e PIX">
+          <h2>Seu saldo atual</h2>
+          <strong className="participant-balance">{money(balance)}</strong>
+          <p>
+            {balance > 0
+              ? 'Você está em dia.'
+              : balance < 0
+                ? 'Contribuição pendente.'
+                : 'Você não possui saldo disponível nem pendências.'}
+          </p>
           <Pix value={pix} pending={balance < 0} />
-          <section className="stack">
-            <div className="section-heading">
-              <h2>Próximos sorteios</h2>
-              <button className="quiet" onClick={() => navigate('Jogos')}>
-                Ver todos
-              </button>
-            </div>
-            {games.length ? (
-              <GameCards items={games} />
-            ) : (
-              <p className="empty">Você não participa de próximos sorteios.</p>
-            )}
-          </section>
-        </>
+        </section>
       )}
     </Load>
   );
@@ -206,7 +194,8 @@ function Pagination({
 }
 
 function Statement({ access }: { access: Access }) {
-  const [filter, setFilter] = useState({ page: 1, from: '', to: '' });
+  const [filter, setFilter] = useState(() => ({ page: 1, ...defaultConsultationPeriod() }));
+  const [dates, setDates] = useState(() => ({ from: filter.from, to: filter.to }));
   const [invalid, setInvalid] = useState(false);
   const params = new URLSearchParams({ page: String(filter.page) });
   if (filter.from) params.set('from', filter.from);
@@ -214,25 +203,48 @@ function Statement({ access }: { access: Access }) {
   const query = usePrivateQuery(access, 'statement?' + params, participantStatementSchema);
   function apply(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    const from = String(form.get('from') ?? '');
-    const to = String(form.get('to') ?? '');
+    const { from, to } = dates;
     setInvalid(Boolean(from && to && from > to));
     if (!from || !to || from <= to) setFilter({ page: 1, from, to });
   }
   return (
     <>
-      <h2>Extrato individual</h2>
-      <form onSubmit={apply} className="panel filters participant-period">
+      <Balance access={access} />
+      <h2>Meu extrato</h2>
+      <form onSubmit={apply} className="filters participant-period">
         <label>
-          De
-          <input name="from" type="date" />
+          Data inicial
+          <input
+            name="from"
+            type="date"
+            value={dates.from}
+            onChange={(event) => setDates({ ...dates, from: event.target.value })}
+          />
         </label>
         <label>
-          Até
-          <input name="to" type="date" />
+          Data final
+          <input
+            name="to"
+            type="date"
+            value={dates.to}
+            onChange={(event) => setDates({ ...dates, to: event.target.value })}
+          />
         </label>
-        <button>Filtrar período</button>
+        <div className="actions">
+          <button>Filtrar período</button>
+          <button
+            type="button"
+            className="quiet"
+            onClick={() => {
+              const defaults = defaultConsultationPeriod();
+              setDates(defaults);
+              setFilter({ page: 1, ...defaults });
+              setInvalid(false);
+            }}
+          >
+            Restaurar período
+          </button>
+        </div>
         {invalid && (
           <p className="error" role="alert">
             A data inicial deve ser anterior à data final ou igual a ela.
@@ -243,9 +255,9 @@ function Statement({ access }: { access: Access }) {
         {({ items, more }) => (
           <>
             {items.length ? (
-              <ul className="participant-items">
+              <ul className="participant-items participant-entries">
                 {items.map((item, index) => (
-                  <li className="panel participant-entry" key={index}>
+                  <li className="participant-entry" key={index}>
                     <div>
                       <strong>{item.description}</strong>
                       <p className="muted">
@@ -392,7 +404,7 @@ export function ParticipantWorkspace({
       clear();
     };
   }, [client]);
-  const [tab, setTab] = useState<Tab>('Início');
+  const [tab, setTab] = useState<Tab>('Extrato');
   const access = { context: participant.context, onExit };
   const content = useRef<HTMLElement>(null);
   function navigate(next: Tab) {
@@ -406,12 +418,14 @@ export function ParticipantWorkspace({
       <div className="participant-workspace">
         <header className="participant-banner">
           <div>
-            <p>Controle de Bolão</p>
+            <p>
+              <img src="/icons/bolao-180.png" width="24" height="24" alt="" />
+              Controle de Bolão
+            </p>
             <h1>Olá, {participant.name}!</h1>
           </div>
         </header>
         <main ref={content} tabIndex={-1} className="participant-content stack" aria-label={tab}>
-          {tab === 'Início' && <Home access={access} navigate={navigate} />}
           {tab === 'Extrato' && <Statement access={access} />}
           {tab === 'Jogos' && <Games access={access} />}
           {tab === 'Perfil' && <Profile access={access} />}

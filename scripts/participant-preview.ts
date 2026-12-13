@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { isIPv4 } from 'node:net';
 import { resolve } from 'node:path';
+import { defaultConsultationPeriod } from '../src/client/consultation-period.js';
 import { buildServer } from '../src/server/app.js';
 import { provisionTestPool } from '../test/fixtures.js';
 import { seedParticipantArea } from '../test/participant-area.js';
@@ -30,7 +31,7 @@ if (
 const database = await isolatedPostgres();
 try {
   const poolId = await provisionTestPool(database.db, 'previa-participante');
-  const fixture = await seedParticipantArea(database.db, poolId);
+  const fixture = await seedParticipantArea(database.db, poolId, defaultConsultationPeriod().to);
   const simulated = simulatedMailer();
   const server = buildServer({
     db: database.db,

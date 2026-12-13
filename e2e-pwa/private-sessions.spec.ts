@@ -34,6 +34,10 @@ test('revalida a sessão ao trocar de conta, voltar e recuperar a conexão', asy
         return account === 'first' || account === 'second'
           ? json({ balance: account === 'first' ? 2314 : -677, pix: '', games: [] })
           : unauthorized();
+      case '/api/participant/statement':
+        return account === 'first' || account === 'second'
+          ? json({ items: [], more: false })
+          : unauthorized();
       case '/api/participant/profile':
         return account === 'first' || account === 'second'
           ? json({
@@ -74,10 +78,12 @@ test('revalida a sessão ao trocar de conta, voltar e recuperar a conexão', asy
     await other.getByRole('button', { name: 'Confirmar acesso' }).click();
     const person = address === 'first' ? first : second;
     await expect(page.getByRole('heading', { name: 'Olá, ' + person.name + '!' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Meu extrato' })).toBeVisible();
     if (address === 'first') {
       participantColdStart = true;
       expect((await page.reload())?.fromServiceWorker()).toBe(true);
       await expect(page.getByRole('heading', { name: 'Seu saldo atual' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Meu extrato' })).toBeVisible();
       await page.goto('/termos');
       await other.getByRole('button', { name: 'Perfil' }).click();
       await other.getByRole('button', { name: 'Sair' }).click();

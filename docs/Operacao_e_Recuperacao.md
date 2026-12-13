@@ -143,7 +143,7 @@ No Mac, abra `http://127.0.0.1:5173`. No iPhone, conecte-se à mesma rede confi�
 | `pendente@example.test`  | Saldo negativo, com destaque da regularização via PIX                         |
 | `zerado@example.test`    | Saldo zero e estados vazios                                                   |
 
-Exercite as quatro rotas de navegação, o filtro inclusivo no extrato, a cópia da chave, os links legais e a saída. Para testar o comportamento da PWA, gere o build e execute `npm run test:e2e:pwa`. A sessão é revalidada no próximo acesso ao backend. Uma aba sem atividade pode continuar mostrando a última tela até uma navegação ou retorno de foco.
+Confira a abertura em Meu extrato, a navegação entre Extrato, Jogos e Perfil, o filtro inclusivo e sua restauração, a cópia da chave PIX, os links legais e a saída. Para testar o comportamento da PWA, gere o build e execute `npm run test:e2e:pwa`. A sessão é revalidada no próximo acesso ao backend. Uma aba sem atividade pode continuar mostrando a última tela até uma navegação ou retorno de foco.
 
 ## M9.4 — Resultados locais e limites da validação
 
