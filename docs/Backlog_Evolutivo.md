@@ -31,11 +31,13 @@ Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou
 
 ## Melhorias de experiência e usabilidade
 
-| ID   | Melhoria                                                    | Situação                                                 |
-| ---- | ----------------------------------------------------------- | -------------------------------------------------------- |
-| UX08 | Identificação amigável no extrato financeiro administrativo | Validação visual aprovada. Publicação manual pendente.   |
-| UX09 | Extrato como tela inicial do participante                   | Concluída em 13/12/2026. Validação em produção aprovada. |
-| UX10 | Padronização dos filtros de data                            | Concluída em 13/12/2026. Validação em produção aprovada. |
+| ID   | Melhoria                                                    | Situação                                                                  |
+| ---- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
+| UX08 | Identificação amigável no extrato financeiro administrativo | Validação visual aprovada. Publicação manual pendente.                    |
+| UX09 | Extrato como tela inicial do participante                   | Concluída em 13/12/2026. Validação em produção aprovada.                  |
+| UX10 | Padronização dos filtros de data                            | Concluída em 13/12/2026. Validação em produção aprovada.                  |
+| UX11 | Padronização visual dos filtros de período                  | Validação funcional e visual aprovada. Aguardando publicação em produção. |
+| UX12 | Padronização da máscara monetária                           | Validação funcional e visual aprovada. Aguardando publicação em produção. |
 
 ### UX08 — Identificação amigável no extrato financeiro administrativo
 
@@ -63,6 +65,14 @@ Após autenticação e na abertura com sessão válida, abrir Meu extrato com sa
 ### UX10 — Padronização dos filtros de data
 
 Inicializar e restaurar os períodos de consulta com a data local de hoje em America/Sao_Paulo e a data de 30 dias corridos antes, com ambas as extremidades inclusivas. Preservar edições manuais em atualizações de dados e renderizações. A regra atende Meu extrato, Financeiro, extrato no detalhe de Participantes, histórico de Estornos, lista administrativa de Jogos (sorteio, cadastro ou encerramento) e seleção de jogos para baixa financeira (finalização).
+
+### UX11 — Padronização visual dos filtros de período
+
+Aplicar um layout compartilhado às seis consultas da UX10, com datas lado a lado quando couberem, filtros complementares alinhados e ação secundária para restaurar somente as datas.
+
+### UX12 — Padronização da máscara monetária
+
+Aplicar uma máscara compartilhada aos campos monetários, com digitação em centavos, formatação pt-BR imediata, edição e colagem. Preservar os limites existentes e a conversão exata em centavos inteiros.
 
 ## Pendências técnicas
 

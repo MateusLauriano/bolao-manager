@@ -18,14 +18,6 @@ export function parseMoneyInput(input: string): number | undefined {
   return Number.isSafeInteger(cents) ? cents : undefined;
 }
 
-export function formatMoneyInput(input: string): string {
-  const cents = parseMoneyInput(input);
-  if (cents === undefined) return input;
-
-  const value = BigInt(cents);
-  return `${(value / 100n).toLocaleString('pt-BR')},${String(value % 100n).padStart(2, '0')}`;
-}
-
 export const day = (value: string) => value.split('-').reverse().join('/');
 export const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: zone }).format(new Date());
 export const time = (value: string) => new Date(value).toLocaleString('pt-BR', { timeZone: zone });

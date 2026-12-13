@@ -1,3 +1,5 @@
+import { MoneyField } from './MoneyField';
+import { PeriodFilters } from '../PeriodFilters';
 import { defaultConsultationPeriod } from '../consultation-period';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
@@ -11,7 +13,7 @@ import {
   type Preview,
   type Snapshot,
 } from '../../contracts/bolao';
-import { Amount, Empty, Effects, EffectiveDate, Field, Modal, Period, Select } from './components';
+import { Amount, Empty, Effects, EffectiveDate, Field, Modal, Select } from './components';
 import {
   balances,
   byName,
@@ -79,7 +81,7 @@ function definition(
   );
   const payment = (
     <>
-      <Field label="Valor (R$)" name="amount" currencyPrefix />
+      <MoneyField label="Valor" />
       {paymentDetails}
     </>
   );
@@ -148,7 +150,7 @@ function definition(
         title: 'Lançamento individual',
         fields: (
           <>
-            <Field label="Valor (R$)" name="amount" currencyPrefix />
+            <MoneyField label="Valor" />
             <Select label="Tipo" name="kind" values={individualKinds} />
             {paymentDetails}
           </>
@@ -211,7 +213,7 @@ function definition(
               </div>
               <Amount value={action.game.obligation!.current} />
             </div>
-            <Field label="Novo custo real (R$)" name="amount" currencyPrefix />
+            <MoneyField label="Novo custo real" />
             <Field label="Motivo" name="description" />
             <EffectiveDate />
           </>
@@ -250,7 +252,7 @@ function definition(
         title: 'Novo crédito coletivo',
         fields: (
           <>
-            <Field label="Valor por participante (R$)" name="amount" currencyPrefix />
+            <MoneyField label="Valor por participante" />
             {paymentDetails}
           </>
         ),
@@ -271,14 +273,7 @@ function definition(
               </div>
               <Amount value={action.limit} />
             </div>
-            {action.type === 'reverse' && (
-              <Field
-                label="Valor (R$)"
-                name="amount"
-                currencyPrefix
-                value={(action.limit / 100).toFixed(2).replace('.', ',')}
-              />
-            )}
+            {action.type === 'reverse' && <MoneyField label="Valor" initialCents={action.limit} />}
             <Field label="Motivo" name="description" />
             <EffectiveDate />
           </>
@@ -311,13 +306,8 @@ function definition(
             )}
             <Field label="Descrição" name="description" value={game?.description} />
             <Field label="Data do sorteio" name="draw" type="date" value={game?.draw ?? today()} />
-            <Field
-              label="Prêmio estimado (R$)"
-              name="prize"
-              currencyPrefix
-              value={game && (game.prize / 100).toFixed(2).replace('.', ',')}
-            />
-            {!game && <Field label="Contribuição individual (R$)" name="amount" currencyPrefix />}
+            <MoneyField label="Prêmio estimado" name="prize" initialCents={game?.prize} />
+            {!game && <MoneyField label="Contribuição individual" />}
           </>
         ),
         operation: (data) => {
@@ -343,7 +333,7 @@ function definition(
                 <p className="muted">Sorteio em {day(action.game.draw)}</p>
               </div>
             </div>
-            <Field label="Custo real (R$)" name="amount" currencyPrefix />
+            <MoneyField label="Custo real" />
             <EffectiveDate />
           </>
         ),
@@ -677,9 +667,7 @@ function SettlementPicker({ games }: { games: Game[] }) {
       </div>
       <fieldset className="settlement-filter">
         <legend>Período de finalização</legend>
-        <div className="filters">
-          <Period dates={dates} onChange={setDates} />
-        </div>
+        <PeriodFilters dates={dates} onChange={setDates} />
       </fieldset>
       {visible.length ? (
         <>

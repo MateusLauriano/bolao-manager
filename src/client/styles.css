@@ -632,6 +632,62 @@ dialog .icon-button {
   }
 }
 
+.period-filters {
+  container-type: inline-size;
+  min-width: 0;
+}
+.period-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem 0.5rem;
+  align-items: end;
+}
+.period-filter-fields label {
+  color: var(--muted);
+  font-size: 0.85rem;
+  gap: 0.2rem;
+}
+.period-filter-fields :is(input, select) {
+  width: 100%;
+  max-inline-size: 100%;
+  min-height: 44px;
+}
+@container (max-width: 16rem) {
+  .period-filter-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (min-width: 42rem) {
+  .period-filter-fields:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.period-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+.period-filter-actions button {
+  min-height: 44px;
+  padding: 0.2rem 0.35rem;
+  border: 0;
+  background: transparent;
+  color: var(--green);
+  font-size: 0.875rem;
+}
+.period-filter-actions button[type='button'] {
+  margin-inline-start: auto;
+  font-weight: 500;
+}
+.period-filter-actions button:hover {
+  text-decoration: underline;
+}
+.period-filter-actions span {
+  margin-inline-end: 0.15rem;
+  font-size: 1.1rem;
+}
+
 .settlement-filter {
   min-width: 0;
   margin: 0;
@@ -640,9 +696,6 @@ dialog .icon-button {
 }
 .settlement-filter legend {
   font-weight: 650;
-}
-.settlement-filter .filters {
-  margin: 0.35rem 0 0;
 }
 .settlement-list,
 .settlement-review-list {
@@ -939,6 +992,7 @@ dialog .icon-button {
   color: var(--ink);
 }
 .record-list .filters select,
+.period-filter-fields select,
 .movement-dialog select {
   appearance: none;
   padding-right: 1.65rem;
@@ -1497,17 +1551,6 @@ dialog .icon-button {
 }
 .participant-entry > div {
   min-width: 0;
-}
-.participant-period {
-  margin: 0;
-  align-items: end;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.participant-period > :is(.actions, .error) {
-  grid-column: 1 / -1;
-}
-.participant-period input[type='date'] {
-  max-width: 100%;
 }
 .participant-pagination {
   align-items: center;

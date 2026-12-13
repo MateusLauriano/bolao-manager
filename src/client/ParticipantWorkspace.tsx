@@ -18,6 +18,7 @@ import {
 import { defaultConsultationPeriod } from './consultation-period';
 import { announceSessionChange } from './session-lifecycle';
 import { LoginLegal } from './ParticipantLogin';
+import { PeriodFilters } from './PeriodFilters';
 import { TabIcon } from './TabIcon';
 import { primaryIcons } from './tab-icons';
 
@@ -211,40 +212,18 @@ function Statement({ access }: { access: Access }) {
     <>
       <Balance access={access} />
       <h2>Meu extrato</h2>
-      <form onSubmit={apply} className="filters participant-period">
-        <label>
-          Data inicial
-          <input
-            name="from"
-            type="date"
-            value={dates.from}
-            onChange={(event) => setDates({ ...dates, from: event.target.value })}
-          />
-        </label>
-        <label>
-          Data final
-          <input
-            name="to"
-            type="date"
-            value={dates.to}
-            onChange={(event) => setDates({ ...dates, to: event.target.value })}
-          />
-        </label>
-        <div className="actions">
-          <button>Filtrar período</button>
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => {
-              const defaults = defaultConsultationPeriod();
-              setDates(defaults);
-              setFilter({ page: 1, ...defaults });
-              setInvalid(false);
-            }}
-          >
-            Restaurar período
-          </button>
-        </div>
+      <form onSubmit={apply}>
+        <PeriodFilters
+          dates={dates}
+          onChange={setDates}
+          labels={['Data inicial', 'Data final']}
+          apply={<button type="submit">Filtrar período</button>}
+          onRestore={(defaults) => {
+            setDates(defaults);
+            setFilter({ page: 1, ...defaults });
+            setInvalid(false);
+          }}
+        />
         {invalid && (
           <p className="error" role="alert">
             A data inicial deve ser anterior à data final ou igual a ela.

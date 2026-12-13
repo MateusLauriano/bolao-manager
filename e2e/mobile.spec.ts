@@ -80,7 +80,7 @@ for (const width of [320, 375, 390, 393, 430]) {
     const date = modal.locator('input[type=date]');
     await expect(date).toHaveCSS('font-size', '16px');
     await noOverflow(page, modal);
-    await modal.getByLabel('Valor (R$)').fill('10');
+    await modal.getByLabel('Valor (R$)').fill('1000');
     await modal.getByLabel('Descrição').fill('Teste mobile');
     // Exercise the space available when a virtual keyboard reduces the visible height.
     await page.setViewportSize({ width, height: 350 });
@@ -108,7 +108,13 @@ for (const width of [320, 375, 390, 393, 430]) {
       await noOverflow(page, main);
       const a = (await from.boundingBox())!;
       const b = (await to.boundingBox())!;
-      expect(a.x + a.width <= b.x + 1 || a.y + a.height <= b.y + 1).toBe(true);
+      expect(a.x + a.width).toBeLessThanOrEqual(b.x + 1);
+      expect(Math.abs(a.y - b.y)).toBeLessThanOrEqual(1);
+      const reset = main.getByRole('button', { name: 'Restaurar período' });
+      expect((await reset.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      for (const select of await main.locator('.period-filter-fields select').all()) {
+        expect((await select.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+      }
     }
   });
 }

@@ -1,8 +1,9 @@
+import { PeriodFilters } from '../PeriodFilters';
 import { defaultConsultationPeriod } from '../consultation-period';
 import { useMemo, useState } from 'react';
 import type { Entry, Game, Snapshot } from '../../contracts/bolao';
 import { accessStatuses, participantAccess } from '../../domain/bolao';
-import { Amount, BalanceCards, Empty, Ledger, Period } from './components';
+import { Amount, BalanceCards, Empty, Ledger } from './components';
 import {
   balances,
   byName,
@@ -411,7 +412,7 @@ export function Games({ state, act }: Props) {
         <h2>Lista de jogos</h2>
         <button onClick={() => act({ type: 'createGame' })}>Novo jogo</button>
       </div>
-      <div className="filters">
+      <PeriodFilters dates={dates} onChange={setDates}>
         <label>
           Estado
           <select value={status} onChange={(event) => setStatus(event.target.value)}>
@@ -432,8 +433,7 @@ export function Games({ state, act }: Props) {
             <option value="closed">Encerramento</option>
           </select>
         </label>
-        <Period dates={dates} onChange={setDates} />
-      </div>
+      </PeriodFilters>
       <GameRows games={games} />
     </section>
   );

@@ -40,7 +40,7 @@ test('individual movements, inactivation block and partial reversal', async ({ p
   await dialog(page).getByRole('button', { name: 'Desistir' }).click();
 
   await page.getByRole('button', { name: 'Nova movimentação' }).click();
-  await dialog(page).getByLabel('Valor (R$)').fill('50');
+  await dialog(page).getByLabel('Valor (R$)').fill('5000');
   await dialog(page).getByLabel('Descrição').fill('Recebimento de teste');
   await preview(page);
   await expect(dialog(page).getByText('Saldo de Bruno Lima')).toBeVisible();
@@ -51,7 +51,7 @@ test('individual movements, inactivation block and partial reversal', async ({ p
 
   await page.getByRole('button', { name: 'Nova movimentação' }).click();
   await dialog(page).getByLabel('Tipo').selectOption('Ajuste positivo');
-  await dialog(page).getByLabel('Valor (R$)').fill('10');
+  await dialog(page).getByLabel('Valor (R$)').fill('1000');
   await dialog(page).getByLabel('Descrição').fill('Ajuste de teste');
   await preview(page);
   await dialog(page).getByText('Impacto no caixa e nos demais saldos').click();
@@ -64,7 +64,7 @@ test('individual movements, inactivation block and partial reversal', async ({ p
     hasText: 'Recebimento de teste',
   });
   await original.getByRole('button', { name: 'Estornar', exact: true }).click();
-  await dialog(page).getByLabel('Valor (R$)').fill('20');
+  await dialog(page).getByLabel('Valor (R$)').fill('2000');
   await dialog(page).getByLabel('Motivo').fill('Estorno parcial de teste');
   await preview(page);
   await expect(dialog(page).getByRole('heading', { name: 'Confirmar estorno' })).toBeVisible();
@@ -75,7 +75,7 @@ test('individual movements, inactivation block and partial reversal', async ({ p
   await confirm(page);
   await expect(original).toContainText('30,00');
   await original.getByRole('button', { name: 'Estornar', exact: true }).click();
-  await dialog(page).getByLabel('Valor (R$)').fill('31');
+  await dialog(page).getByLabel('Valor (R$)').fill('3100');
   await dialog(page).getByLabel('Motivo').fill('Acima do limite');
   await preview(page);
   await expect(dialog(page).getByRole('alert')).toContainText('acima do limite');
@@ -87,8 +87,8 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
   await go(page, 'Jogos');
   await page.getByRole('button', { name: 'Novo jogo' }).click();
   await dialog(page).getByLabel('Descrição').fill('Mega-Sena de teste');
-  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('34000000');
-  await dialog(page).getByLabel('Contribuição individual (R$)').fill('10');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('3400000000');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('1000');
   await preview(page);
   await expect(dialog(page)).toContainText(/5 participantes.*50,00/);
   await expect(
@@ -158,7 +158,7 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
   await page.getByRole('link', { name: /Concurso 3092/ }).click();
   await page.getByRole('button', { name: 'Editar jogo' }).click();
   await expect(dialog(page).getByLabel('Contribuição individual (R$)')).toHaveCount(0);
-  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('36000000');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('3600000000');
   await preview(page);
   await expect(dialog(page).getByRole('region', { name: 'Alterações do jogo' })).toContainText(
     /34\.000\.000,00.*36\.000\.000,00/,
@@ -169,7 +169,7 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
   await confirm(page);
   await expect(page.getByText(/R\$\s*36\.000\.000,00/)).toBeVisible();
   await page.getByRole('button', { name: 'Finalizar jogo' }).click();
-  await dialog(page).getByLabel('Custo real (R$)').fill('21');
+  await dialog(page).getByLabel('Custo real (R$)').fill('2100');
   await preview(page);
   await expect(dialog(page).getByRole('heading', { name: 'Confirmar finalização' })).toBeVisible();
   await expect(dialog(page).getByRole('region', { name: 'Faturas em aberto' })).toContainText(
@@ -180,7 +180,7 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
   await confirm(page);
   await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Corrigir custo real' }).click();
-  await dialog(page).getByLabel('Novo custo real (R$)').fill('16');
+  await dialog(page).getByLabel('Novo custo real (R$)').fill('1600');
   await dialog(page).getByLabel('Motivo').fill('Correção do custo');
   await preview(page);
   await expect(
@@ -201,7 +201,7 @@ test('collective, WhatsApp, audit, responsive navigation and reset', async ({ pa
   await enter(page);
   await go(page, 'Crédito coletivo');
   await page.getByRole('button', { name: 'Novo crédito coletivo' }).click();
-  await dialog(page).getByLabel('Valor por participante (R$)').fill('5');
+  await dialog(page).getByLabel('Valor por participante (R$)').fill('500');
   await dialog(page).getByLabel('Descrição').fill('Rateio de teste');
   await preview(page);
   await expect(dialog(page)).toContainText(/5 participantes.*25,00/);
@@ -255,7 +255,7 @@ test('bank operations reject future dates and preview cash without changing cont
   await go(page, 'Financeiro');
   await page.getByRole('button', { name: 'Novo lançamento bancário' }).click();
   await dialog(page).getByLabel('Tipo').selectOption('Saída bancária');
-  await dialog(page).getByLabel('Valor (R$)').fill('30');
+  await dialog(page).getByLabel('Valor (R$)').fill('3000');
   await dialog(page).getByLabel('Descrição').fill('Tarifa fictícia');
   const effectiveDate = dialog(page).getByLabel('Data efetiva');
   const today = await effectiveDate.inputValue();
@@ -273,7 +273,7 @@ test('bank operations reject future dates and preview cash without changing cont
   await expect(page.getByText('Tarifa fictícia')).toHaveCount(0);
   await page.getByRole('button', { name: 'Novo lançamento bancário' }).click();
   await dialog(page).getByLabel('Tipo').selectOption('Saída bancária');
-  await dialog(page).getByLabel('Valor (R$)').fill('30');
+  await dialog(page).getByLabel('Valor (R$)').fill('3000');
   await dialog(page).getByLabel('Descrição').fill('Tarifa fictícia');
   await preview(page);
   await confirm(page);
@@ -311,7 +311,7 @@ test('dashboard participant search ignores case and accents, shows balances and 
   await expect(participants.getByRole('button')).toHaveCount(1);
   await participants.getByRole('button', { name: /Ágata Teste/ }).click();
   await dialog(page).getByLabel('Tipo').selectOption('Devolução');
-  await dialog(page).getByLabel('Valor (R$)').fill('10');
+  await dialog(page).getByLabel('Valor (R$)').fill('1000');
   await dialog(page).getByLabel('Descrição').fill('Devolução pelo dashboard');
   await preview(page);
   await expect(dialog(page).getByRole('alert')).toContainText('saldo individual negativo');
@@ -351,8 +351,8 @@ test('dashboard game, bank and collective actions update in place and cancel wit
   const gameName = 'Jogo pelo dashboard';
   await quick.getByRole('button', { name: 'Novo jogo' }).click();
   await dialog(page).getByLabel('Descrição').fill(gameName);
-  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('50000');
-  await dialog(page).getByLabel('Contribuição individual (R$)').fill('1');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('5000000');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('100');
   await preview(page);
   await dialog(page).getByRole('button', { name: 'Fechar' }).click();
   await expect(page.getByRole('link', { name: gameName })).toHaveCount(0);
@@ -360,8 +360,8 @@ test('dashboard game, bank and collective actions update in place and cancel wit
 
   await quick.getByRole('button', { name: 'Novo jogo' }).click();
   await dialog(page).getByLabel('Descrição').fill(gameName);
-  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('50000');
-  await dialog(page).getByLabel('Contribuição individual (R$)').fill('1');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('5000000');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('100');
   await preview(page);
   await confirm(page);
   await expect(page.getByRole('link', { name: gameName })).toBeVisible();
@@ -370,7 +370,7 @@ test('dashboard game, bank and collective actions update in place and cancel wit
   await expect(page).toHaveURL(url);
 
   await quick.getByRole('button', { name: 'Lançamento bancário' }).click();
-  await dialog(page).getByLabel('Valor (R$)').fill('20');
+  await dialog(page).getByLabel('Valor (R$)').fill('2000');
   await dialog(page).getByLabel('Descrição').fill('Entrada pelo dashboard');
   await preview(page);
   await confirm(page);
@@ -379,7 +379,7 @@ test('dashboard game, bank and collective actions update in place and cancel wit
   await expect(page).toHaveURL(url);
 
   await quick.getByRole('button', { name: 'Crédito coletivo' }).click();
-  await dialog(page).getByLabel('Valor por participante (R$)').fill('5');
+  await dialog(page).getByLabel('Valor por participante (R$)').fill('500');
   await dialog(page).getByLabel('Descrição').fill('Crédito pelo dashboard');
   await preview(page);
   await expect(
@@ -410,7 +410,7 @@ test('financeiro exibe o contexto dos lançamentos e mantém filtros e referênc
     await dialog(page).getByLabel('Tipo').selectOption(kind);
     await dialog(page)
       .getByLabel('Valor (R$)')
-      .fill(kind === 'Recebimento' ? '70' : '50');
+      .fill(kind === 'Recebimento' ? '7000' : '5000');
     await dialog(page)
       .getByLabel('Descrição')
       .fill(kind + ' via Pix');
@@ -450,4 +450,31 @@ test('financeiro exibe o contexto dos lançamentos e mantém filtros e referênc
   await expect(to).toHaveValue('2026-12-14');
   await expect(ledger.getByLabel('Tipo')).toHaveValue('Devolução');
   await expect(ledger.getByLabel('Ordenar por')).toHaveValue('value');
+});
+
+test('aplica a máscara de centavos durante a digitação e preserva o valor na prévia', async ({
+  page,
+}) => {
+  await enter(page);
+  await page.getByRole('button', { name: 'Lançamento bancário' }).click();
+  const amount = dialog(page).getByLabel('Valor (R$)');
+  await expect(amount).toHaveAttribute('inputmode', 'numeric');
+  await amount.pressSequentially('150000');
+  await expect(amount).toHaveValue('1.500,00');
+  await amount.press('Backspace');
+  await expect(amount).toHaveValue('150,00');
+  await amount.selectText();
+  await amount.press('Delete');
+  await expect(amount).toHaveValue('');
+  await amount.evaluate((input) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', 'R$ 1.234,56');
+    input.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(amount).toHaveValue('1.234,56');
+  await dialog(page).getByLabel('Descrição').fill('Entrada com máscara');
+  await preview(page);
+  await expect(dialog(page)).toContainText(/1\.234,56/);
 });
