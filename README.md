@@ -135,3 +135,16 @@ registra a existência de backups criptografados, conforme o [procedimento opera
 M6.7](docs/Operacao_e_Recuperacao.md#backup-operacional). A documentação de implantação ainda
 precisa registrar as regiões ativas do Render e do Neon. Antes de ativar o envio, confira o escopo
 efetivo do OAuth e as práticas de armazenamento e descarte dos dados da integração.
+
+### Prévia local do extrato do participante
+
+Com Node 24 e uma instância PostgreSQL descartável em loopback, execute
+`TEST_DATABASE_URL=postgresql://USUARIO@127.0.0.1:PORTA/postgres npm run local:participant`.
+Abra a origem impressa no terminal (por padrão, `http://127.0.0.1:5173`). Use
+`navegador@example.test`, `pendente@example.test` ou `zerado@example.test` para
+ver saldo positivo, negativo ou zero. O código de login fictício aparece no terminal.
+O roteiro cria uma base de teste separada e a remove ao encerrar normalmente.
+
+Para conferir no iPhone na mesma rede privada, acrescente
+`PARTICIPANT_PREVIEW_ORIGIN=http://IP_PRIVADO_DO_MAC:5173` ao comando. Em HTTP na
+rede local, o navegador pode oferecer a seleção manual da chave PIX.

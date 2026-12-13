@@ -31,9 +31,11 @@ Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou
 
 ## Melhorias de experiência e usabilidade
 
-| ID   | Melhoria                                                    | Situação                                               |
-| ---- | ----------------------------------------------------------- | ------------------------------------------------------ |
-| UX08 | Identificação amigável no extrato financeiro administrativo | Validação visual aprovada. Publicação manual pendente. |
+| ID   | Melhoria                                                    | Situação                                                    |
+| ---- | ----------------------------------------------------------- | ----------------------------------------------------------- |
+| UX08 | Identificação amigável no extrato financeiro administrativo | Validação visual aprovada. Publicação manual pendente.      |
+| UX09 | Extrato como tela inicial do participante                   | Validação visual aprovada. Publicação em produção pendente. |
+| UX10 | Padronização dos filtros de data                            | Validação visual aprovada. Publicação em produção pendente. |
 
 ### UX08 — Identificação amigável no extrato financeiro administrativo
 
@@ -53,6 +55,14 @@ Manter os UUIDs disponíveis em uma seção recolhível de identificadores técn
 **Desempenho e isolamento.** Criar índices em memória por ID e por coletivo, uma vez por conjunto de dados carregado, evitando varrer o histórico para cada linha. A proposta dispensa consultas adicionais, alterações no contrato da API e migração ou preenchimento retroativo. A validação deve medir o tempo de montagem e renderização com histórico representativo e confirmar que o volume da resposta e a contagem de consultas permanecem iguais. Restringir o contexto à interface administrativa. A área individual autenticada usa uma consulta separada, limitada ao bolão e ao participante da sessão. Preservar essa consulta e sua resposta, bem como descrições armazenadas, registros, saldos e regras financeiras.
 
 **Aceite.** Validar lançamentos históricos e novos, inclusive participante renomeado ou inativo, vínculo ausente, estornos parciais, coletivo com alteração posterior no cadastro de ativos e baixa de um ou vários jogos. Conferir no iPhone e no desktop que nomes e descrições longos quebram linha sem esconder o valor ou as ações, e que os detalhes e UUIDs podem ser consultados sem rolagem horizontal. Verificar também a apresentação na consulta administrativa de estornos e a paridade dos vínculos na demonstração, que simula as movimentações com dados locais.
+
+### UX09 — Extrato como tela inicial do participante
+
+Após autenticação e na abertura com sessão válida, abrir Meu extrato com saldo, situação financeira e acesso à chave PIX acima dos lançamentos. A navegação tem Extrato, Jogos e Perfil. Jogos reúne próximos sorteios da FUN13 e histórico individual. Preservar acesso e cópia do PIX, paginação, filtros, ordenação e isolamento dos dados individuais.
+
+### UX10 — Padronização dos filtros de data
+
+Inicializar e restaurar os períodos de consulta com a data local de hoje em America/Sao_Paulo e a data de 30 dias corridos antes, com ambas as extremidades inclusivas. Preservar edições manuais em atualizações de dados e renderizações. A regra atende Meu extrato, Financeiro, extrato no detalhe de Participantes, histórico de Estornos, lista administrativa de Jogos (sorteio, cadastro ou encerramento) e seleção de jogos para baixa financeira (finalização).
 
 ## Pendências técnicas
 

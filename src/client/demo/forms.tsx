@@ -1,3 +1,4 @@
+import { defaultConsultationPeriod } from '../consultation-period';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import {
   bankKinds,
@@ -656,8 +657,8 @@ function ParticipantPicker({
 }
 
 function SettlementPicker({ games }: { games: Game[] }) {
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [dates, setDates] = useState(defaultConsultationPeriod);
+  const { from, to } = dates;
   const [selected, setSelected] = useState<string[]>([]);
   const pending = games.filter((game) => game.status === 'Finalizado' && game.obligation);
   const visible = pending.filter(
@@ -677,7 +678,7 @@ function SettlementPicker({ games }: { games: Game[] }) {
       <fieldset className="settlement-filter">
         <legend>Período de finalização</legend>
         <div className="filters">
-          <Period from={from} to={to} onFrom={setFrom} onTo={setTo} />
+          <Period dates={dates} onChange={setDates} />
         </div>
       </fieldset>
       {visible.length ? (

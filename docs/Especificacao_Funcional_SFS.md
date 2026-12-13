@@ -32,9 +32,11 @@ A administração consulta o último acesso bem-sucedido, a quantidade de sessõ
 
 ### M9.3 — Área do participante
 
-A navegação Início, Extrato, Jogos e Perfil fica na barra inferior em telas pequenas e abaixo do cabeçalho em telas maiores. O Início exibe saldo atual, situação financeira e até três sorteios vinculados. Exibe a chave PIX do próprio bolão quando configurada e permite copiá-la, com seleção manual se a área de transferência estiver indisponível.
+A navegação Extrato, Jogos e Perfil fica na barra inferior em telas pequenas e abaixo do cabeçalho em telas maiores. O Extrato abre após autenticação e na abertura com sessão válida. Acima dos lançamentos, exibe saldo atual, situação financeira e acesso à chave PIX do próprio bolão quando configurada. Permite copiá-la, com seleção manual se a área de transferência estiver indisponível.
 
 O extrato exibe data efetiva, descrição, tipo e valor assinado do participante. As datas do filtro são inclusivas. A ordenação usa data efetiva decrescente, instante de registro decrescente e um identificador interno como desempate. Extrato e jogos usam páginas de até 20 itens.
+
+Os filtros de consulta por período abrem com hoje menos 30 dias corridos até hoje, calculados em America/Sao_Paulo. Restaurar período recalcula as datas e preserva os demais critérios de consulta. As edições manuais permanecem durante atualizações de dados e renderizações. A regra vale para Meu extrato e, na administração, para Financeiro, extrato no detalhe de Participantes, histórico de Estornos, lista de Jogos e seleção de jogos para baixa financeira.
 
 Jogos tem as visões Próximos sorteios e Histórico individual, ambas limitadas ao snapshot de participação. A FUN13 define o corte temporal. O histórico inclui os cancelados, com identificação explícita, e os jogos cujo sorteio passou. A contribuição é o valor original do snapshot. A estimativa individual, apresentada nos próximos sorteios, usa a divisão aprovada do prêmio estimado. As situações financeiras e administrativas dos jogos ficam restritas à administração.
 

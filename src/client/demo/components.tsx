@@ -1,3 +1,4 @@
+import { defaultConsultationPeriod } from '../consultation-period';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Balances, Entry, Game, Person, Preview } from '../../contracts/bolao';
 import { day, formatMoneyInput, money, share, time, today } from './format';
@@ -774,26 +775,33 @@ export function Effects({
 }
 
 export function Period({
-  from,
-  to,
-  onFrom,
-  onTo,
+  dates,
+  onChange,
 }: {
-  from: string;
-  to: string;
-  onFrom: (value: string) => void;
-  onTo: (value: string) => void;
+  dates: ReturnType<typeof defaultConsultationPeriod>;
+  onChange: (dates: ReturnType<typeof defaultConsultationPeriod>) => void;
 }) {
   return (
     <>
       <label>
         De
-        <input type="date" value={from} onChange={(event) => onFrom(event.target.value)} />
+        <input
+          type="date"
+          value={dates.from}
+          onChange={(event) => onChange({ ...dates, from: event.target.value })}
+        />
       </label>
       <label>
         Até
-        <input type="date" value={to} onChange={(event) => onTo(event.target.value)} />
+        <input
+          type="date"
+          value={dates.to}
+          onChange={(event) => onChange({ ...dates, to: event.target.value })}
+        />
       </label>
+      <button type="button" className="quiet" onClick={() => onChange(defaultConsultationPeriod())}>
+        Restaurar período
+      </button>
     </>
   );
 }
@@ -812,8 +820,8 @@ export function Ledger({
   canReverse?: (entry: Entry) => boolean;
 }) {
   const [kind, setKind] = useState('');
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
+  const [dates, setDates] = useState(defaultConsultationPeriod);
+  const { from, to } = dates;
   const [order, setOrder] = useState('recent');
   const kinds = [...new Set(entries.map((entry) => entry.kind))].sort();
   const rows = entries
@@ -841,7 +849,7 @@ export function Ledger({
         )}
       </div>
       <div className="filters">
-        <Period from={from} to={to} onFrom={setFrom} onTo={setTo} />
+        <Period dates={dates} onChange={setDates} />
         <label>
           Tipo
           <select value={kind} onChange={(event) => setKind(event.target.value)}>

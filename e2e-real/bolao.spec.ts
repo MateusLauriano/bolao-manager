@@ -125,6 +125,8 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await dialog(page).getByLabel('Valor (R$)').fill('20');
   await dialog(page).getByLabel('Motivo').fill('Estorno fictício parcial');
   await save(page, /30,01/);
+  await expect(page.getByLabel('De', { exact: true })).toHaveValue(effective);
+  await expect(page.getByLabel('Até', { exact: true })).toHaveValue(effective);
   await section(page, 'Financeiro');
   const bankReceipt = page
     .locator('.ledger-entries > li')
@@ -406,6 +408,7 @@ test('navega na área privada no desktop e no iPhone de 320 px', async ({ page }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     viewportWidth,
   );
+  await page.clock.setFixedTime(new Date('2026-01-20T15:00:00Z'));
   const code = delivery.code(participantEmail);
   await input.fill(code.slice(0, 3) + ' ' + code.slice(3));
   await expect(input).toHaveValue(code);
@@ -413,6 +416,7 @@ test('navega na área privada no desktop e no iPhone de 320 px', async ({ page }
   await expect(
     page.getByRole('heading', { name: 'Olá, Pessoa fictícia do navegador!' }),
   ).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Meu extrato' })).toBeVisible();
   await page.reload();
   await expect(
     page.getByRole('heading', { name: 'Olá, Pessoa fictícia do navegador!' }),
@@ -424,8 +428,14 @@ test('navega na área privada no desktop e no iPhone de 320 px', async ({ page }
     testInfo.project.name === 'iphone' ? 'fixed' : 'sticky',
   );
   await expect(page.getByText('Você está em dia.')).toBeVisible();
-  await expect(page.getByText('Mega-Sena fictícia futura')).toBeVisible();
-  await expect(page.getByText('Sorteio fictício de terceiro')).toHaveCount(0);
+  await expect(workspace.getByRole('button', { name: 'Extrato' })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  await expect(workspace.getByRole('button')).toHaveCount(3);
+  await expect(page.getByLabel('Data inicial', { exact: true })).toHaveValue('2025-12-21');
+  await expect(page.getByLabel('Data final', { exact: true })).toHaveValue('2026-01-20');
+  await expect(page.getByText('Movimentação fictícia de terceiro')).toHaveCount(0);
   const balance = page.getByText(/R\$\s*23,50/);
   await expect(balance).toBeVisible();
   const beforeCopy = await (await page.request.get('/api/participant/home')).json();
@@ -455,19 +465,28 @@ test('navega na área privada no desktop e no iPhone de 320 px', async ({ page }
   ).toBeVisible();
   expect(await (await page.request.get('/api/participant/home')).json()).toEqual(beforeCopy);
   await expect(balance).toBeVisible();
-  await page.getByRole('button', { name: 'Ver extrato' }).click();
   await expect(page.getByText('Estorno fictício parcial')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     viewportWidth,
   );
   await page.getByRole('button', { name: 'Próxima' }).click();
   await expect(page.getByText('Crédito fictício inicial')).toBeVisible();
-  await page.getByLabel('De', { exact: true }).fill('2026-01-12');
-  await page.getByLabel('Até', { exact: true }).fill('2026-01-12');
+  await page.getByLabel('Data inicial', { exact: true }).fill('2026-01-12');
+  await page.getByLabel('Data final', { exact: true }).fill('2026-01-12');
   await page.getByRole('button', { name: 'Filtrar período' }).click();
   await expect(page.getByText('Estorno fictício parcial')).toBeVisible();
   await expect(page.getByText('Crédito fictício inicial')).toHaveCount(0);
+  await page.clock.setFixedTime(new Date('2026-01-21T15:00:00Z'));
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await expect(page.getByLabel('Data inicial', { exact: true })).toHaveValue('2026-01-12');
+  await expect(page.getByLabel('Data final', { exact: true })).toHaveValue('2026-01-12');
+  await page.getByRole('button', { name: 'Restaurar período' }).click();
+  await expect(page.getByLabel('Data inicial', { exact: true })).toHaveValue('2025-12-22');
+  await expect(page.getByLabel('Data final', { exact: true })).toHaveValue('2026-01-21');
+  await expect(page.getByRole('button', { name: 'Próxima' })).toBeVisible();
   await workspace.getByRole('button', { name: 'Jogos' }).click();
+  await expect(page.getByText('Mega-Sena fictícia futura')).toBeVisible();
+  await expect(page.getByText('Sorteio fictício de terceiro')).toHaveCount(0);
   await page.getByRole('button', { name: 'Histórico individual' }).click();
   await expect(page.getByText('Cancelado', { exact: true })).toBeVisible();
   await expect(page.getByText('Sorteio fictício anterior')).toBeVisible();
@@ -492,9 +511,7 @@ test('navega na área privada no desktop e no iPhone de 320 px', async ({ page }
   await input.fill(delivery.code(secondEmail));
   await page.getByRole('button', { name: 'Confirmar acesso' }).click();
   await expect(page.getByText('Contribuição pendente.')).toBeVisible();
-  await expect(
-    page.getByRole('heading', { name: 'Regularizar contribuição via PIX' }),
-  ).toBeVisible();
+  await expect(page.getByText('Regularizar contribuição via PIX', { exact: true })).toBeVisible();
   await expect(balance).toHaveCount(0);
   const token = (await page.context().cookies()).find(
     ({ name }) => name === 'bolao_participant',
