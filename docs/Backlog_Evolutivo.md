@@ -24,10 +24,24 @@ Este documento é a fonte oficial do backlog do Controle de Bolão. As definiç�
 | FUN10 | Múltiplos administradores                                              |
 | FUN11 | Automatização de pagamentos                                            |
 | FUN12 | Lembretes automáticos ao administrador sobre jogos pendentes de compra |
+| FUN16 | Previsão de custos dos jogos em andamento                              |
 
 ### FUN12 — Lembretes sobre jogos pendentes de compra
 
 Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou finalização ainda esteja pendente. A preferência inicial é WhatsApp, com e-mail como alternativa. Horários e frequência serão definidos no detalhamento. O gatilho usa a situação administrativa do jogo. A FUN13 classifica sorteios pelo corte temporal e continua independente desse gatilho.
+
+### FUN16 — Previsão de custos dos jogos em andamento
+
+**Prioridade:** Alta.\
+**Status:** Aprovada em 22/12/2026, aguardando implementação.\
+**Escopo:** Exclusivamente administrativo. Nenhuma informação sobre a previsão deve aparecer na área dos participantes.
+
+- **Cadastro:** acrescentar o campo monetário opcional “Valor previsto do jogo”, com a máscara da UX12. Assumir zero quando o campo não for preenchido e permitir sua edição enquanto o jogo estiver em andamento.
+- **Regras financeiras:** o valor previsto não gera lançamentos financeiros nem altera o saldo bancário, o saldo dos participantes ou a fatura em aberto. Preservar todas as regras de cobrança de contribuições. A previsão é independente do custo real, da contribuição individual e da quantidade de participantes.
+- **Dashboard administrativo:** exibir o indicador clicável “Jogos previstos” com a soma dos valores previstos exclusivamente dos jogos com status administrativo “Em andamento”, independentemente da data do sorteio. Ao clicar, o administrador pode consultar os jogos que compõem o total.
+- **Diferença:** saldo bancário − fatura em aberto − saldo dos participantes − Jogos previstos.
+- **Finalização e cancelamento:** retirar a previsão do cálculo em ambos os casos. Na finalização, considerar exclusivamente o custo real informado para o jogo.
+- **Histórico:** preservar o valor previsto no histórico do jogo, inclusive após finalização, baixa ou cancelamento.
 
 ## Melhorias de experiência e usabilidade
 
