@@ -16,18 +16,29 @@ O MVP foi aceito em 28/11/2026. M0 a M4 entregaram a fundação, a gestão de pa
 
 ## Backup operacional
 
-O proprietário é responsável por executar e conferir os backups. A ADR estabelece como objetivos iniciais RPO de até 24 horas e RTO de até quatro horas. Faça um backup em todo dia com movimentação, ao encerrá-lo, e antes de mudanças de schema ou operações destrutivas. Se houver operações contínuas, mantenha o intervalo entre cópias em até 24 horas. O RTO inclui recuperar o arquivo, reconfigurar o acesso e validar o serviço. A duração do comando de restauração mede apenas uma parte desse tempo.
+O proprietário executa e confere os backups. O cumprimento do **RPO de até 24 horas** depende da execução manual. Faça um backup ao encerrar cada dia com movimentação e antes de mudanças de schema ou operações destrutivas. Se houver operações contínuas, mantenha o intervalo entre cópias em até 24 horas.
 
-1. Use PostgreSQL 17 e o utilitário operacional da M6.1 mantido fora do Git. O modo `backup` serve para cópias recorrentes. O modo `backup-base-real` verifica especificamente a posição inicial da M6.7.
-2. No Neon, selecione a branch e o banco esperados e copie a conexão direta com pooling desativado. Informe a URL e a frase-senha nos prompts ocultos do Terminal. A captura e o dump usam o mesmo snapshot e conexão TLS verificada. O dump completo do banco é criptografado com AES-256-GCM antes da gravação.
-3. Guarde o arquivo criptografado e seu registro de verificação no diretório privado de backups fora do Git. Guarde a frase-senha separadamente. Conserve, como política inicial, as sete últimas cópias diárias e quatro cópias semanais validadas, além das cópias de referência de migrações. Mantenha uma cópia criptografada em outro meio controlado pelo proprietário para recuperar o serviço se o Mac ficar indisponível.
-4. Confira o SHA-256 e o registro de restauração. Revise mensalmente o acesso ao arquivo, à frase-senha e às instruções operacionais. Cronometre um ensaio completo de recuperação após mudanças relevantes e periodicamente para aferir o RTO.
+O **RTO de até quatro horas** inclui obter a cópia, restaurar o banco, reconfigurar o acesso e validar o serviço. O tempo integral de recuperação ainda não foi medido. A TEC06 permanece pendente. Cronometre o processo completo periodicamente e após mudanças relevantes.
+
+1. Na Mesa do MacBook, abra `Backup Bolão.command` com dois cliques. O atalho executa o modo `backup` do utilitário M6.1 com PostgreSQL 17, fora do Git. O modo `backup-base-real` é específico da posição inicial da M6.7.
+2. No Neon, selecione a branch e o banco esperados e copie a conexão direta com pooling desativado. Informe a URL e confirme a frase-senha nos campos ocultos do Terminal. A captura e o dump usam o mesmo snapshot e TLS verificado. O utilitário criptografa o dump completo com AES-256-GCM antes da gravação. Quando solicitado, informe o login e a senha administrativos para validar a restauração local.
+3. Aguarde a mensagem de sucesso. O atalho preserva o arquivo `.m61` e seu registro `.m61.verificacao.json` em `~/Backups/Bolao Manager`. Após a validação, copia somente o par da execução atual para `OneDrive-Pessoal/Backups/Bolao Manager` e confere o SHA-256 de ambos.
+4. Confirme a presença dos dois arquivos na interface web do OneDrive pessoal. A gravação na pasta local não comprova a sincronização na nuvem.
+5. Mantenha a pasta privada e guarde a frase-senha separadamente. Conserve as sete últimas cópias diárias e quatro cópias semanais validadas, além das referências de migrações. Revise mensalmente o acesso aos arquivos, à frase-senha e às instruções.
 
 ## Recuperação
 
-1. Preserve o arquivo original e compare seu SHA-256 com o registro. Use o modo `restaurar` do utilitário com PostgreSQL 17 e um destino local descartável. Informe a frase-senha e as credenciais de teste nos prompts ocultos.
+1. Baixe o par de arquivos pela interface web do OneDrive para uma pasta separada dos originais. Preserve os arquivos e compare o SHA-256 do `.m61` com o campo `encryptedSha256` do registro baixado. Interrompa se houver divergência. Use o modo `restaurar` do M6.1 com PostgreSQL 17 e um destino local descartável. Informe a frase-senha e as credenciais administrativas da época da cópia nos campos ocultos.
 2. A restauração local usa banco vazio, socket Unix privado e transação única. Compare schema, migrations, restrições, triggers, registros e saldos com o snapshot. Confirme login e leitura pela aplicação local. Encerre a instância e descarte a cópia de trabalho.
 3. Para recuperar o serviço, prepare um banco separado e valide seus papéis, privilégios e TLS antes de apontar a aplicação para ele. O dump lógico contém a base e seu schema. Papéis globais, tablespaces e a configuração externa dos provedores devem ser recuperados separadamente. Invalide as sessões antigas, confira login e conciliação no destino e autorize o retorno ao serviço.
+
+### Aceite da TEC03
+
+O administrador aprovou a TEC03 em 22/12/2026. O backup real foi gerado pelo atalho às 21h09 (horário de Brasília) desse dia. Após confirmar a sincronização, o administrador baixou os dois arquivos pela interface web do OneDrive pessoal. A validação final utilizou exclusivamente esse par baixado em Downloads.
+
+O M6.1 confirmou o SHA-256 e a autenticação criptográfica AES-256-GCM. A restauração isolada conferiu a estrutura (21 tabelas, 76 restrições, 12 triggers e duas funções), as sete migrations e os registros financeiros, incluindo 100 operações. A conciliação confirmou os 39 saldos individuais, o saldo bancário, o saldo dos participantes, a fatura em aberto e a diferença. A autenticação administrativa e as consultas pela API local foram aprovadas.
+
+Nenhuma divergência foi identificada. O ambiente temporário foi descartado e os arquivos foram preservados. Não houve alteração na base de produção nem na infraestrutura. O custo adicional foi zero.
 
 ## Backlog e riscos residuais
 
