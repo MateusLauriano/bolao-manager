@@ -306,6 +306,12 @@ function definition(
             )}
             <Field label="Descrição" name="description" value={game?.description} />
             <Field label="Data do sorteio" name="draw" type="date" value={game?.draw ?? today()} />
+            <MoneyField
+              label="Valor previsto do jogo"
+              name="forecast"
+              required={false}
+              initialCents={game?.forecast}
+            />
             <MoneyField label="Prêmio estimado" name="prize" initialCents={game?.prize} />
             {!game && <MoneyField label="Contribuição individual" />}
           </>
@@ -315,6 +321,7 @@ function definition(
             description: value(data, 'description'),
             draw: value(data, 'draw'),
             prize: cents(data, 'prize'),
+            forecast: value(data, 'forecast') ? cents(data, 'forecast') : 0,
           };
           return game
             ? { type: 'editGame', id: game.id, ...common }

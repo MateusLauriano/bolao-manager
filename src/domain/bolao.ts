@@ -1,3 +1,4 @@
+import { forecastOf, projectedBalances } from '../contracts/projection.js';
 import { moneyCents } from '../contracts/money.js';
 import { whatsappMessage } from '../contracts/whatsapp.js';
 import { displayShare } from '../contracts/prize.js';
@@ -121,14 +122,14 @@ export class RuleError extends Error {
 export const sumCents = (entries: readonly { value: bigint }[]) =>
   entries.reduce((total, entry) => total + entry.value, 0n);
 
-export function balances(postings: readonly Omit<Posting, 'id'>[], invoices = 0n) {
+export function balances(postings: readonly Omit<Posting, 'id'>[], invoices = 0n, forecast = 0n) {
   let bank = 0n;
   let contribution = 0n;
   for (const entry of postings) {
     if (entry.personId) contribution += entry.value;
     else bank += entry.value;
   }
-  return { bank, invoices, contribution, difference: bank - invoices - contribution };
+  return projectedBalances(bank, invoices, contribution, forecast);
 }
 
 export function exactNumber(value: bigint) {
@@ -189,6 +190,7 @@ function gamePlan(
       description: operation.description,
       draw: operation.draw,
       prize: operation.prize,
+      forecast: operation.forecast ?? 0,
       contribution: operation.amount,
       members,
       created: date,
@@ -220,6 +222,7 @@ function gamePlan(
       description: operation.description,
       draw: operation.draw,
       prize: operation.prize,
+      forecast: operation.forecast ?? 0,
     };
     return {
       game: { before, after },
@@ -553,12 +556,19 @@ export function financialEffects(state: PoolState, plan: Plan) {
   const openInvoices = sumCents(state.movements.flatMap((movement) => movement.obligations ?? []));
   const nextInvoices = openInvoices + sumCents(plan.movement?.obligations ?? []);
   if (nextInvoices < 0n) throw new RuleError('Saldo de faturas inválido.');
-  const asNumbers = (postings: readonly Omit<Posting, 'id'>[], invoices: bigint) => {
-    const totals = balances(postings, invoices);
+  const forecast = state.games.reduce((total, g) => total + forecastOf(g), 0n);
+  const nextForecast = forecast - forecastOf(plan.game?.before) + forecastOf(plan.game?.after);
+  const asNumbers = (
+    postings: readonly Omit<Posting, 'id'>[],
+    invoices: bigint,
+    projected: bigint,
+  ) => {
+    const totals = balances(postings, invoices, projected);
     return {
       bank: exactNumber(totals.bank),
       invoices: exactNumber(totals.invoices),
       contribution: exactNumber(totals.contribution),
+      forecast: exactNumber(totals.forecast),
       difference: exactNumber(totals.difference),
     };
   };
@@ -572,8 +582,8 @@ export function financialEffects(state: PoolState, plan: Plan) {
   for (const value of individual.values()) exactNumber(value);
   const subject = plan.subject;
   return {
-    before: asNumbers(before, openInvoices),
-    after: asNumbers(after, nextInvoices),
+    before: asNumbers(before, openInvoices, forecast),
+    after: asNumbers(after, nextInvoices, nextForecast),
     person: subject
       ? {
           name: subject.name,

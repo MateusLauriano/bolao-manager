@@ -119,6 +119,7 @@ export const games = pgTable(
     description: varchar('description', { length: 140 }).notNull(),
     drawOn: date('draw_on').notNull(),
     prizeCents: cents('prize_cents'),
+    forecastCents: cents('forecast_cents').default(sql`0`),
     contributionCents: cents('contribution_cents'),
     status: gameStatus('status').default('open').notNull(),
     closedAt: timestamp('closed_at', { withTimezone: true }),
@@ -126,6 +127,7 @@ export const games = pgTable(
   },
   (t) => [
     unique().on(t.poolId, t.id),
+    check('games_forecast_nonnegative', sql`${t.forecastCents} >= 0`),
     check('games_positive_amounts', sql`${t.prizeCents} > 0 and ${t.contributionCents} > 0`),
     check('games_description_length', sql`char_length(btrim(${t.description})) >= 2`),
     check('games_closed_state', sql`(${t.status} = 'open') = (${t.closedAt} is null)`),

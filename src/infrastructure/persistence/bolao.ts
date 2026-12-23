@@ -111,6 +111,7 @@ export async function loadPool(tx: Transaction, poolId: string): Promise<PoolSta
     description: row.description,
     draw: row.drawOn,
     prize: exactNumber(row.prizeCents),
+    forecast: exactNumber(row.forecastCents),
     contribution: exactNumber(row.contributionCents),
     status: statuses[row.status],
     created: localDay(row.createdAt),
@@ -271,6 +272,7 @@ export async function persistPlan(
       description: game.description,
       drawOn: game.draw,
       prizeCents: BigInt(game.prize),
+      forecastCents: BigInt(game.forecast ?? 0),
     };
     if (!plan.game?.before) {
       await tx.insert(games).values({

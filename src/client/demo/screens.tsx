@@ -152,7 +152,11 @@ export function Dashboard({ state, act }: Props) {
   const games = openGames(state).sort((a, b) => a.draw.localeCompare(b.draw));
   return (
     <div className="stack">
-      <BalanceCards values={balances(state)} onInvoices={() => act({ type: 'settleGames' })} />
+      <BalanceCards
+        games={games}
+        values={balances(state)}
+        onInvoices={() => act({ type: 'settleGames' })}
+      />
       <section className="stack dashboard-shortcuts" aria-labelledby="quick-actions">
         <h2 id="quick-actions">Ações rápidas</h2>
         <div className="actions quick-actions">
@@ -471,6 +475,10 @@ export function GameDetail({ state, act, id }: Props & { id: string }) {
             <dd>{money(game.contribution)}</dd>
           </div>
           <div>
+            <dt>Valor previsto do jogo</dt>
+            <dd>{money(game.forecast ?? 0)}</dd>
+          </div>
+          <div>
             <dt>Cobrança total</dt>
             <dd>{money(game.contribution * game.members.length)}</dd>
           </div>
@@ -551,7 +559,7 @@ export function Finance({ state, act }: Props) {
   const ledgerContext = useMemo(() => indexLedger(state), [state]);
   return (
     <div className="stack">
-      <BalanceCards values={balances(state)} />
+      <BalanceCards games={openGames(state)} values={balances(state)} />
       <div className="actions finance-actions">
         <button onClick={() => act({ type: 'bank' })}>Novo lançamento bancário</button>
         <button className="quiet" onClick={() => act({ type: 'settleGames' })}>

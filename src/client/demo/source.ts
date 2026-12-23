@@ -35,6 +35,7 @@ const fields: Record<string, string> = {
   phone: 'Telefone',
   amount: 'Valor',
   prize: 'Prêmio',
+  forecast: 'Valor previsto do jogo',
   date: 'Data efetiva',
   draw: 'Data do sorteio',
   description: 'Descrição ou motivo',
@@ -234,6 +235,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
         description: operation.description,
         draw: operation.draw,
         prize: operation.prize,
+        forecast: operation.forecast ?? 0,
         contribution: operation.amount,
         members: active.map((item) => item.id),
         created: date,
@@ -270,6 +272,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
           description: operation.description,
           draw: operation.draw,
           prize: operation.prize,
+          forecast: operation.forecast ?? 0,
         });
         event.description = `Edição de jogo · ${item.description}`;
       } else if (operation.type === 'finishGame') {

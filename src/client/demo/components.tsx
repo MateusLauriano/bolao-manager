@@ -10,16 +10,20 @@ const balanceLabels = {
   bank: 'Saldo bancário',
   invoices: 'Faturas em aberto',
   contribution: 'Saldo de contribuição',
+  forecast: 'Jogos previstos',
   difference: 'Diferença',
 } as const;
 
 export function BalanceCards({
   values,
+  games,
   onInvoices,
 }: {
+  games: Game[];
   values: Balances;
   onInvoices?: () => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   return (
     <section className="cash-overview" aria-label="Resumo financeiro">
       <article className="cash-balance">
@@ -36,6 +40,33 @@ export function BalanceCards({
             </button>
           </article>
         )}
+        <article>
+          <button
+            className="cash-line invoice-link"
+            aria-expanded={expanded}
+            onClick={() => setExpanded(!expanded)}
+          >
+            <span>{balanceLabels.forecast}</span>
+            <Amount value={values.forecast} />
+            <span className="cash-chevron" aria-hidden="true" />
+          </button>
+          {expanded && (
+            <div className="forecast-list">
+              {games.length ? (
+                games.map((g) => (
+                  <div className="cash-line" key={g.id}>
+                    <span>
+                      {g.description} · {day(g.draw)}
+                    </span>
+                    <Amount value={g.forecast ?? 0} />
+                  </div>
+                ))
+              ) : (
+                <p>Nenhum jogo em andamento.</p>
+              )}
+            </div>
+          )}
+        </article>
         {(['invoices', 'contribution', 'difference'] as const)
           .filter((key) => key !== 'invoices' || !onInvoices)
           .map((key) => (
@@ -586,6 +617,11 @@ export function Effects({
           fields={[
             { label: 'Descrição', before: game.description, after: operation.description },
             { label: 'Data do sorteio', before: day(game.draw), after: day(operation.draw) },
+            {
+              label: 'Valor previsto do jogo',
+              before: money(game.forecast ?? 0),
+              after: money(operation.forecast ?? 0),
+            },
             { label: 'Prêmio estimado', before: money(game.prize), after: money(operation.prize) },
           ]}
         />
@@ -617,6 +653,12 @@ export function Effects({
         </div>
         <section className="movement-balances" aria-label="Valores do jogo">
           <dl>
+            <div>
+              <dt>Valor previsto do jogo</dt>
+              <dd>
+                <Amount value={operation.forecast ?? 0} />
+              </dd>
+            </div>
             <div>
               <dt>Prêmio estimado</dt>
               <dd>

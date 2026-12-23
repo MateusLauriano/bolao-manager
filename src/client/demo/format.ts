@@ -1,3 +1,4 @@
+import { forecastOf, projectedBalances } from '../../contracts/projection';
 import { moneyCents } from '../../contracts/money';
 import { whatsappMessage } from '../../contracts/whatsapp';
 import { displayShare } from '../../contracts/prize';
@@ -36,7 +37,15 @@ export function balances(state: Snapshot) {
       0n,
     ),
   );
-  return { bank, invoices, contribution, difference: bank - invoices - contribution };
+  const forecast = state.games.reduce((total, g) => total + forecastOf(g), 0n);
+  const totals = projectedBalances(BigInt(bank), BigInt(invoices), BigInt(contribution), forecast);
+  return {
+    bank,
+    invoices,
+    contribution,
+    forecast: Number(forecast),
+    difference: Number(totals.difference),
+  };
 }
 export const share = (game: Game) => displayShare(game.prize, game.members.length);
 export const openGames = (state: Snapshot) =>
