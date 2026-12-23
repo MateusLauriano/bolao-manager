@@ -50,6 +50,13 @@
       "when": 1796071958760,
       "tag": "0006_participant_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798062084233,
+      "tag": "0007_game_forecast",
+      "breakpoints": true
     }
   ]
 }

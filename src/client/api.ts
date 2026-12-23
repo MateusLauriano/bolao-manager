@@ -7,6 +7,7 @@ const fieldLabels: Record<string, string> = {
   phone: 'Telefone',
   amount: 'Valor',
   prize: 'Prêmio',
+  forecast: 'Valor previsto do jogo',
   date: 'Data efetiva',
   draw: 'Data do sorteio',
   description: 'Descrição ou motivo',

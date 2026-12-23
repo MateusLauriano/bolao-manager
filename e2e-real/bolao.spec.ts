@@ -153,7 +153,16 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await dialog(page).getByLabel('Data do sorteio').fill('2099-02-10');
   await dialog(page).getByLabel('Prêmio estimado (R$)').fill('5000');
   await dialog(page).getByLabel('Contribuição individual (R$)').fill('1000');
+  const forecast = dialog(page).getByLabel('Valor previsto do jogo (R$)');
+  await forecast.pressSequentially('17150');
+  await expect(forecast).toHaveValue('171,50');
   await save(page, /Prêmio estimado por pessoa:.*25,00/);
+  const indicator = page.getByRole('button', { name: /Jogos previstos/ });
+  await expect(indicator).toContainText('171,50');
+  await indicator.click();
+  await expect(page.locator('.forecast-list')).toContainText('Jogo fictício principal');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await indicator.click();
   await expect(page.getByRole('heading', { name: 'Início' })).toBeVisible();
   await participant(page, 'Daniel Fictício');
   await section(page, 'Jogos');
@@ -166,8 +175,11 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await expect(dialog(page).getByLabel('Contribuição individual (R$)')).toHaveCount(0);
   await expect(dialog(page).getByLabel('Prêmio estimado (R$)')).toHaveValue('50,00');
   await dialog(page).getByLabel('Prêmio estimado (R$)').fill('6000');
+  await expect(forecast).toHaveValue('171,50');
+  await forecast.fill('20000');
   await save(page, /30,00/);
   await page.getByRole('button', { name: 'Finalizar jogo' }).click();
+  await expect(dialog(page).getByLabel('Custo real (R$)')).toHaveValue('');
   await dialog(page).getByLabel('Custo real (R$)').fill('2100');
   await save(page, /21,00/);
   await expect(page.getByText('Finalizado', { exact: true })).toBeVisible();

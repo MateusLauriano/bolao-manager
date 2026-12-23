@@ -801,6 +801,14 @@ dialog .icon-button {
   border-width: 1.5px 1.5px 0 0;
   transform: rotate(45deg);
 }
+.forecast-list .cash-line {
+  overflow-wrap: anywhere;
+  font-size: 0.875rem;
+  font-weight: 400;
+}
+.invoice-link[aria-expanded='true'] .cash-chevron {
+  transform: rotate(135deg);
+}
 .dashboard-shortcuts {
   gap: 0.55rem;
 }

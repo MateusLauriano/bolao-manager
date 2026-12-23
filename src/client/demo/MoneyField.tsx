@@ -21,10 +21,12 @@ function caretWithDigitsAfter(value: string, after: number) {
 export function MoneyField({
   label,
   name = 'amount',
+  required = true,
   initialCents,
 }: {
   label: string;
   name?: string;
+  required?: boolean;
   initialCents?: number;
 }) {
   const initial = initialCents === undefined ? '' : formatDigits(String(initialCents));
@@ -72,7 +74,7 @@ export function MoneyField({
           inputMode="numeric"
           placeholder="0,00"
           defaultValue={initial}
-          required
+          required={required}
           onChange={(event) => {
             const input = event.currentTarget;
             update(

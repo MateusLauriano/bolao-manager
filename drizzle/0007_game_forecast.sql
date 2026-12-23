@@ -1,0 +1,2 @@
+ALTER TABLE "games" ADD COLUMN "forecast_cents" bigint DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "games" ADD CONSTRAINT "games_forecast_nonnegative" CHECK ("games"."forecast_cents" >= 0);

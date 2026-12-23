@@ -36,6 +36,7 @@ describe('regras financeiras', () => {
       bank: 1000n,
       invoices: 210n,
       contribution: 600n,
+      forecast: 0n,
       difference: 190n,
     });
   });

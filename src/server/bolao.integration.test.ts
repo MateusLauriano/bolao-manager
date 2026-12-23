@@ -67,6 +67,80 @@ describe('MVP no PostgreSQL', () => {
     return { poolId, cookie, post, preview, confirm, execute, get, read };
   }
 
+  it('FUN16 projeta apenas jogos abertos sem lançar custos previstos', async () => {
+    const a = await tenant('fun16');
+    const person = await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
+    await a.execute({ type: 'bank', kind: 'Entrada bancária', amount: 350000, ...payment });
+    await a.execute({
+      type: 'individual',
+      id: person,
+      kind: 'Ajuste positivo',
+      amount: 120200,
+      ...payment,
+    });
+    const fields = { description: 'Sorteio passado', draw: '2020-01-01', prize: 50000 };
+    const create = { type: 'createGame', ...fields, amount: 100 } as const;
+    const old = await a.execute(create);
+    await a.execute({ type: 'finishGame', id: old, date, amount: 180000 });
+    const id = await a.execute(create);
+    const edit = { type: 'editGame', id, ...fields } as const;
+    const initial = await a.read();
+    for (const forecast of [-1, 1.5, 100000000001])
+      expect((await a.post('preview', { ...edit, forecast })).statusCode).toBe(400);
+    const first = await a.preview({ ...edit, forecast: 17150 });
+    expect(first.before).toEqual({
+      bank: 350000,
+      invoices: 180000,
+      contribution: 120000,
+      forecast: 0,
+      difference: 50000,
+    });
+    expect(first.after.difference).toBe(32850);
+    expect((await a.confirm(first)).statusCode).toBe(200);
+    await a.execute({ ...edit, forecast: 20000 });
+    expect((await a.read()).entries).toEqual(initial.entries);
+    const audit = (await a.get('/api/bolao/audit')).json<AuditPage>();
+    expect(audit.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'editGame',
+        before: expect.objectContaining({ forecast: 17150 }),
+        after: expect.objectContaining({ forecast: 20000 }),
+        invoicesChange: 0,
+        bankChange: 0,
+        contributionChange: 0,
+      }),
+    );
+    const finish = await a.preview({ type: 'finishGame', id, date, amount: 17500 });
+    expect(finish.before.difference).toBe(30000);
+    expect(finish.after).toMatchObject({ forecast: 0, invoices: 197500, difference: 32500 });
+    expect((await a.confirm(finish)).statusCode).toBe(200);
+    const settle = await a.preview({ type: 'settleGames', ids: [id], ...payment });
+    expect(settle.after).toMatchObject({
+      bank: 332500,
+      invoices: 180000,
+      forecast: 0,
+      difference: 32500,
+    });
+    expect((await a.confirm(settle)).statusCode).toBe(200);
+    expect((await a.read()).games.find((g) => g.id === id)?.forecast).toBe(20000);
+    const cancelId = await a.execute({ ...create, forecast: 17150 });
+    for (const amount of [20000, 21000]) {
+      const other = await a.execute({ ...create, forecast: 20000 });
+      const review = await a.preview({ type: 'finishGame', id: other, date, amount });
+      expect(review.before.forecast).toBe(37150);
+      expect(review.after.forecast).toBe(17150);
+      expect(review.after.difference - review.before.difference).toBe(20000 - amount);
+      expect((await a.confirm(review)).statusCode).toBe(200);
+      await a.execute({ type: 'correctGameCost', id: other, amount: 19500, ...payment });
+      expect((await a.read()).games.find((g) => g.id === other)?.forecast).toBe(20000);
+    }
+    const cancel = await a.preview({ type: 'cancelGame', id: cancelId });
+    expect(cancel.after.forecast).toBe(0);
+    expect(cancel.after.contribution - cancel.before.contribution).toBe(100);
+    expect((await a.confirm(cancel)).statusCode).toBe(200);
+    expect((await a.read()).games.find((g) => g.id === cancelId)?.forecast).toBe(17150);
+  }, 20000);
+
   it('aplica a matriz de saldos, datas, limites, estornos e autorização de participantes', async () => {
     const a = await tenant('matriz');
     const b = await tenant('isolado');
@@ -394,6 +468,7 @@ describe('MVP no PostgreSQL', () => {
       expect(review.after).toEqual({
         ...review.before,
         invoices: review.before.invoices + amount,
+        forecast: 0,
         difference: review.before.difference - amount,
       });
       expect((await a.confirm(review)).statusCode).toBe(200);
@@ -413,6 +488,7 @@ describe('MVP no PostgreSQL', () => {
       bank: 0,
       invoices: 9200,
       contribution: -300,
+      forecast: 0,
       difference: -8900,
     });
     expect((await a.confirm(positive)).statusCode).toBe(200);
@@ -422,6 +498,7 @@ describe('MVP no PostgreSQL', () => {
       bank: 0,
       invoices: 8800,
       contribution: -300,
+      forecast: 0,
       difference: -8500,
     });
     expect((await a.confirm(reduction)).statusCode).toBe(200);
@@ -431,6 +508,7 @@ describe('MVP no PostgreSQL', () => {
       bank: -4800,
       invoices: 4000,
       contribution: -300,
+      forecast: 0,
       difference: -8500,
     });
 

@@ -142,6 +142,7 @@ describe('Área do participante no PostgreSQL', () => {
 
   it('particiona jogos vinculados no corte de São Paulo e identifica cancelamentos sem status interno', async () => {
     const history = (await read('games?view=history')).json();
+    expect(JSON.stringify(history)).not.toMatch(/forecast|17151/i);
     expect(history).toEqual({
       items: [
         expect.objectContaining({

@@ -24,7 +24,12 @@ const person = {
     .default(''),
 };
 const payment = { amount: cents, date, description: text(1, 140) };
-const game = { description: text(2, 140), draw: date, prize: cents };
+const game = {
+  description: text(2, 140),
+  draw: date,
+  prize: cents,
+  forecast: z.number().int().min(0).max(100_000_000_000).optional(),
+};
 export const individualKinds = [
   'Recebimento',
   'Devolução',
@@ -90,6 +95,7 @@ export type Game = {
   description: string;
   draw: string;
   prize: number;
+  forecast?: number;
   contribution: number;
   members: string[];
   created: string;
@@ -152,7 +158,13 @@ export type Preview = {
   before: Balances;
   after: Balances;
 };
-export type Balances = { bank: number; invoices: number; contribution: number; difference: number };
+export type Balances = {
+  bank: number;
+  invoices: number;
+  contribution: number;
+  forecast: number;
+  difference: number;
+};
 export interface BolaoSource {
   read(): Snapshot;
   preview(operation: Operation): Preview;

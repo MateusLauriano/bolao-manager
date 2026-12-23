@@ -240,6 +240,28 @@ describe('M1 with PostgreSQL', () => {
     }
   }, 10_000);
 
+  it('FUN16 mantém jogos anteriores com previsão zero', async () => {
+    const migration = await readFile('drizzle/0007_game_forecast.sql', 'utf8');
+    await expect(
+      db.transaction(async (tx) => {
+        await tx.execute(sql`ALTER TABLE games DROP COLUMN forecast_cents`);
+        const id = randomUUID();
+        await tx.execute(
+          sql`INSERT INTO games (id,pool_id,description,draw_on,contribution_cents,prize_cents) VALUES (${id},${poolA},'Anterior','2026-01-01',100,1000)`,
+        );
+        await tx.execute(sql.raw(migration));
+        const [row] = await tx.select().from(games).where(eq(games.id, id));
+        expect(row).toMatchObject({
+          forecastCents: 0n,
+          contributionCents: 100n,
+          prizeCents: 1000n,
+          description: 'Anterior',
+        });
+        tx.rollback();
+      }),
+    ).rejects.toBeInstanceOf(TransactionRollbackError);
+  });
+
   it('enforces normalized names and prevents cross-pool references', async () => {
     await expect(
       db.insert(participants).values({ poolId: poolA, name: '  PESSOA   FICTÍCIA ' }),

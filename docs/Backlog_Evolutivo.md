@@ -33,7 +33,7 @@ Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou
 ### FUN16 — Previsão de custos dos jogos em andamento
 
 **Prioridade:** Alta.\
-**Status:** Aprovada em 22/12/2026, aguardando implementação.\
+**Status:** Requisitos aprovados em 22/12/2026. Validação visual e funcional local aprovada pelo administrador em 23/12/2026. Aguardando publicação.\
 **Escopo:** Exclusivamente administrativo. Nenhuma informação sobre a previsão deve aparecer na área dos participantes.
 
 - **Cadastro:** acrescentar o campo monetário opcional “Valor previsto do jogo”, com a máscara da UX12. Assumir zero quando o campo não for preenchido e permitir sua edição enquanto o jogo estiver em andamento.
