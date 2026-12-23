@@ -94,6 +94,15 @@ Aplicar uma máscara compartilhada aos campos monetários, com digitação em ce
 
 **Concluída e aprovada pelo administrador em 22/12/2026.** O atalho `Backup Bolão.command` na Mesa do MacBook reutiliza o mecanismo M6.1 e preserva o original local. A recuperação integral da cópia baixada do OneDrive foi validada sem divergências, sem alterações na produção ou na infraestrutura e sem custo adicional. Consulte o [registro de aceite](Operacao_e_Recuperacao.md#aceite-da-tec03).
 
+### TEC11 — Correção de vulnerabilidades e atualização de dependências
+
+**Concluída e aprovada pelo administrador em 22/12/2026.** Prioridade alta. O administrador aprovou os seis itens do checklist de validação funcional em produção.
+
+- **Correções.** A atualização do ambiente de testes para `jsdom` 27.4.0 permitiu usar [`parse5` 8.1.1](https://github.com/advisories/GHSA-wp8c-jm64-5g84). O lockfile passou a resolver [`semver` 7.8.6 no Fastify e 6.3.2 no Babel](https://github.com/advisories/GHSA-rfgr-cjwv-66j6). A atualização de [`minimatch` para 11.0.22](https://github.com/advisories/GHSA-3924-r96c-gp9w) corrigiu o apontamento na cadeia do `typescript-eslint`.
+- **Auditorias.** A auditoria de produção passou de uma vulnerabilidade moderada para zero. A completa passou de duas altas e cinco moderadas para zero altas, zero críticas e quatro moderadas nas dependências de build da PWA. A [TEC09](#tec09--vulnerabilidades-residuais-na-cadeia-de-build-da-pwa) permanece aberta para esses quatro apontamentos.
+- **Qualidade.** Os 119 testes automatizados passaram. O GitHub Actions Quality aprovou integralmente o [PR #1](https://github.com/MateusLauriano/bolao-manager/actions/runs/51213029158) e a [`main` após o merge](https://github.com/MateusLauriano/bolao-manager/actions/runs/51213882049).
+- **Produção.** O [deploy manual no Render](https://dashboard.render.com/web/srv-dc4vd249v7es738io9k0/deploys/dep-dclht8mc6qcc73dbptag) do commit `8f8999f76f229bb157c442ec54ca7000e101ae52` atingiu o estado Live. O endpoint `/api/health` respondeu com HTTP 200. A intervenção preservou as regras financeiras, a autenticação, as permissões e o banco de dados, sem migrations.
+
 ## Pendências técnicas
 
 | ID    | Pendência                                                                                                                                                                                                                                                                                                                                                       |
@@ -107,11 +116,6 @@ Aplicar uma máscara compartilhada aos campos monetários, com digitação em ce
 | TEC08 | Avaliar desempenho e escalabilidade conforme o uso, incluindo inicialização a frio e impacto da concorrência.                                                                                                                                                                                                                                                   |
 | TEC09 | Atualizar a cadeia de build da PWA para tratar os achados moderados remanescentes da auditoria npm.                                                                                                                                                                                                                                                             |
 | TEC10 | Evolução futura de baixa prioridade — avaliar a integração da geração e do download do backup criptografado à interface administrativa. A recuperação permanece externa.                                                                                                                                                                                        |
-| TEC11 | Prioridade alta — Correção de vulnerabilidades e atualização de dependências. Aguardando integração e publicação.                                                                                                                                                                                                                                               |
-
-### TEC11 — Correção de vulnerabilidades e atualização de dependências
-
-Em 22/12/2026, a atualização do ambiente de testes para `jsdom` 27.4.0 permitiu usar `parse5` 8.1.1 ([aviso](https://github.com/advisories/GHSA-wp8c-jm64-5g84)). O lockfile passou a resolver `semver` 7.8.6 no Fastify e 6.3.2 no Babel ([aviso](https://github.com/advisories/GHSA-rfgr-cjwv-66j6)). A auditoria de produção passou de uma moderada para zero. A completa passou de duas altas e cinco moderadas para quatro moderadas da TEC09. O Workbox 7.4.1 ainda exige `glob` ^11.0.1, sem correção nessa linha. O plugin 2.0.0 mantém essa cadeia. Não forçar versões incompatíveis nem retornar ao plugin 1.1.0.
 
 ### Pendências técnicas sem identificador histórico recuperado
 
@@ -124,9 +128,11 @@ Em 22/12/2026, a atualização do ambiente de testes para `jsdom` 27.4.0 permiti
 
 ### TEC09 — Vulnerabilidades residuais na cadeia de build da PWA
 
+**Aberta.** Permanecem quatro apontamentos moderados em `glob`, `minimatch`, `workbox-build` e `vite-plugin-pwa`. O Workbox 7.4.1 ainda exige `glob` ^11.0.1, sem correção nessa linha. O plugin 2.0.0 mantém essa cadeia.
+
 - **`glob` 11.1.0 via `workbox-build`.** Os avisos de severidade moderada tratam de varredura de arquivos que pode continuar após cancelamento e de exclusões absolutas que podem falhar para determinados diretórios de build. Os efeitos possíveis são consumo excessivo de recursos ou inclusão indevida de arquivos no artefato. As regras de seleção e os caminhos do build do projeto são definidos no repositório. [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) e [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g).
 - **`minimatch` 10.2.6 via `glob` do Workbox.** Os avisos moderados tratam de consumo excessivo de recursos ao processar certos padrões e de correspondência incorreta de padrões escapados. O uso identificado está nas ferramentas de build, com padrões de cache definidos no projeto. O `minimatch` de produção é resolvido separadamente. [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) e [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4).
 - **`workbox-build` e `vite-plugin-pwa`.** A auditoria atribui severidade moderada a ambos pela cadeia acima. Planejar uma atualização compatível do Workbox e validar precache, inicialização offline, isolamento da API do cache e atualização do service worker. O downgrade do plugin sugerido pelo npm exige revisão de compatibilidade e fica fora da correção direcionada.
-- **`minimatch` 11.0.9 via `typescript-eslint`.** A TEC11 atualizou essa cópia para 11.0.22 e eliminou o aviso de interferência no cache na auditoria da branch. A cadeia do Workbox continua pendente. [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w).
+- **`minimatch` 11.0.9 via `typescript-eslint`.** A TEC11 atualizou essa cópia para 11.0.22 e eliminou o aviso de interferência no cache na auditoria da TEC11. A cadeia do Workbox continua pendente. [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w).
 
 O [guia operacional](Operacao_e_Recuperacao.md) mantém os procedimentos vigentes de backup, recuperação e desativação emergencial.
