@@ -8,7 +8,7 @@ Substituir o controle atual do bolão por aplicação responsiva, em reais, para
 
 ## 2. Conceitos financeiros
 
-Saldo individual (SI): crédito positivo, dívida negativa ou zero. Saldo de Contribuição (SC): soma dos saldos individuais de todos os participantes. Saldo Bancário (SB): caixa registrado. Faturas em aberto (FA) somam os custos reais vigentes dos jogos finalizados e pendentes de baixa. Diferença (D) = SB − FA − SC; não equivale necessariamente a lucro. SB, SC e D podem ser negativos. FA é derivado e não admite ajuste manual. Administrador não paga contribuição, não tem SI e conta como uma participação adicional na estimativa de prêmio.
+Saldo individual (SI): crédito positivo, dívida negativa ou zero. Saldo de Contribuição (SC): soma dos saldos individuais de todos os participantes. Saldo Bancário (SB): caixa registrado. Faturas em aberto (FA) somam os custos reais vigentes dos jogos finalizados e pendentes de baixa. O indicador Jogos previstos (VP) soma os valores previstos dos jogos em andamento, independentemente da data do sorteio. A diferença (D) = SB − FA − SC − VP não equivale necessariamente a lucro. SB, SC e D podem ser negativos. FA é derivado e não admite ajuste manual. Administrador não paga contribuição, não tem SI e conta como uma participação adicional na estimativa de prêmio.
 
 ## 3. Participantes
 
@@ -49,9 +49,10 @@ Para participante ativo, informar tipo, valor positivo, descrição obrigatória
 | Entrada bancária | \+ | 0 | 0 | \+ |
 | Saída bancária | − | 0 | 0 | − |
 | Crédito coletivo | \+ | 0 | \+ | 0 |
-| Cadastro de jogo | 0 | 0 | − | \+ |
-| Cancelamento de jogo | 0 | 0 | \+ | − |
-| Finalização de jogo | 0 | \+ | 0 | − |
+| Cadastro de jogo | 0 | 0 | − | Total cobrado − previsão |
+| Edição da previsão | 0 | 0 | 0 | Previsão anterior − nova previsão |
+| Cancelamento de jogo | 0 | 0 | \+ | Previsão − total devolvido |
+| Finalização de jogo | 0 | \+ | 0 | Previsão − custo real |
 | Correção aumentando custo | 0 | \+ | 0 | − |
 | Correção reduzindo custo | 0 | − | 0 | \+ |
 | Baixa financeira | − | − | 0 | 0 |
@@ -71,13 +72,15 @@ No MVP, o crédito coletivo admite um único estorno integral vinculado ao origi
 
 Cadastro: descrição, data do sorteio, prêmio estimado positivo, contribuição individual positiva; pelo menos um ativo. Estado inicial Em andamento. Cobrar todos os ativos na confirmação, mesmo com saldo insuficiente; preservar lista original. SB não muda. Novos ativos não entram retroativamente. Administrador não é cobrado.
 
-Editar apenas descrição, sorteio e estimativa de jogos em andamento; auditar antes/depois. Contribuição e participantes imutáveis; para corrigir contribuição cancelar e recadastrar.
+O valor previsto do jogo é opcional, não negativo e assume zero quando omitido. É independente das contribuições, do número de participantes e do custo real. Não gera lançamento nem obrigação. Somente a administração pode consultar a previsão.
 
-Todos os jogos são pagos com cartão de crédito. O MVP não controla cartões individuais, operadoras, vencimentos nem mês de referência. Finalizar somente jogo Em andamento, informando custo real positivo e data efetiva da despesa. A finalização constitui a obrigação, aumenta FA e reduz D. SB, SC e extrato bancário permanecem iguais.
+Em jogos em andamento, permitir a edição de descrição, sorteio, prêmio estimado e valor previsto. Auditar os valores anteriores e posteriores. Contribuição e participantes imutáveis; para corrigir contribuição cancelar e recadastrar.
+
+Todos os jogos são pagos com cartão de crédito. O MVP não controla cartões individuais, operadoras, vencimentos nem mês de referência. Finalizar somente jogo Em andamento, informando custo real positivo e data efetiva da despesa. A finalização retira a previsão de VP e acrescenta apenas o custo real a FA. Na finalização, SB, SC e extrato bancário permanecem iguais. Preservar a previsão no histórico após encerramento, baixa ou correção de custo.
 
 Corrigir o custo somente em jogos Finalizados. Informar novo custo positivo, motivo e data efetiva, revisar a prévia e confirmar. Registrar a diferença em relação ao custo vigente como movimentação da obrigação e preservar o custo original e as correções anteriores. Alterações em FA e D têm o mesmo valor e sinais opostos. Estornar a baixa integralmente antes de corrigir um jogo Baixado.
 
-Cancelar somente em andamento: devolver integralmente cobranças originais, sem alterar SB, estado Cancelado. Bloquear se algum vinculado estiver inativo, identificar quem reativar. Os dados cadastrais ficam bloqueados após o encerramento. Somente o estorno integral da baixa retorna um jogo Baixado a Finalizado.
+Cancelar somente em andamento. Retirar a previsão de VP, devolver integralmente as cobranças originais e mudar para Cancelado sem alterar SB. Bloquear se algum vinculado estiver inativo, identificar quem reativar. Os dados cadastrais ficam bloqueados após o encerramento. Somente o estorno integral da baixa retorna um jogo Baixado a Finalizado.
 
 Estimativa individual = prêmio estimado / (quantidade originalmente vinculada + 1 administrador). Não muda com novos cadastros; recalcular se estimativa editada. Exemplo: 34 milhões / 39 = R\$ 871.794,87. Não distribui prêmio automaticamente. Consultar detalhes, participantes, custos e filtros por estado, cadastro, encerramento e sorteio; mais recentes primeiro.
 
@@ -91,7 +94,7 @@ Estorno de baixa: informar motivo e data efetiva igual ou posterior à baixa ori
 
 ## 8. Dashboard e extratos
 
-Dashboard: SB em destaque, FA clicável para consultar jogos pendentes e iniciar a baixa, SC, D, ativos, negativos, contagens de jogos por estado, jogos em andamento com descrição, sorteio, prêmio, contribuição e estimativa individual. Negativos ordenados do maior débito ao menor. Atualização imediata após confirmação; estados vazios claros e "Não aplicável" quando não houver estimativa. Ações rápidas para novo jogo, lançamento individual, lançamento bancário e crédito coletivo. No lançamento individual, selecionar ou trocar um participante ativo por pesquisa parcial, ignorando caixa e acentos, em lista alfabética com o saldo atual. O administrador permanece no dashboard após confirmar ou desistir.
+Dashboard: SB em destaque, FA clicável para consultar jogos pendentes e iniciar a baixa, VP clicável para consultar sua composição, SC, D, ativos, negativos, contagens de jogos por estado, jogos em andamento com descrição, sorteio, prêmio, contribuição e estimativa individual. Negativos ordenados do maior débito ao menor. Atualização imediata após confirmação; estados vazios claros e "Não aplicável" quando não houver estimativa. Ações rápidas para novo jogo, lançamento individual, lançamento bancário e crédito coletivo. No lançamento individual, selecionar ou trocar um participante ativo por pesquisa parcial, ignorando caixa e acentos, em lista alfabética com o saldo atual. O administrador permanece no dashboard após confirmar ou desistir.
 
 Extratos individual e bancário: data efetiva, descrição, tipo, valor assinado, referência quando aplicável, saldo atual; data/hora de registro consultável. Filtros inclusivos por período efetivo e tipo; ordem recente padrão, opção por valor. Extrato bancário só contém operações que afetam caixa. Sem gráficos avançados ou exportação de consultas no MVP.
 
@@ -99,7 +102,7 @@ Extratos individual e bancário: data efetiva, descrição, tipo, valor assinado
 
 Uma mensagem copiável com os próximos sorteios, do mais próximo ao mais distante. A FUN13 considera próximo todo sorteio de jogo não cancelado cujo dia, às 21h00 no fuso America/Sao_Paulo, ainda esteja no futuro. No dia do sorteio, o jogo sai da seleção às 21h00. A regra inclui jogos Em andamento ainda não comprados, Finalizados e Baixados. A data do sorteio não altera a situação administrativa nem os indicadores do dashboard, saldos ou faturas.
 
-A mensagem informa o PIX configurável e os saldos negativos em ordem alfabética apenas uma vez ao final. Não divulgar SB, FA, SC ou D. Valores em reais com duas casas. Exemplo (chave fictícia para documentação):
+A mensagem informa o PIX configurável e os saldos negativos em ordem alfabética apenas uma vez ao final. Não divulgar SB, FA, SC, VP ou D. Valores em reais com duas casas. Exemplo (chave fictícia para documentação):
 
     🍀 Mega Sena - 3088
     📅 Sorteio: 17/11/2026

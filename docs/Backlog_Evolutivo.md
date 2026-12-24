@@ -4,11 +4,34 @@ Este documento é a fonte oficial do backlog do Controle de Bolão. As definiç�
 
 ## Funcionalidades concluídas
 
-| ID    | Entrega                                  |
-| ----- | ---------------------------------------- |
-| FUN01 | Área individual do participante          |
-| FUN02 | Autenticação de participantes por e-mail |
-| FUN13 | Próximos sorteios                        |
+| ID    | Entrega                                   |
+| ----- | ----------------------------------------- |
+| FUN01 | Área individual do participante           |
+| FUN02 | Autenticação de participantes por e-mail  |
+| FUN13 | Próximos sorteios                         |
+| FUN16 | Previsão de custos dos jogos em andamento |
+
+### FUN16 — Previsão de custos dos jogos em andamento
+
+**Concluída em 23/12/2026.** Requisitos aprovados em 22/12/2026. A validação técnica em produção foi aprovada. O administrador aprovou integralmente a validação funcional em produção.
+
+- **Publicação.** O [PR #2](https://github.com/MateusLauriano/bolao-manager/pull/2) passou pelo [Quality do PR](https://github.com/MateusLauriano/bolao-manager/actions/runs/51449647917) e pelo [Quality da main](https://github.com/MateusLauriano/bolao-manager/actions/runs/51450395427), com 121 testes automatizados aprovados. O [deploy manual no Render](https://dashboard.render.com/web/srv-dc4vd249v7es738io9k0/deploys/dep-dcm600s9v7es73at24ag) publicou o commit `43dd02c3d03c612919781dc8f13b5fd035e4d0eb` com Auto-Deploy desativado.
+- **Migration e conciliação.** A migration `0007_game_forecast` foi aplicada com sucesso em produção. Os 11 jogos existentes receberam previsão zero. A reconciliação integral dos indicadores financeiros, dos 39 saldos individuais, das baixas e do histórico não apresentou divergências.
+- **Rollback.** A leitura e a escrita da versão `8f8999f76f229bb157c442ec54ca7000e101ae52` foram validadas em uma restauração isolada com a migration aplicada. A versão anterior preserva as previsões, mas ignora o total previsto em aberto ao calcular a diferença. Em caso de rollback, manter a migration e descontar esse total antes de usar a diferença para decisões financeiras.
+- **Recuperação.** Os backups pré e pós-migração foram restaurados e validados. O atalho Backup Bolão e o M6.1 funcionaram com as oito migrations. Os hashes SHA-256 conferiram nas cópias locais e do OneDrive.
+- **Aceite.** Foram verificados o indicador e seu detalhamento, a autenticação dos dois perfis, o isolamento das previsões nas telas e na API dos participantes e o funcionamento da PWA.
+
+#### Requisitos aprovados
+
+**Prioridade:** Alta.\
+**Escopo:** Exclusivamente administrativo. Nenhuma informação sobre a previsão deve aparecer na área dos participantes.
+
+- **Cadastro:** acrescentar o campo monetário opcional “Valor previsto do jogo”, com a máscara da UX12. Assumir zero quando o campo não for preenchido e permitir sua edição enquanto o jogo estiver em andamento.
+- **Regras financeiras:** o valor previsto não gera lançamentos financeiros nem altera o saldo bancário, o saldo dos participantes ou a fatura em aberto. Preservar todas as regras de cobrança de contribuições. A previsão é independente do custo real, da contribuição individual e da quantidade de participantes.
+- **Dashboard administrativo:** exibir o indicador clicável “Jogos previstos” com a soma dos valores previstos exclusivamente dos jogos com status administrativo “Em andamento”, independentemente da data do sorteio. Ao clicar, o administrador pode consultar os jogos que compõem o total.
+- **Diferença:** saldo bancário − fatura em aberto − saldo dos participantes − Jogos previstos.
+- **Finalização e cancelamento:** retirar a previsão do cálculo em ambos os casos. Na finalização, considerar exclusivamente o custo real informado para o jogo.
+- **Histórico:** preservar o valor previsto no histórico do jogo, inclusive após finalização, baixa ou cancelamento.
 
 ## Evoluções funcionais planejadas
 
@@ -24,24 +47,10 @@ Este documento é a fonte oficial do backlog do Controle de Bolão. As definiç�
 | FUN10 | Múltiplos administradores                                              |
 | FUN11 | Automatização de pagamentos                                            |
 | FUN12 | Lembretes automáticos ao administrador sobre jogos pendentes de compra |
-| FUN16 | Previsão de custos dos jogos em andamento                              |
 
 ### FUN12 — Lembretes sobre jogos pendentes de compra
 
 Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou finalização ainda esteja pendente. A preferência inicial é WhatsApp, com e-mail como alternativa. Horários e frequência serão definidos no detalhamento. O gatilho usa a situação administrativa do jogo. A FUN13 classifica sorteios pelo corte temporal e continua independente desse gatilho.
-
-### FUN16 — Previsão de custos dos jogos em andamento
-
-**Prioridade:** Alta.\
-**Status:** Requisitos aprovados em 22/12/2026. Validação visual e funcional local aprovada pelo administrador em 23/12/2026. Aguardando publicação.\
-**Escopo:** Exclusivamente administrativo. Nenhuma informação sobre a previsão deve aparecer na área dos participantes.
-
-- **Cadastro:** acrescentar o campo monetário opcional “Valor previsto do jogo”, com a máscara da UX12. Assumir zero quando o campo não for preenchido e permitir sua edição enquanto o jogo estiver em andamento.
-- **Regras financeiras:** o valor previsto não gera lançamentos financeiros nem altera o saldo bancário, o saldo dos participantes ou a fatura em aberto. Preservar todas as regras de cobrança de contribuições. A previsão é independente do custo real, da contribuição individual e da quantidade de participantes.
-- **Dashboard administrativo:** exibir o indicador clicável “Jogos previstos” com a soma dos valores previstos exclusivamente dos jogos com status administrativo “Em andamento”, independentemente da data do sorteio. Ao clicar, o administrador pode consultar os jogos que compõem o total.
-- **Diferença:** saldo bancário − fatura em aberto − saldo dos participantes − Jogos previstos.
-- **Finalização e cancelamento:** retirar a previsão do cálculo em ambos os casos. Na finalização, considerar exclusivamente o custo real informado para o jogo.
-- **Histórico:** preservar o valor previsto no histórico do jogo, inclusive após finalização, baixa ou cancelamento.
 
 ## Melhorias de experiência e usabilidade
 
