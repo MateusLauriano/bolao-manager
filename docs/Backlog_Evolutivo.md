@@ -1,15 +1,38 @@
 # Backlog evolutivo
 
-Este documento é a fonte oficial do backlog do Controle de Bolão. As definições de alto nível de FUN03 a FUN12 e os identificadores TEC01 a TEC08 foram recuperados do histórico de planejamento no ChatGPT e confirmados pelo proprietário. A reconciliação com o histórico versionado do Git confirmou as entregas e recuperou pendências operacionais. As evoluções planejadas precisam de detalhamento antes da implementação.
+**Controle de Bolão · Revisão de 26/12/2026 · D.7**
 
-## Funcionalidades concluídas
+Fonte oficial única para o estado das evoluções. Os prefixos FUN, UX e TEC indicam funcionalidade, usabilidade e técnica. O proprietário confirmou o planejamento original de FUN03 a FUN12 e os identificadores TEC01 a TEC08. O [Plano](Plano_Implementacao_MVP.md) registra a trajetória e a [SFS](Especificacao_Funcional_SFS.md) detalha o aceite. As evidências de publicação são históricas. A conferência desta revisão usou o Git local e as confirmações do administrador.
 
-| ID    | Entrega                                   |
-| ----- | ----------------------------------------- |
-| FUN01 | Área individual do participante           |
-| FUN02 | Autenticação de participantes por e-mail  |
-| FUN13 | Próximos sorteios                         |
-| FUN16 | Previsão de custos dos jogos em andamento |
+## Como interpretar o registro
+
+- **Avaliação** indica proposta sem autorização de implementação. **Planejamento** indica autorização apenas para detalhar.
+- **Pendente** indica regra aprovada ou ação técnica já registrada que aguarda atendimento. A aprovação do registro não libera execução. **Em implementação** exige trabalho iniciado.
+- **Implementada** significa que falta validar ou publicar. **Concluída** requer evidência de conclusão, com publicação quando aplicável. **Cancelada** ou **substituída** preserva a decisão e a referência sucessora, se houver.
+- **ND** significa informação não documentada. Não se deduz prioridade de uma entrega, nem data de aceite da data de um commit. Dependências e critérios preliminares das propostas orientam o detalhamento, sem compromisso de entrega.
+
+## Registro de funcionalidades
+
+| ID    | Objetivo                                     | Situação     | Prioridade | Dependência, aceite ou evidência                                                                                                                           |
+| ----- | -------------------------------------------- | ------------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| FUN01 | Área individual do participante              | Concluída    | ND         | FUN02 e snapshot. Somente saldo, extrato, jogos e perfil próprios e PIX do bolão. `92c2f20`, publicação `1224f45`, piloto M9.5.8 e encerramento `50f0235`. |
+| FUN02 | Autenticação por e-mail                      | Concluída    | ND         | Migrations 0005 e 0006 e Gmail. Código único, expiração, sessões e revogação. `c786116`, publicação `1224f45` e encerramento `50f0235`.                    |
+| FUN03 | Automatizar envio pelo WhatsApp              | Avaliação    | ND         | Definir canal, consentimento, destinatários e tratamento de falhas. Hoje a cópia é manual.                                                                 |
+| FUN04 | Integrar Open Finance                        | Avaliação    | ND         | Delimitar autorização, conciliação e prevenção de duplicidade.                                                                                             |
+| FUN05 | Oferecer relatórios gerenciais               | Avaliação    | ND         | Definir recortes e reconciliar totais com as fontes financeiras.                                                                                           |
+| FUN06 | Ampliar gráficos e indicadores               | Avaliação    | ND         | Definir métricas e conferir valores contra a EN.                                                                                                           |
+| FUN07 | Exportar dados                               | Avaliação    | ND         | Definir formatos, filtros e autorização de acesso.                                                                                                         |
+| FUN08 | Anexar comprovantes                          | Avaliação    | ND         | Definir armazenamento, vínculo, visibilidade e retenção.                                                                                                   |
+| FUN09 | Gerir múltiplos bolões                       | Avaliação    | ND         | Validar seleção e isolamento entre bolões.                                                                                                                 |
+| FUN10 | Permitir múltiplos administradores           | Avaliação    | ND         | Definir vínculos, permissões e identificação do autor.                                                                                                     |
+| FUN11 | Automatizar pagamentos                       | Avaliação    | ND         | Detalhar autorizações, confirmação e reconciliação.                                                                                                        |
+| FUN12 | Lembrar o administrador de compras pendentes | Avaliação    | ND         | Estado Em andamento. Ver objetivo independente abaixo e relação com FUN15.4.                                                                               |
+| FUN13 | Selecionar próximos sorteios                 | Concluída    | ND         | Excluir cancelados, corte às 21h de São Paulo sem mudar o estado. `cbc7a2d` e `3f47980`, integrados em 30/11/2026. Data de aceite isolado ND.              |
+| FUN14 | Monitorar adoção da área privada             | Avaliação    | ND         | FUN01 e FUN02. Separar ausência de e-mail, ausência de acesso e último acesso.                                                                             |
+| FUN15 | Oferecer notificações Web Push               | Planejamento | ND         | Diagnóstico técnico prévio e autorização específica para implementar. Ver fases abaixo.                                                                    |
+| FUN16 | Projetar custos dos jogos em andamento       | Concluída    | Alta       | Migration 0007 e UX12. Publicação `43dd02c`, aceite em 23/12/2026. Ver registro detalhado.                                                                 |
+
+FUN01 e FUN02 tiveram encerramento registrado em 01/12/2026. A data individual de aceite não foi inferida. FUN13 consta como concluída no histórico do backlog e integra a versão publicada da M9. Não foi identificada uma publicação exclusiva da FUN13.
 
 ### FUN16 — Previsão de custos dos jogos em andamento
 
@@ -18,7 +41,7 @@ Este documento é a fonte oficial do backlog do Controle de Bolão. As definiç�
 - **Publicação.** O [PR #2](https://github.com/MateusLauriano/bolao-manager/pull/2) passou pelo [Quality do PR](https://github.com/MateusLauriano/bolao-manager/actions/runs/51449647917) e pelo [Quality da main](https://github.com/MateusLauriano/bolao-manager/actions/runs/51450395427), com 121 testes automatizados aprovados. O [deploy manual no Render](https://dashboard.render.com/web/srv-dc4vd249v7es738io9k0/deploys/dep-dcm600s9v7es73at24ag) publicou o commit `43dd02c3d03c612919781dc8f13b5fd035e4d0eb` com Auto-Deploy desativado.
 - **Migration e conciliação.** A migration `0007_game_forecast` foi aplicada com sucesso em produção. Os 11 jogos existentes receberam previsão zero. A reconciliação integral dos indicadores financeiros, dos 39 saldos individuais, das baixas e do histórico não apresentou divergências.
 - **Rollback.** A leitura e a escrita da versão `8f8999f76f229bb157c442ec54ca7000e101ae52` foram validadas em uma restauração isolada com a migration aplicada. A versão anterior preserva as previsões, mas ignora o total previsto em aberto ao calcular a diferença. Em caso de rollback, manter a migration e descontar esse total antes de usar a diferença para decisões financeiras.
-- **Recuperação.** Os backups pré e pós-migração foram restaurados e validados. O atalho Backup Bolão e o M6.1 funcionaram com as oito migrations. Os hashes SHA-256 conferiram nas cópias locais e do OneDrive.
+- **Recuperação.** Os backups pré e pós-migração foram restaurados e validados. O atalho Backup Bolão e o M6.1 funcionaram com as oito migrations. Os hashes SHA-256 conferiram nas cópias locais e do OneDrive. A conciliação com VP positivo foi comprovada posteriormente na TEC12 em 26/12/2026.
 - **Aceite.** Foram verificados o indicador e seu detalhamento, a autenticação dos dois perfis, o isolamento das previsões nas telas e na API dos participantes e o funcionamento da PWA.
 
 #### Requisitos aprovados
@@ -26,47 +49,60 @@ Este documento é a fonte oficial do backlog do Controle de Bolão. As definiç�
 **Prioridade:** Alta.\
 **Escopo:** Exclusivamente administrativo. Nenhuma informação sobre a previsão deve aparecer na área dos participantes.
 
-- **Cadastro:** acrescentar o campo monetário opcional “Valor previsto do jogo”, com a máscara da UX12. Assumir zero quando o campo não for preenchido e permitir sua edição enquanto o jogo estiver em andamento.
+- **Cadastro:** acrescentar o campo monetário opcional “Valor previsto do jogo”, com a máscara da UX12. No cadastro, assumir zero quando o campo não for preenchido. A edição só é permitida em andamento. A preservação por omissão na edição foi aprovada depois, na DN-03, e aguarda a TEC14.
 - **Regras financeiras:** o valor previsto não gera lançamentos financeiros nem altera o saldo bancário, o saldo dos participantes ou a fatura em aberto. Preservar todas as regras de cobrança de contribuições. A previsão é independente do custo real, da contribuição individual e da quantidade de participantes.
 - **Dashboard administrativo:** exibir o indicador clicável “Jogos previstos” com a soma dos valores previstos exclusivamente dos jogos com status administrativo “Em andamento”, independentemente da data do sorteio. Ao clicar, o administrador pode consultar os jogos que compõem o total.
 - **Diferença:** saldo bancário − fatura em aberto − saldo dos participantes − Jogos previstos.
 - **Finalização e cancelamento:** retirar a previsão do cálculo em ambos os casos. Na finalização, considerar exclusivamente o custo real informado para o jogo.
 - **Histórico:** preservar o valor previsto no histórico do jogo, inclusive após finalização, baixa ou cancelamento.
 
-## Evoluções funcionais planejadas
-
-| ID    | Evolução                                                               |
-| ----- | ---------------------------------------------------------------------- |
-| FUN03 | Envio automático de mensagens pelo WhatsApp                            |
-| FUN04 | Integração com Open Finance                                            |
-| FUN05 | Relatórios gerenciais                                                  |
-| FUN06 | Gráficos e indicadores                                                 |
-| FUN07 | Exportação de dados                                                    |
-| FUN08 | Anexos e comprovantes                                                  |
-| FUN09 | Gestão de múltiplos bolões                                             |
-| FUN10 | Múltiplos administradores                                              |
-| FUN11 | Automatização de pagamentos                                            |
-| FUN12 | Lembretes automáticos ao administrador sobre jogos pendentes de compra |
-
 ### FUN12 — Lembretes sobre jogos pendentes de compra
 
 Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou finalização ainda esteja pendente. A preferência inicial é WhatsApp, com e-mail como alternativa. Horários e frequência serão definidos no detalhamento. O gatilho usa a situação administrativa do jogo. A FUN13 classifica sorteios pelo corte temporal e continua independente desse gatilho.
 
-## Melhorias de experiência e usabilidade
+### FUN14 — Monitoramento da adoção
 
-| ID   | Melhoria                                                    | Situação                                                                  |
-| ---- | ----------------------------------------------------------- | ------------------------------------------------------------------------- |
-| UX08 | Identificação amigável no extrato financeiro administrativo | Validação visual aprovada. Publicação manual pendente.                    |
-| UX09 | Extrato como tela inicial do participante                   | Concluída em 13/12/2026. Validação em produção aprovada.                  |
-| UX10 | Padronização dos filtros de data                            | Concluída em 13/12/2026. Validação em produção aprovada.                  |
-| UX11 | Padronização visual dos filtros de período                  | Validação funcional e visual aprovada. Aguardando publicação em produção. |
-| UX12 | Padronização da máscara monetária                           | Validação funcional e visual aprovada. Aguardando publicação em produção. |
+Proposta em avaliação. Oferecer à administração indicadores de adesão e filtros que identifiquem quem já acessou e quando. Distinguir cadastros sem e-mail daqueles com e-mail que nunca acessaram. A consulta individual de último acesso já existente é um insumo. Definir população, períodos e tratamento de inativos antes de aprovar o escopo.
+
+### FUN15 — Notificações Web Push
+
+Somente o planejamento e o detalhamento foram aprovados. Usar Web Push nativo com VAPID, sem custo recorrente adicional e sem manter o Render ativo artificialmente. O diagnóstico deve verificar a PWA e os dispositivos suportados, segurança das chaves, persistência e expiração das inscrições, isolamento por perfil e bolão, agendamento, suspensão dos serviços e limites dos planos gratuitos. Confirmar a viabilidade na infraestrutura existente antes de solicitar implementação.
+
+A adesão é voluntária, revogável e compatível com vários dispositivos. Preservar a privacidade do conteúdo. Falha ou atraso na entrega não pode interromper nem reverter uma operação financeira.
+
+| Fase preliminar                                | Dependência e critério para detalhamento                                                                 |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| FUN15.1 — Infraestrutura e inscrições          | Avaliar permissão, cadastro, gestão e revogação por dispositivo, titular e perfil.                       |
+| FUN15.2 — Notificações administrativas manuais | Sobre FUN15.1, definir autorização, seleção de destinatários e conteúdo seguro.                          |
+| FUN15.3 — Notificações associadas a eventos    | Sobre FUN15.1, separar o resultado financeiro da entrega e evitar duplicidades.                          |
+| FUN15.4 — Notificações programadas             | Avaliar agendamento compatível com suspensão e integração opcional com FUN12, que continua independente. |
+
+## Registro de usabilidade
+
+**D.4 aprovada · AUD-20 tratada documentalmente.** Por exceção ao critério geral, o proprietário confirmou a conclusão de UX01 a UX07 em 30/11/2026 e aceitou a ressalva de rastreabilidade histórica. Não foram recuperados com segurança os títulos, escopos individuais ou evidências originais. ND preserva essa lacuna.
+
+| ID   | Objetivo                                         | Situação  | Prioridade | Dependência, implementação e publicação aprovada                            |
+| ---- | ------------------------------------------------ | --------- | ---------- | --------------------------------------------------------------------------- |
+| UX01 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX02 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX03 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX04 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX05 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX06 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX07 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX08 | Identificação amigável no extrato administrativo | Concluída | ND         | Vínculos existentes, `60e7dee` → `7b36c4e`, 08/12/2026.                     |
+| UX09 | Abrir a área privada no extrato                  | Concluída | ND         | FUN01, `c9cd2ae` → `761c086`, 13/12/2026.                                   |
+| UX10 | Padronizar filtros de data                       | Concluída | ND         | Consultas administrativas e individuais, `c9cd2ae` → `761c086`, 13/12/2026. |
+| UX11 | Padronizar visualmente os períodos               | Concluída | ND         | UX10, `7a9008c` → `01a9ac8`, 13/12/2026.                                    |
+| UX12 | Padronizar a máscara monetária                   | Concluída | ND         | Contrato em centavos, `7a9008c` → `01a9ac8`, 13/12/2026.                    |
+
+O administrador confirmou as validações em produção acima, incluindo aprovação expressa dos oito itens do checklist de UX11 e UX12. O histórico Git confirma a inclusão de cada revisão de implementação na respectiva revisão publicada. O aceite de UX09 e UX10 também está registrado em `25f61c7`.
 
 ### UX08 — Identificação amigável no extrato financeiro administrativo
 
-**Diagnóstico.** O extrato Financeiro lista os lançamentos bancários, identificados pela ausência de `personId`. A resposta administrativa já traz os cadastros (inclusive inativos), jogos e lançamentos do bolão. Cada recebimento ou devolução bancária aponta, por `originalId`, para o lançamento individual correspondente, que contém o `personId`. Nos estornos, `originalId` aponta para o lançamento original da mesma conta. Créditos coletivos e seus estornos compartilham o `collectiveId`. As baixas e seus estornos expõem `gameIds` a partir dos registros de obrigação, e lançamentos legados de jogo podem trazer `gameId`. Hoje, os detalhes mostram principalmente UUIDs, com links nomeados para jogos em baixas quando o cadastro está disponível.
+**Diagnóstico anterior à UX08.** O extrato Financeiro lista os lançamentos bancários, identificados pela ausência de `personId`. A resposta administrativa já traz os cadastros (inclusive inativos), jogos e lançamentos do bolão. Cada recebimento ou devolução bancária aponta, por `originalId`, para o lançamento individual correspondente, que contém o `personId`. Nos estornos, `originalId` aponta para o lançamento original da mesma conta. Créditos coletivos e seus estornos compartilham o `collectiveId`. As baixas e seus estornos expõem `gameIds` a partir dos registros de obrigação, e lançamentos legados de jogo podem trazer `gameId`. Antes da entrega, os detalhes mostravam principalmente UUIDs, com links nomeados para jogos em baixas quando o cadastro está disponível.
 
-**Proposta.** Gerar o contexto de exibição na área administrativa a partir dos dados já carregados. Preservar a descrição original, o tipo, a data e o valor. Acrescentar o contexto junto à descrição e evitar repeti-lo nos detalhes. Quando a própria descrição já identificar claramente a mesma entidade, evitar uma segunda menção equivalente.
+**Comportamento aprovado.** Gerar o contexto de exibição na área administrativa a partir dos dados já carregados. Preservar a descrição original, o tipo, a data e o valor. Acrescentar o contexto junto à descrição e evitar repeti-lo nos detalhes. Quando a própria descrição já identificar claramente a mesma entidade, evitar uma segunda menção equivalente.
 
 | Lançamento                          | Na linha do extrato                                                                                                                             | Em Registro e referências                                                                                |
 | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
@@ -77,7 +113,7 @@ Notificar exclusivamente o administrador sobre jogos em andamento cuja compra ou
 
 Manter os UUIDs disponíveis em uma seção recolhível de identificadores técnicos, com rótulos por referência disponível, incluindo lançamento, operação, origem, coletivo e jogos. Para referências sem correspondência, usar indicação discreta de indisponibilidade nos detalhes e manter o UUID para rastreabilidade. Resolver apenas vínculos existentes, sem deduzir identidades pelo texto, pela data ou pelo valor. Os nomes refletem o cadastro atual.
 
-**Desempenho e isolamento.** Criar índices em memória por ID e por coletivo, uma vez por conjunto de dados carregado, evitando varrer o histórico para cada linha. A proposta dispensa consultas adicionais, alterações no contrato da API e migração ou preenchimento retroativo. A validação deve medir o tempo de montagem e renderização com histórico representativo e confirmar que o volume da resposta e a contagem de consultas permanecem iguais. Restringir o contexto à interface administrativa. A área individual autenticada usa uma consulta separada, limitada ao bolão e ao participante da sessão. Preservar essa consulta e sua resposta, bem como descrições armazenadas, registros, saldos e regras financeiras.
+**Desempenho e isolamento.** Criar índices em memória por ID e por coletivo, uma vez por conjunto de dados carregado, evitando varrer o histórico para cada linha. A solução dispensa consultas adicionais, alterações no contrato da API e migração ou preenchimento retroativo. A validação deve medir o tempo de montagem e renderização com histórico representativo e confirmar que o volume da resposta e a contagem de consultas permanecem iguais. Restringir o contexto à interface administrativa. A área individual autenticada usa uma consulta separada, limitada ao bolão e ao participante da sessão. Preservar essa consulta e sua resposta, bem como descrições armazenadas, registros, saldos e regras financeiras.
 
 **Aceite.** Validar lançamentos históricos e novos, inclusive participante renomeado ou inativo, vínculo ausente, estornos parciais, coletivo com alteração posterior no cadastro de ativos e baixa de um ou vários jogos. Conferir no iPhone e no desktop que nomes e descrições longos quebram linha sem esconder o valor ou as ações, e que os detalhes e UUIDs podem ser consultados sem rolagem horizontal. Verificar também a apresentação na consulta administrativa de estornos e a paridade dos vínculos na demonstração, que simula as movimentações com dados locais.
 
@@ -97,11 +133,42 @@ Aplicar um layout compartilhado às seis consultas da UX10, com datas lado a lad
 
 Aplicar uma máscara compartilhada aos campos monetários, com digitação em centavos, formatação pt-BR imediata, edição e colagem. Preservar os limites existentes e a conversão exata em centavos inteiros.
 
+## Registro técnico
+
+| ID    | Objetivo                                       | Situação  | Prioridade | Dependência, aceite ou evidência                                                                                                                                                                                          |
+| ----- | ---------------------------------------------- | --------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| TEC01 | Confirmar retenção nativa do Neon              | Pendente  | ND         | Registrar a janela efetiva disponível no plano contratado.                                                                                                                                                                |
+| TEC02 | Automatizar integralmente o backup             | Avaliação | ND         | M6.1 e TEC03. Incluir geração, verificação e armazenamento independente cifrado.                                                                                                                                          |
+| TEC03 | Cópia independente e recuperação pelo OneDrive | Concluída | ND         | M6.1 e atalho externo. Download e restauração aprovados em 22/12/2026, registro `b1dc107`.                                                                                                                                |
+| TEC04 | Validar IP real e separação de limites         | Pendente  | ND         | Conferir proxies do Render e clientes distintos. Sem proxies confiáveis, acessos podem compartilhar o limite de 20 solicitações e 60 verificações por IP por hora. Distribuir os primeiros acessos enquanto houver risco. |
+| TEC05 | Avaliar segundo fator administrativo           | Avaliação | ND         | Examinar proteção do login, recuperação e continuidade do acesso.                                                                                                                                                         |
+| TEC06 | Ensaiar e medir a recuperação integral         | Pendente  | ND         | AUD-08. Partir de ambiente limpo, recuperar em banco persistente de substituição, validar a retomada operacional e medir o RTO completo contra a meta de quatro horas.                                                    |
+| TEC07 | Monitorar planos gratuitos                     | Pendente  | ND         | Reavaliar disponibilidade e limites de Render e Neon conforme o uso.                                                                                                                                                      |
+| TEC08 | Avaliar desempenho e escalabilidade            | Pendente  | ND         | Medir partida a frio, volume e concorrência em cenários representativos.                                                                                                                                                  |
+| TEC09 | Corrigir achados residuais do build PWA        | Pendente  | ND         | Ver análise abaixo. Repetir auditorias, build e testes de instalação, cache e atualização.                                                                                                                                |
+| TEC10 | Avaliar backup pela interface administrativa   | Avaliação | Baixa      | Geração e download cifrado. A recuperação permanece externa.                                                                                                                                                              |
+| TEC11 | Corrigir dependências vulneráveis              | Concluída | Alta       | Publicação `8f8999f`, aceite em 22/12/2026, registro `a5f66c0`. TEC09 permanece aberta.                                                                                                                                   |
+| TEC12 | Adequar a conciliação M6.1 à FUN16             | Concluída | Crítica    | IMP-01 e AUD-01 encerradas na D.6 em 26/12/2026. [Aceite](Operacao_e_Recuperacao.md#aceite-da-tec12).                                                                                                                     |
+| TEC13 | Validar cronologia dos estornos                | Pendente  | Alta       | IMP-02, DN-01, AUD-11.                                                                                                                                                                                                    |
+| TEC14 | Preservar previsão omitida na edição           | Pendente  | Alta       | IMP-03, DN-03, AUD-12 e FUN16.                                                                                                                                                                                            |
+| TEC15 | Garantir rastreabilidade financeira            | Pendente  | Alta       | IMP-04, DN-04, AUD-13 e matriz da EN.                                                                                                                                                                                     |
+| TEC16 | Conferir cobertura automatizada das datas      | Pendente  | Média      | IMP-05 e IMP-06, DN-02 e DN-05. Verificações independentes, sem defeito funcional confirmado.                                                                                                                             |
+
+### Critérios das demandas da auditoria
+
+Os IDs TEC12 a TEC16 foram atribuídos na D.4. O registro não autoriza alterações técnicas.
+
+- **TEC12 concluída.** Sete cenários e nove restaurações fictícias aprovados. Em produção, o backup com VP positivo foi conciliado sem divergência nos cinco indicadores. Recuperação independente pelo OneDrive aprovada. Ferramentas e evidências privadas fora do Git.
+- **TEC13.** Na prévia e confirmação de estornos individuais, bancários e coletivos, aceitar da data efetiva original até hoje, inclusive. Rejeitar datas anteriores ou futuras sem efeitos parciais. Verificar também parcelas e a regra já existente na baixa. Não reescrever o histórico.
+- **TEC14.** Ajustar contrato, formulário, domínio e testes. Cadastro omitido assume zero. Na edição, omissão preserva, limpeza ou zero explícito zeram e novo valor válido substitui. Conferir prévia, confirmação e persistência, inclusive bloqueio após encerramento.
+- **TEC15.** Demonstrar por operação os valores anteriores, posteriores e deltas de SB, FA, SC, VP e D, inclusive mudanças de previsão, registros retroativos e instantes coincidentes. Verificar ordem causal e limitações históricas. Aproveitar reconstrução confiável, sem presumir colunas, migrations ou telas, sem alterar registros imutáveis nem criar lançamentos fictícios.
+- **TEC16.** Uma revisão de cobertura com dois resultados registrados separadamente. **IMP-05** verifica datas anterior, igual e posterior à constituição, futuro, correções sucessivas, delta e bloqueio enquanto baixado. **IMP-06** verifica cadastro, sorteio e encerramento em Jogos, finalização na seleção para baixa, data efetiva nos extratos, corte da FUN13 e instante de registro na auditoria. Para cada critério, apontar testes existentes e lacunas. Uma lacuna de teste, por si só, não comprova erro funcional.
+
 ## Demandas técnicas concluídas
 
 ### TEC03 — Cópia independente e recuperação pelo OneDrive pessoal
 
-**Concluída e aprovada pelo administrador em 22/12/2026.** O atalho `Backup Bolão.command` na Mesa do MacBook reutiliza o mecanismo M6.1 e preserva o original local. A recuperação integral da cópia baixada do OneDrive foi validada sem divergências, sem alterações na produção ou na infraestrutura e sem custo adicional. Consulte o [registro de aceite](Operacao_e_Recuperacao.md#aceite-da-tec03).
+**Concluída e aprovada pelo administrador em 22/12/2026.** O atalho `Backup Bolão.command` na Mesa do MacBook reutiliza o mecanismo M6.1 e preserva o original local. A restauração isolada da cópia baixada do OneDrive foi validada sem divergências, sem alterações na produção ou na infraestrutura e sem custo adicional. Consulte o [registro de aceite](Operacao_e_Recuperacao.md#aceite-da-tec03).
 
 ### TEC11 — Correção de vulnerabilidades e atualização de dependências
 
@@ -112,21 +179,9 @@ Aplicar uma máscara compartilhada aos campos monetários, com digitação em ce
 - **Qualidade.** Os 119 testes automatizados passaram. O GitHub Actions Quality aprovou integralmente o [PR #1](https://github.com/MateusLauriano/bolao-manager/actions/runs/51213029158) e a [`main` após o merge](https://github.com/MateusLauriano/bolao-manager/actions/runs/51213882049).
 - **Produção.** O [deploy manual no Render](https://dashboard.render.com/web/srv-dc4vd249v7es738io9k0/deploys/dep-dclht8mc6qcc73dbptag) do commit `8f8999f76f229bb157c442ec54ca7000e101ae52` atingiu o estado Live. O endpoint `/api/health` respondeu com HTTP 200. A intervenção preservou as regras financeiras, a autenticação, as permissões e o banco de dados, sem migrations.
 
-## Pendências técnicas
+## Pendências técnicas sem identificador histórico recuperado
 
-| ID    | Pendência                                                                                                                                                                                                                                                                                                                                                       |
-| ----- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TEC01 | Confirmar a retenção nativa efetivamente disponível no Neon.                                                                                                                                                                                                                                                                                                    |
-| TEC02 | Evolução futura — automatizar integralmente a geração, a verificação e o armazenamento independente do backup criptografado.                                                                                                                                                                                                                                    |
-| TEC04 | Validar a identificação segura do IP de origem no Render e a separação dos limites de autenticação. Com a lista de proxies confiáveis vazia, o IP do proxy pode agrupar acessos legítimos. Os limites padrão são 20 solicitações de código e 60 verificações por IP por hora. Distribuir os primeiros acessos enquanto persistir esse risco de disponibilidade. |
-| TEC05 | Avaliar autenticação em duas etapas para a administração.                                                                                                                                                                                                                                                                                                       |
-| TEC06 | Medir o tempo completo de recuperação do serviço, incluindo acesso à cópia, restauração, reconfiguração e validação.                                                                                                                                                                                                                                            |
-| TEC07 | Monitorar os limites dos planos gratuitos do Render e do Neon e reavaliar a disponibilidade se o uso mudar.                                                                                                                                                                                                                                                     |
-| TEC08 | Avaliar desempenho e escalabilidade conforme o uso, incluindo inicialização a frio e impacto da concorrência.                                                                                                                                                                                                                                                   |
-| TEC09 | Atualizar a cadeia de build da PWA para tratar os achados moderados remanescentes da auditoria npm.                                                                                                                                                                                                                                                             |
-| TEC10 | Evolução futura de baixa prioridade — avaliar a integração da geração e do download do backup criptografado à interface administrativa. A recuperação permanece externa.                                                                                                                                                                                        |
-
-### Pendências técnicas sem identificador histórico recuperado
+As seis ações abaixo permanecem pendentes, com prioridade não documentada.
 
 - **HTTP 401 no piloto:** investigar as oito respostas observadas na M9.5.8. A causa permanece indeterminada. Se ocorrer novamente, correlacionar horário, rota e contexto de autenticação sem registrar segredos.
 - **Sessões após desativação emergencial:** validar o bloqueio enquanto o acesso estiver desabilitado e o comportamento de sessões e códigos anteriores após reativação. Verificar quando é necessária revogação persistente.
@@ -135,9 +190,9 @@ Aplicar uma máscara compartilhada aos campos monetários, com digitação em ce
 - **Infraestrutura:** documentar as regiões ativas do Render e do Neon.
 - **Banco de dados:** avaliar a separação dos papéis de aplicação e migração conforme a ADR.
 
-### TEC09 — Vulnerabilidades residuais na cadeia de build da PWA
+## TEC09 — Vulnerabilidades residuais na cadeia de build da PWA
 
-**Aberta.** Permanecem quatro apontamentos moderados em `glob`, `minimatch`, `workbox-build` e `vite-plugin-pwa`. O Workbox 7.4.1 ainda exige `glob` ^11.0.1, sem correção nessa linha. O plugin 2.0.0 mantém essa cadeia.
+**Aberta.** Na última auditoria registrada, permaneceram quatro apontamentos moderados em `glob`, `minimatch`, `workbox-build` e `vite-plugin-pwa`. O Workbox 7.4.1 ainda exige `glob` ^11.0.1, sem correção nessa linha. O plugin 2.0.0 mantém essa cadeia.
 
 - **`glob` 11.1.0 via `workbox-build`.** Os avisos de severidade moderada tratam de varredura de arquivos que pode continuar após cancelamento e de exclusões absolutas que podem falhar para determinados diretórios de build. Os efeitos possíveis são consumo excessivo de recursos ou inclusão indevida de arquivos no artefato. As regras de seleção e os caminhos do build do projeto são definidos no repositório. [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) e [GHSA-c6wh-w8c3-cv3g](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g).
 - **`minimatch` 10.2.6 via `glob` do Workbox.** Os avisos moderados tratam de consumo excessivo de recursos ao processar certos padrões e de correspondência incorreta de padrões escapados. O uso identificado está nas ferramentas de build, com padrões de cache definidos no projeto. O `minimatch` de produção é resolvido separadamente. [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) e [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4).
@@ -145,3 +200,9 @@ Aplicar uma máscara compartilhada aos campos monetários, com digitação em ce
 - **`minimatch` 11.0.9 via `typescript-eslint`.** A TEC11 atualizou essa cópia para 11.0.22 e eliminou o aviso de interferência no cache na auditoria da TEC11. A cadeia do Workbox continua pendente. [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w).
 
 O [guia operacional](Operacao_e_Recuperacao.md) mantém os procedimentos vigentes de backup, recuperação e desativação emergencial.
+
+## Contagem da revisão D.7
+
+44 demandas numeradas. Por categoria, 16 FUN, 12 UX e 16 TEC. Por situação, 19 concluídas (sete com ressalva histórica), 10 pendentes, 14 em avaliação e 1 com planejamento autorizado. Nenhuma registrada em implementação, implementada aguardando validação ou publicação, cancelada ou substituída. Por prioridade, 1 crítica já concluída, 5 altas, 1 média, 1 baixa e 36 sem classificação documentada.
+
+As quatro fases de FUN15 não contam em separado. As seis pendências técnicas sem ID histórico permanecem separadas e fora dos totais para evitar atribuições e duplicidades.

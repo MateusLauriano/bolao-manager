@@ -1,56 +1,94 @@
-# Architecture Decision Record (ADR) --- Bolão Manager
+# Bolão Manager — Architecture Decision Record (ADR)
 
-Versão 2.1 \| 27/11/2026 \| Decisões de arquitetura consolidadas Substitui ADR v1 (SQLite/Railway/R2). EN e SFS v2.1 são referências funcionais.
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · Revisão documental D.7 de 26/12/2026**
 
-## 1. Contexto e baseline
+Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) é normativa e a [SFS](Especificacao_Funcional_SFS.md) define os critérios de aceite. Esta revisão descreve a implementação em `9613092` e o ambiente registrado, sem atestar o estado remoto. Salvo indicação de histórico, risco ou pendência, as decisões estão adotadas.
 
-M0 concluída conforme relatório do Codex: commit 32fea0480714e6c8d9ba8c77a16fd49f15785c82 em origin/main, árvore limpa, testes e auditorias npm aprovados. Node 24.13.0; @fastify/static 11.0.0, drizzle-orm 0.45.4, zod 4.6.7, vitest 5.1.2 reportados. Verificar package.json/lockfile reais antes de modificar; não atualizar indiscriminadamente. Docker não validado localmente anteriormente. Identidade Git automática: configurar futuramente sem reescrever histórico.
+## 1. Histórico das decisões
+
+| Marco | Decisão e consequência |
+| --- | --- |
+| ADR v1 e M0 (`32fea04`) | SQLite, Railway e R2 pertencem à proposta substituída. A base inicial não é referência para versões atuais de pacotes. |
+| M0.2 e M0.3 (`1ad246d`, `fe36f6b`) | A experiência foi aprovada com dados fictícios antes da persistência. O adaptador demonstrativo continua disponível em desenvolvimento. |
+| M1 (`c80f38b`) | PostgreSQL substituiu SQLite sem conversão de dados reais. Driver pg, bloqueio por bolão e sessões persistidas foram adotados. |
+| M4.2 (`db8e610`) | Obrigações separaram a compra do débito em caixa. A leitura preserva o legado anterior. |
+| M8.2, FUN13 e M9 (`ea5523e`, `3f47980`, `1224f45`) | PWA, corte temporal independente de estado, identidade individual e consultas privadas. |
+| FUN16 (`43dd02c`) | A projeção passou a descontar VP. A fórmula anterior fica restrita à interpretação histórica e ao rollback (§17). |
 
 ## 2. Arquitetura
 
-Monólito modular TypeScript strict: React/Vite SPA servida pelo Fastify no mesmo serviço Render, API /api, HTTPS e mesma origem. PostgreSQL Neon separado. Domínio independente de HTTP, React e ORM; casos de uso orquestram transações; infraestrutura implementa repositórios; contratos Zod compartilhados. Sem microsserviços, filas ou cache distribuído no MVP. Preservar estrutura existente src/client, src/server, src/contracts, src/infrastructure e testes; adaptar conforme inspeção do repositório. UI Tailwind/shadcn/Radix, TanStack Query, Router e RHF conforme necessidade e dependências existentes; Pino, date-fns/Intl pt-BR. GitHub Actions, Vitest, Testing Library, Playwright. Dockerfile mantido como opção reproduzível, não obrigatório para protótipo.
+Monólito modular em TypeScript estrito. O Fastify serve a aplicação React/Vite e a API `/api` na mesma origem HTTPS. O cliente em `src/client` usa TanStack Query. Os contratos compartilhados e a validação Zod ficam em `src/contracts`. As rotas em `src/server` coordenam autorização e casos de uso. O domínio em `src/domain` calcula planos e efeitos sem depender de React, HTTP ou ORM. Persistência, segurança, configuração e e-mail ficam em `src/infrastructure`.
 
-## 3. Protótipo antes da persistência
+Um serviço e um PostgreSQL separado permitem que a confirmação financeira seja atômica, sem coordenação distribuída. Não há fila de escritas offline, microsserviços ou cache distribuído. Consultar `.nvmrc`, `package.json` e `package-lock.json` para reprodução das versões. O Dockerfile integra o repositório. A demonstração local dispensa Docker.
 
-M0.2 usa interface definitiva com adaptador de dados fictícios local e contratos compartilhados. Simulações mínimas para UX, sem duplicar regras de domínio completas. Modo demo explícito, reinício de fixtures, sem acesso a banco remoto ou credenciais. Separar adaptadores mock/API; produção não pode habilitar mock inadvertidamente. Na M0.3, o administrador aprovou a experiência do protótipo. Os atalhos do dashboard reutilizam os formulários e a prévia do mesmo adaptador. As regras financeiras aprovadas na EN e SFS incluem alerta para devolução com saldo resultante negativo, bloqueio de data efetiva futura e estorno coletivo apenas integral. Correções pontuais usam ajustes individuais e lançamentos bancários conforme necessário. Nenhuma publicação Render/Neon até validação local integrada.
+## 3. Demonstração e validação
+
+O cliente escolhe o adaptador fictício apenas em desenvolvimento com `VITE_DEMO=1`. Mantém dados reiniciáveis em memória, sem credenciais reais ou banco remoto. Atalhos e telas reutilizam formulários e prévias. O build de produção exclui o adaptador. A aprovação visual da M0.3 não substitui testes de transação, autorização ou persistência. Ver [README](../README.md) e SFS §10.
 
 ## 4. Persistência PostgreSQL
 
-Remover better-sqlite3 e adaptador SQLite em M1; não migrar dados inexistentes. Drizzle PostgreSQL com driver node-postgres (proposta técnica), pool limitado e TLS conforme Neon. DATABASE_URL em segredo; conexão direta separada para migrations quando necessário. Desenvolvimento/testes em PostgreSQL local ou ambiente descartável isolado; CI com serviço PostgreSQL, nunca produção. Modelo lógico: administradores, bolões, vínculo administrador/bolão, sessões, participantes, jogos, snapshot jogo-participante, operações financeiras, lançamentos individuais, lançamentos bancários, movimentações de obrigações por jogo, beneficiários de crédito coletivo, referências de estorno, eventos de auditoria, configurações PIX e chaves de idempotência. IDs estáveis; tenant_id/bolao_id obrigatório em entidades de negócio, FKs compostas quando necessário para impedir referências cruzadas. Unicidade de nome normalizado por bolão. Sem cadastro público no MVP. Centavos em BIGINT ou equivalente inteiro seguro, limites explícitos e serialização sem perda; datas efetivas DATE, registros timestamptz. Saldos derivados de lançamentos imutáveis; não manter saldo mutável como fonte de verdade. Índices por bolão, participante, jogo, data e estado.
+Drizzle ORM e node-postgres usam até cinco conexões por processo. O ambiente registrado usa PostgreSQL no Neon com TLS e verificação de identidade. Proteger `DATABASE_URL` e usar conexão direta para migrations, com `MIGRATION_DATABASE_URL` quando distinta. A separação efetiva de papéis continua em avaliação. Desenvolvimento e CI usam bancos isolados, descartáveis quando aplicável.
+
+O modelo inclui administradores, vínculos a bolões, sessões, participantes, jogos e seus snapshots, operações, lançamentos individuais e bancários, obrigações, referências de estorno, PIX, auditoria e idempotência. A composição de um coletivo é recuperada dos lançamentos originais. Identificadores estáveis e `pool_id` delimitam os registros de negócio. Consultas filtram por escopo e chaves estrangeiras compostas impedem vínculos cruzados nas relações protegidas. Nome normalizado e e-mail têm unicidade por bolão. Não há cadastro público.
+
+Centavos são inteiros exatos no domínio e no PostgreSQL, convertidos para inteiros seguros na API. Os saldos derivam dos lançamentos imutáveis. Datas efetivas usam `DATE` e instantes de registro usam `timestamptz`. Datas civis são interpretadas em America/Sao_Paulo.
 
 ## 5. Transações e concorrência
 
-Uma transação por caso de uso financeiro, incluindo auditoria e idempotência. Serializar mutações do mesmo bolão mediante lock transacional na linha do bolão (proposta simples para MVP); revalidar estado, snapshot e limites dentro da transação. Constraints para unicidade, valores e referências; estornos cumulativos verificados sob lock. Prévia desatualizada retorna conflito. Não confiar em valores calculados pelo cliente. Testar rollback e concorrência real PostgreSQL.
+O servidor recalcula os efeitos na confirmação. O token da prévia vincula bolão, administrador, revisão, operação e dia local. Alteração desses dados exige nova prévia. Em [runPoolMutation](../src/infrastructure/persistence/transaction.ts), a transação bloqueia a linha do bolão com `FOR UPDATE` e revalida o vínculo administrativo. Isso serializa as escritas do mesmo bolão, com custo de espera sob concorrência.
+
+A chave de idempotência é delimitada por bolão e operação. A mesma chave e o mesmo conteúdo canônico devolvem o resultado gravado. Conteúdo diferente gera conflito. Uma mutação nova revalida as regras sob bloqueio e grava os efeitos, a auditoria e o resultado idempotente na mesma transação. Falha parcial deve reverter o conjunto. As restrições do banco complementam as verificações de elegibilidade, snapshot e limites cumulativos.
 
 ### M4.2 — Obrigação financeira por jogo
 
 O histórico imutável de obrigações usa a chave composta bolão, operação e jogo, com chaves estrangeiras que garantem o mesmo bolão. Cada lançamento armazena o delta em centavos. A finalização constitui o custo original. A correção grava o delta para o novo custo. A baixa e o estorno geram deltas opostos por jogo e um único lançamento bancário consolidado por operação. O estorno preserva uma referência à baixa original.
 
-FA é a soma do histórico de obrigações; SB e SC vêm dos respectivos extratos. A baixa e o estorno atualizam o estado do jogo na mesma transação, preservando a data de encerramento e o snapshot. O lock por bolão serializa alterações e o token vincula a prévia à revisão e à seleção. Uma mudança de revisão exige nova prévia. O retorno idempotente reaproveita a confirmação original. Lançamentos bancários legados mantêm o histórico da M4.1. Finalizações antigas sem obrigação aparecem como Baixado e ficam fora dos novos fluxos de baixa e estorno.
+FA é a soma do histórico de obrigações. SB e SC vêm dos respectivos extratos. A baixa e o estorno atualizam o estado do jogo na mesma transação, preservando a data de encerramento e o snapshot. O lock por bolão serializa alterações e o token vincula a prévia à revisão e à seleção. Uma mudança de revisão exige nova prévia. O retorno idempotente reaproveita a confirmação original. Lançamentos bancários legados mantêm o histórico da M4.1. Finalizações antigas sem obrigação aparecem como Baixado e ficam fora dos novos fluxos de baixa e estorno.
 
 ## 6. Migrações
 
 Drizzle migrations versionadas, imutáveis após aplicação. Revisar SQL, executar em banco isolado, backup antes de mudanças destrutivas, bloquear deploy se falhar. Não executar migrations concorrentes em cada instância. Separar credenciais de aplicação e migração quando viável. Não usar push de schema indiscriminado em produção.
 
+| Migration | Responsabilidade |
+| --- | --- |
+| `0000_foundation` | Estrutura inicial e escopo por bolão |
+| `0001_immutable_history` | Histórico imutável, proteção contra exclusão e preservação de snapshot |
+| `0002_pool_revision` | Revisão para controle das prévias |
+| `0003_unique_game_events` | Unicidade de eventos de jogos |
+| `0004_game_obligations` | Movimentações de obrigação e estado Baixado |
+| `0005_participant_email_unique` | Unicidade de e-mail no bolão |
+| `0006_participant_auth` | Códigos, sessões, último acesso e limites |
+| `0007_game_forecast` | Previsão não negativa com padrão zero |
+
+Ver [SQL versionado](../drizzle/) e [ordem das migrations](../drizzle/meta/_journal.json). A versão de referência requer as oito migrations. A implantação deve respeitar a compatibilidade de leitura e escrita, inclusive com funcionalidades desativadas.
+
 ## 7. Hospedagem e ambientes
 
-Render Web Service exclusivo do Bolão Manager; Neon projeto/banco exclusivo, sem compartilhar banco ou segredos do financeiro existente. Usar contas já disponíveis. Serviço único serve build estático e API, bind 0.0.0.0 e PORT fornecida pelo host; health check sem dados sensíveis, readiness de banco conforme necessidade. GitHub main protegido por verificações; deploy somente após aprovação local, CI e migrations. Configurar região próxima entre serviços. Não pressupor plano gratuito, preço, retenção, disponibilidade de pre-deploy ou limites: verificar na M5 antes de contratar. Sem recursos remotos antes do gate local.
+A topologia registrada usa um Render Web Service exclusivo e banco Neon separado. O serviço atende em `0.0.0.0` na porta configurada pelo host. A verificação de saúde não expõe dados privados nem substitui a conferência do banco. A publicação registrada da FUN16 foi manual, com implantação automática desativada. Exigir autorização, revisão do SHA, CI, backup prévio e migrations aplicáveis. O registro de uma publicação não comprova a configuração remota atual.
 
 ## 8. Segurança
 
-Admin único provisionado por procedimento seguro; senha com Argon2id, sem senha padrão ou segredo em git. Sessão opaca aleatória, armazenar hash do token no banco, expiração e revogação/logout; cookie HttpOnly, Secure em produção, SameSite Strict; proteção CSRF para mutações, validação de origem, rate limit login e erros genéricos. Escopo do bolão derivado de sessão e autorização no servidor em toda consulta/mutação; testes de isolamento com dois bolões fictícios. HTTPS, CORS restrito, validação Zod, cabeçalhos seguros. Não registrar tokens, senhas, contatos, PIX ou payload financeiro sensível em logs técnicos. Dados reais fora de fixtures, Git e ambientes de teste.
+Admin único provisionado por procedimento seguro. Senha com Argon2id, sem senha padrão ou segredo em git. Sessão opaca aleatória, armazenar hash do token no banco, expiração e revogação/logout. Cookie HttpOnly, Secure em produção, SameSite Strict. Proteção CSRF para mutações, validação de origem, rate limit login e erros genéricos. Escopo do bolão derivado de sessão e autorização no servidor em toda consulta/mutação. Testes de isolamento com dois bolões fictícios. HTTPS, CORS restrito, validação Zod, cabeçalhos seguros. Não registrar tokens, senhas, contatos, PIX ou payload financeiro sensível em logs técnicos. Dados reais fora de fixtures, Git e ambientes de teste.
+
+A sessão administrativa expira em oito horas. O login conta tentativas em memória por processo, em janelas de 60 segundos, com até cinco tentativas por `request.ip`, limite de quatro verificações simultâneas e proteção de capacidade do conjunto de endereços. Reinícios não preservam esses contadores. O participante usa limites persistentes (§14). A identificação do IP real e a separação dos clientes no Render ainda exigem validação (TEC04). Não presumir que o endereço do proxy identifica o usuário final.
 
 ## 9. Backup e recuperação
 
-Backup nativo Neon conforme retenção efetivamente contratada; complementar com pg_dump criptografado em armazenamento independente se necessário. Sem telas ou JSON customizado. Proposta de objetivo inicial: RPO até 24h, RTO até 4h, sujeitos à validação de custo e teste. Documentar frequência, retenção, responsáveis, credenciais e procedimento. Restaurar em banco separado, verificar schema, contagens, saldos, referências e login antes de trocar conexão. Backup pré-migração e pré-carga. Não afirmar recuperação garantida sem ensaio.
+O responsável executa o backup manual M6.1 por ferramenta externa ao Git. O lançador resolve caminhos relativos. O fluxo utiliza PostgreSQL 17, dump lógico cifrado, registro de verificação, restauração isolada e cópias local e no OneDrive pessoal. A sincronização exige conferência independente. O DMG do projeto e o histórico Git têm finalidade distinta do backup do banco. O inventário operacional privado, na pasta superior ao repositório, localiza os utilitários e registra a reversão do ambiente.
+
+O RPO de até 24 horas depende da rotina manual. O RTO de até quatro horas continua sem medição integral (TEC06). A retenção nativa do Neon aguarda confirmação (TEC01). Fazer backup antes de carga ou mudança de schema. Usar o utilitário e o checkout compatíveis com a captura, pois o M6.1 compara hashes e datas das migrations com o diário local. Validar em banco separado estrutura, vínculos, contagens, indicadores e login antes de trocar a conexão. Papéis globais, segredos e configuração externa exigem recuperação própria. Ver [procedimento operacional](Operacao_e_Recuperacao.md#recuperação).
+
+**TEC12 e AUD-01 encerradas em 26/12/2026.** O M6.1 compara o journal local, datas e hashes SQL com as sequências conhecidas e verifica estados, coluna e restrição de previsão no PostgreSQL. Nas sequências completas de 0000 até 0004, 0005 ou 0006 usa D = SB − FA − SC. Com 0007 usa D = SB − FA − SC − VP, somando apenas jogos abertos, sem corte por sorteio. Os cálculos usam centavos inteiros. O inventário SQL e a validação pela API local foram adequados juntos.
+
+O formato cifrado foi preservado. Em resumos antigos pós-0007 sem VP, a comparação reproduz a fórmula da época e confere o inventário completo, inclusive hashes das linhas. VP e D são recalculados na restauração. O Python exige o relatório financeiro nas novas execuções da TEC03. Estrutura incompatível ou migration desconhecida interrompe a operação. Avaliar e ensaiar a compatibilidade antes de qualquer evolução do schema. Ver [aceite e reversão](Operacao_e_Recuperacao.md#aceite-da-tec12).
 
 ## 10. Testes e observabilidade
 
-Unitários domínio, integração PostgreSQL real isolado, contratos HTTP, E2E desktop e iPhone. Testar autorização, idempotência, rollback, concorrência, centavos, estados e estornos. CI: npm ci, format:check, lint, typecheck, testes, build, E2E e npm audit de produção/total; avaliar achados, bloquear críticos/altos não resolvidos. Pino estruturado com request ID, status, latência e erros sanitizados; auditoria negocial separada e imutável. Sem Sentry obrigatório.
+Vitest cobre domínio, contratos e integração com PostgreSQL isolado. Playwright cobre a experiência demonstrativa, a API local e a PWA. A CI inclui instalação pelo lockfile, formatação, lint, tipos, testes, build, inspeção de produção e auditorias npm. A suíte PWA exige `npm run test:e2e:pwa` após o build e a verificação de produção. O comando `test:all` sozinho não a inclui. Exercitar também concorrência, estornos, rollback, isolamento e idempotência. Os logs técnicos registram estado HTTP e latência, com erros sanitizados. A auditoria negocial imutável permanece separada. A API envia `Cache-Control: no-store`.
 
 ## 11. Evolução e riscos
 
-Isolamento por bolão desde M1, sem implementar multiusuário público. Sem escrita offline. Riscos: cold start, limites de pool, indisponibilidade de provedor, restauração não testada, erros de concorrência e exposição de dados. Mitigar com pool limitado, transações, testes, backup, mensagens de indisponibilidade e segredos isolados. Render/Neon substituíveis via adaptadores e PostgreSQL padrão. Decisões técnicas propostas nesta ADR: driver pg, lock por bolão, sessão persistida, objetivos RPO/RTO; validar na implementação. Custos, retenção e recursos comerciais não verificados nesta revisão.
+O isolamento permite evoluir sem habilitar gestão pública de vários bolões. Monitorar partida a frio, contenção, volume da consulta administrativa, limites de conexões, indisponibilidade dos provedores e exposição de dados. A recuperação do serviço completo, regiões dos provedores, retenção de dados, validade do OAuth, ocorrências HTTP 401 do piloto e desativação emergencial permanecem temas de acompanhamento. O último registro da TEC09 indica quatro alertas moderados de desenvolvimento relacionados à PWA. Consultar o [Backlog](Backlog_Evolutivo.md) antes de tomar esses registros históricos como diagnóstico atual.
 
 ## 12. M9.0 — Envio de e-mails
 
@@ -88,4 +126,26 @@ A área usa um cliente de consultas em memória dedicado à sessão, com identif
 
 Eventos de login/logout entre abas da mesma origem usam BroadcastChannel com uma mensagem sem identificadores ou segredos. Cada aba do aplicativo reabre o shell e resolve sua própria sessão. O evento de saída de página oculta a tela anterior e uma restauração por cache de navegação recarrega o shell antes de reapresentar dados. A interface do participante é desmontada ao detectar a perda de conexão e a restauração da conexão revalida sua sessão. A administração preserva na aba atual um formulário já em edição, com confirmação bloqueada offline e sem reenvio automático. O backend continua sendo a autoridade para expiração, revogação e titularidade. Na ausência de BroadcastChannel, a revalidação depende de foco, navegação ou nova requisição.
 
-A compatibilidade de rollback da M9.5 é assimétrica. As estruturas da 0006 são aditivas. O índice da 0005 impõe unicidade mesmo para o binário anterior, que pode exibir um erro genérico diante do conflito. Manter o schema e reverter a aplicação preserva movimentações posteriores ao backup. A versão atual exige que 0005 e 0006 estejam aplicadas antes de assumir o tráfego, inclusive se o login de participantes estiver desabilitado.
+O service worker gerado pelo Workbox mantém recursos públicos em precache, com fallback de navegação restrito à raiz. A API e os dados privados não integram o cache persistente. O cliente de produção registra `/sw.js` com `updateViaCache: 'none'` e solicita nova verificação ao voltar à aba. Uma versão em espera gera aviso para encerrar a aplicação e as abas, sem ativação forçada durante o uso. A inicialização consulta primeiro a sessão administrativa e, fora de `/administrador`, resolve o acesso individual quando não há administrador autenticado. Os estados de espera, falha e recuperação seguem a SFS §2.
+
+### Compatibilidade da M9
+
+A compatibilidade de rollback da M9.5 é assimétrica. As estruturas da 0006 são aditivas. O índice da 0005 impõe unicidade mesmo para o binário anterior, que pode exibir um erro genérico diante do conflito. Manter o schema e reverter a aplicação preserva movimentações posteriores ao backup. A versão da M9 exige que 0005 e 0006 estejam aplicadas antes de assumir o tráfego, inclusive se o login de participantes estiver desabilitado.
+
+## 17. FUN16 — Projeção financeira e rollback
+
+A migration 0007 acrescenta `games.forecast_cents` como `bigint NOT NULL DEFAULT 0`, com restrição de não negatividade. O valor é atributo do jogo, separado das contribuições e do custo real. O [contrato de projeção](../src/contracts/projection.ts) soma somente jogos em andamento, inclusive após o corte da FUN13. **D = SB − FA − SC − VP**. A prévia subtrai de VP a previsão elegível anterior e soma a previsão elegível após a mudança. A finalização ou o cancelamento retira a previsão do total e mantém o valor no histórico. A API do participante exclui a previsão.
+
+O rollback ensaiado para `8f8999f` mantém a 0007 aplicada e preserva os valores existentes. Esse binário ignora VP ao calcular a diferença. Antes de usar o indicador antigo, apurar VP em aberto e descontá-lo uma única vez. Não desfazer a migration nem substituir o banco por uma cópia anterior como rotina de rollback. Ver [registro da FUN16](Backlog_Evolutivo.md#fun16--previsão-de-custos-dos-jogos-em-andamento).
+
+## 18. Auditoria e rastreabilidade da D.2
+
+Os eventos são gravados na transação da mutação com ator, bolão, instante, entidade, referências e detalhes. O histórico protegido pela migration 0001 e os deltas de obrigação da 0004 preservam a origem dos efeitos. A consulta ordena por registro e ID. Essa ordenação de apresentação, isoladamente, não prova a sequência causal.
+
+| Decisão | Implementação observada e consequência |
+| --- | --- |
+| DN-01 | Em [domínio](../src/domain/bolao.ts), o bloqueio de futuro é geral e o estorno de baixa verifica a data original. Falta comparar a data efetiva do original em `reverse` e `reverseCollective`, sem reescrever operações antigas. |
+| DN-02 | `obligationPlan` usa a data da constituição, exige Finalizado e grava o delta. A [persistência](../src/infrastructure/persistence/bolao.ts) recompõe o custo a partir do evento inicial e das correções. |
+| DN-03 | O [contrato](../src/contracts/bolao.ts) aceita ausência de `forecast`. Hoje o domínio aplica zero também na edição. Preservar o valor anterior na omissão e diferenciar limpeza explícita no cliente, na API e nos testes. |
+| DN-04 | A [confirmação](../src/server/bolao.ts) registra deltas de SB, FA e SC e estados pertinentes, inclusive alterações de jogo. Avaliar se é possível reconstruir antes, depois e delta dos cinco indicadores por operação. Demonstrar a ordem confiável, os vínculos e os limites do legado antes de decidir por persistência adicional. Sem duplicação obrigatória, nova interface, lançamentos fictícios ou alteração retroativa. |
+| DN-05 | Cadastro e encerramento derivam de instantes de registro do jogo. Sorteio e data efetiva são independentes. O filtro de baixa usa o encerramento de jogos finalizados. O extrato usa a data efetiva e a auditoria o instante gravado. A FUN13 reutiliza o corte de São Paulo. Não foram identificados campos adicionais necessários. |

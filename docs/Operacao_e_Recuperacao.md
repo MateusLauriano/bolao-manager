@@ -1,104 +1,41 @@
 # Operação e recuperação do Bolão Manager
 
-## Encerramento do MVP
+Manual vigente · D.7 · 26/12/2026. O proprietário autoriza mudanças, acompanha a janela e decide a retomada. Consulte o [Plano](Plano_Implementacao_MVP.md) para a cronologia e o [Backlog](Backlog_Evolutivo.md) para pendências. Os procedimentos abaixo não certificam o estado remoto atual.
 
-O MVP foi aceito em 28/11/2026. M0 a M4 entregaram a fundação, a gestão de participantes e jogos, os lançamentos, as obrigações e sua baixa e estorno. A M5 publicou a aplicação e verificou seu funcionamento com dados fictícios.
+## Ambiente e configuração
 
-| Etapa | Aceite                                                                                                                                                                                 |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| M6.1  | Backup criptografado da base fictícia e restauração isolada validados.                                                                                                                 |
-| M6.2  | Controles de acesso, sessão e origem validados. Conexão de aplicação configurada com TLS e verificação de certificado e hostname. Risco temporário de disponibilidade do login aceito. |
-| M6.3  | Limpeza transacional dos dados fictícios após ensaio de rollback e verificação das proteções.                                                                                          |
-| M6.4  | Administrador e bolão definitivos provisionados. Login, logout e dashboard vazio verificados.                                                                                          |
-| M6.5  | Carga inicial executada em transação e conciliada após o commit. Baixa e estorno ensaiados em ambiente local.                                                                          |
-| M6.6  | Conferência visual na aplicação publicada aprovada pelo proprietário.                                                                                                                  |
-| M6.7  | Backup criptografado da base real restaurado, conciliado com a origem e validado pela API local autenticada.                                                                           |
+O GitHub mantém o código e a CI Quality. No Render, um serviço Docker com Node executa Fastify, entrega a aplicação React compilada pelo Vite e atende a API na mesma origem HTTPS. O servidor usa Drizzle e pg para acessar o PostgreSQL do Neon com TLS verificado. Só o backend envia códigos pela Gmail API. A PWA depende da rede para dados privados. OneDrive e Mac fazem parte da recuperação externa.
 
-## Backup operacional
+- Produção requer `NODE_ENV=production`, `DATABASE_URL` da aplicação e `APP_ORIGIN` com origem HTTPS exata sem caminho ou barra final. Confira `PORT` do host, `HOST` (padrão de produção `0.0.0.0`) e `LOG_LEVEL` opcional. Confira a configuração M9 abaixo. Não habilite demonstração em produção.
+- Reserve `MIGRATION_DATABASE_URL` direta para migrations autorizadas em ambiente separado. Confirme destino e privilégios antes da execução, pois a ausência dessa variável pode levar ao uso de `DATABASE_URL`. Não exponha credenciais em variáveis do cliente, comandos, Git, logs ou capturas.
+- Consulte a conexão no painel protegido do Neon e a configuração do serviço no Render. A referência OAuth local é o Chaves do macOS, conforme M9.0.2 na raiz privada. Senhas administrativas, fatores de recuperação e frases das cópias exigem custódia independente pelo proprietário. Verifique acesso sem transcrever valores.
+- Nos planos gratuitos, preveja suspensão por inatividade, demora na primeira requisição e limites de computação, armazenamento, conexões e compilação. Confira consumo e regiões nos painéis antes da janela. Não conte com disco do serviço para persistência, disponibilidade contínua ou retenção nativa ainda não confirmada (TEC01). Gmail compartilha cotas com outros envios. Verifique espaço e sincronização do OneDrive.
 
-O proprietário executa e confere os backups. O cumprimento do **RPO de até 24 horas** depende da execução manual. Faça um backup ao encerrar cada dia com movimentação e antes de mudanças de schema ou operações destrutivas. Se houver operações contínuas, mantenha o intervalo entre cópias em até 24 horas.
+## Desenvolvimento e validação
 
-O **RTO de até quatro horas** inclui obter a cópia, restaurar o banco, reconfigurar o acesso e validar o serviço. O tempo integral de recuperação ainda não foi medido. A TEC06 permanece pendente. Cronometre o processo completo periodicamente e após mudanças relevantes.
+1. No Mac, abra `bolao-manager/` na raiz oficial, sem segredos remotos no ambiente. Use Node 24.13.0 (`nvm use`), npm 11, `npm ci` pelo lockfile e PostgreSQL 17 via Homebrew para persistência. Para o atalho, confira também Python 3, Terminal e os caminhos do inventário externo.
+2. Para demonstração em memória, rode `npm run dev:demo`, abra localhost:5173 e entre como administrador. Recarregar reinicia os dados. Para persistência fictícia, rode `npm run local:validation -- up`, abra localhost:5174 e use a senha gerada para admin-ficticio. Teste lançamento, extrato, jogo e PIX. Pare com Ctrl+C e repita para conferir persistência. Use `reset` somente com a instância fictícia parada e descartável.
+3. Em Wi-Fi privado, reinicie com `npm run local:validation -- up "http://IP_DO_MAC:5174"`, substituindo o IP nos dois dispositivos. Confira no Safari do iPhone navegação, teclado, filtros e cópia manual quando HTTP limitar a área de transferência. Para códigos fictícios use `npm run local:participant` conforme o [README](../README.md). HTTP local não valida instalação e atualização da PWA em HTTPS.
+4. Siga o [roteiro de verificações](../README.md#verificações). Use `TEST_DATABASE_URL` no banco postgres de outra instância descartável em loopback com CREATEDB. Execute `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test` (unitários e integração), `npx playwright install chromium webkit`, `npm run test:e2e` e `npm run test:e2e:real` (API local). Complete com `VITE_DEMO=1 npm run build`, `npm run test:production`, `npm run test:e2e:pwa`, `npm exec drizzle-kit check` e as duas auditorias npm do README. Encerre a instância mesmo em falha. Registre desvios e acompanhe TEC09.
+5. Trabalhe em branch a partir da base conferida. Revise `git status -sb`, arquivos novos, `git diff`, `git diff --check` e `git diff --cached` após selecionar arquivos. Com autorização, faça commit coeso, envie a branch, abra PR com testes, riscos e reversão. Revise Quality no PR e após integração na main. Testes locais não autorizam publicação.
 
-1. Na Mesa do MacBook, abra `Backup Bolão.command` com dois cliques. O atalho executa o modo `backup` do utilitário M6.1 com PostgreSQL 17, fora do Git. O modo `backup-base-real` é específico da posição inicial da M6.7.
-2. No Neon, selecione a branch e o banco esperados e copie a conexão direta com pooling desativado. Informe a URL e confirme a frase-senha nos campos ocultos do Terminal. A captura e o dump usam o mesmo snapshot e TLS verificado. O utilitário criptografa o dump completo com AES-256-GCM antes da gravação. Quando solicitado, informe o login e a senha administrativos para validar a restauração local.
-3. Aguarde a mensagem de sucesso. O atalho preserva o arquivo `.m61` e seu registro `.m61.verificacao.json` em `~/Backups/Bolao Manager`. Após a validação, copia somente o par da execução atual para `OneDrive-Pessoal/Backups/Bolao Manager` e confere o SHA-256 de ambos.
-4. Confirme a presença dos dois arquivos na interface web do OneDrive pessoal. A gravação na pasta local não comprova a sincronização na nuvem.
-5. Mantenha a pasta privada e guarde a frase-senha separadamente. Conserve as sete últimas cópias diárias e quatro cópias semanais validadas, além das referências de migrações. Revise mensalmente o acesso aos arquivos, à frase-senha e às instruções.
+## Publicação manual no Render
 
-## Recuperação
+1. Registre responsável, horário e fuso, autorização, SHA completo da main candidata e Quality verde desse SHA. Identifique no Render a revisão em execução, artefato anterior disponível e configuração a recompor. A última publicação documentada é `43dd02c` (FUN16). Confirme no painel. Mantenha **Auto-Deploy desativado**.
+2. Compare journal, SQL e migrations aplicadas. Ensaie em cópia isolada a versão nova e a de rollback contra o schema resultante. Registre também a compatibilidade durante a transição. Se houver risco de escrita incompatível, alteração de dados ou schema, abra manutenção, suspenda escritas, confirme o corte e execute o [backup](#backup-operacional). Para publicação sem impacto em dados, registre a justificativa se dispensar nova captura.
+3. Para migrations pendentes, execute apenas o conjunto revisado na ordem do journal, no checkout aprovado com dependências de desenvolvimento, usando `npm run db:migrate` com conexão direta protegida. Confira versões, constraints, contagens e conciliação antes de avançar. Em falha, mantenha a janela, confira o que foi efetivado e interrompa repetições automáticas.
+4. Confira ambiente, instalação pelo lockfile, build com `npm run build` e início com `npm start`. No serviço correto, escolha publicação manual do commit específico, confira o SHA e acompanhe build, inicialização, memória, conexões e erros sanitizados. Pare diante de revisão inesperada.
+5. Exija HTTP 200 e `{"status":"ok"}` em `GET /api/health`. A rota confirma resposta do Fastify. Não consulta o banco nem testa migrations, login, e-mail ou saldos. Confira separadamente login administrativo, dashboard, cinco indicadores, participantes, jogos, extratos, logout e páginas /privacidade e /termos. Com conta e envio autorizados, valide código, isolamento e saída do participante.
+6. Em HTTPS no Mac e iPhone, abra pelo navegador e ícone instalado, confira atualização após reabertura, versão esperada, abertura offline sem dados privados, ausência da API no Cache Storage e retomada online. Verifique logout sem reapresentação de dados. Não crie movimentações fictícias em produção.
+7. Se houver divergência, siga a contingência. Para encerrar, registre SHA efetivo e anterior, CI, migrations, referência da cópia, resultados, horários, incidentes e pendências em evidência privada sanitizada. Obtenha aceite do proprietário, libere escritas, acompanhe as primeiras consultas e registre o encerramento.
 
-1. Baixe o par de arquivos pela interface web do OneDrive para uma pasta separada dos originais. Preserve os arquivos e compare o SHA-256 do `.m61` com o campo `encryptedSha256` do registro baixado. Interrompa se houver divergência. Use o modo `restaurar` do M6.1 com PostgreSQL 17 e um destino local descartável. Informe a frase-senha e as credenciais administrativas da época da cópia nos campos ocultos.
-2. A restauração local usa banco vazio, socket Unix privado e transação única. Compare schema, migrations, restrições, triggers, registros e saldos com o snapshot. Confirme login e leitura pela aplicação local. Encerre a instância e descarte a cópia de trabalho.
-3. Para recuperar o serviço, prepare um banco separado e valide seus papéis, privilégios e TLS antes de apontar a aplicação para ele. O dump lógico contém a base e seu schema. Papéis globais, tablespaces e a configuração externa dos provedores devem ser recuperados separadamente. Invalide as sessões antigas, confira login e conciliação no destino e autorize o retorno ao serviço.
+## Área dos participantes em operação (M9)
 
-### Aceite da TEC03
+M9 implantada, com piloto e encerramento registrados no Plano. Em Participantes, confirme a identidade e o endereço com o titular antes de editar. Verifique unicidade no bolão, inclusive entre inativos, ignorando espaços externos e caixa ASCII. Confira a prévia e o detalhe após salvar. Ativo com e-mail fica habilitado automaticamente, ativo sem e-mail não habilitado e inativo bloqueado. A habilitação do serviço alcança todos os elegíveis do bolão.
 
-O administrador aprovou a TEC03 em 22/12/2026. O backup real foi gerado pelo atalho às 21h09 (horário de Brasília) desse dia. Após confirmar a sincronização, o administrador baixou os dois arquivos pela interface web do OneDrive pessoal. A validação final utilizou exclusivamente esse par baixado em Downloads.
+Solicite o código no login e use uma única vez em até cinco minutos (seis dígitos). A resposta uniforme não confirma cadastro nem entrega. A sessão individual dura 30 dias sem renovação, com elegibilidade revista a cada uso. Sair encerra a sessão daquele dispositivo. Consulte último acesso e sessões válidas. Para invalidar sessões e códigos pendentes, use revogação administrativa e confirme no histórico. Alterar ou remover o endereço ou inativar também invalida o acesso. Revogar não impede nova entrada de quem continuar elegível.
 
-O M6.1 confirmou o SHA-256 e a autenticação criptográfica AES-256-GCM. A restauração isolada conferiu a estrutura (21 tabelas, 76 restrições, 12 triggers e duas funções), as sete migrations e os registros financeiros, incluindo 100 operações. A conciliação confirmou os 39 saldos individuais, o saldo bancário, o saldo dos participantes, a fatura em aberto e a diferença. A autenticação administrativa e as consultas pela API local foram aprovadas.
-
-Nenhuma divergência foi identificada. O ambiente temporário foi descartado e os arquivos foram preservados. Não houve alteração na base de produção nem na infraestrutura. O custo adicional foi zero.
-
-## Backlog e riscos residuais
-
-Consulte o [Backlog Evolutivo](Backlog_Evolutivo.md) para as evoluções planejadas e pendências técnicas.
-
-## M9.0 — Validação técnica local concluída
-
-Na M9.0.2, o administrador concluiu a autorização OAuth da conta remetente enquanto a verificação formal do aplicativo pelo Google estava pendente. O cliente OAuth e o Refresh Token foram armazenados no Keychain do macOS. O Access Token foi renovado sem intervenção manual. O envio real pela Gmail API e o recebimento da mensagem foram confirmados. O ensaio foi realizado sem contratação de serviços ou custos adicionais.
-
-As [decisões de arquitetura do envio](Architecture_Decision_Record_ADR.md#12-m90--envio-de-e-mails) orientam a implementação futura.
-
-### Pendências de produção
-
-- Configurar as credenciais OAuth e o Refresh Token como segredos no Render.
-- Validar o envio a partir do ambiente de produção.
-- Acompanhar a validade do Refresh Token no longo prazo.
-- Definir o tratamento de falhas, a recuperação após revogação da concessão e o controle dos limites de envio.
-
-## M9.1 — Migração da unicidade de e-mail
-
-Antes da aplicação autorizada, conclua e confira o [backup criptografado](#backup-operacional). Execute a consulta de pré-verificação abaixo com a conexão de migração. Ela retorna IDs e quantidades, sem revelar os endereços. Restrinja a execução e a análise dos resultados à administração.
-
-```sql
-WITH normalized AS (
-  SELECT pool_id, id,
-    nullif(lower(btrim(email, U&'\0009\000A\000B\000C\000D\0020\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000\FEFF') COLLATE "C"), '') AS email_key
-  FROM participants
-)
-SELECT pool_id, array_agg(id ORDER BY id) AS participant_ids, count(*) AS total
-FROM normalized
-WHERE email_key IS NOT NULL
-GROUP BY pool_id, email_key
-HAVING count(*) > 1;
-```
-
-Se houver resultados, interrompa a aplicação. O administrador deve verificar os cadastros indicados e decidir qualquer correção individual pelo fluxo administrativo auditado. Depois, execute novamente a consulta. Com resultado vazio, aplique `npm run db:migrate` usando a conexão de migração autorizada. O índice é criado transacionalmente e volta a verificar duplicidades. Se a migração falhar, investigue antes de repetir. A migração preserva os valores dos cadastros e um conflito impede a criação do índice.
-
-Se a 0005 falhar, confirme que o índice `participants_pool_email_unique` não foi criado e que a migração não foi registrada. A falha transacional dispensa restauração por si só. Se for necessário recuperar a base, siga a seção [Recuperação](#recuperação) com o backup pré-migração. Valide o schema, os registros e a conciliação financeira em um destino separado antes de autorizar a troca da conexão.
-
-## M9.5 — Publicação consolidada
-
-Roteiro para uma janela autorizada futura. A publicação das entregas M9.1 a M9.4 fica concentrada na M9.5.
-
-1. Fixe o SHA completo aprovado na `main` após a integração da M9.4 e confira a CI desse mesmo SHA. Registre também o SHA exato em execução e prepare seu artefato de rollback. Revise os textos legais aprovados e preserve os endereços públicos `/privacidade` e `/termos`.
-2. Em janela de manutenção, suspenda escritas administrativas durante o backup, migrações e conciliação. Registre data de corte, revisão do bolão, contagens de participantes, jogos, operações e lançamentos, saldos individuais e SB, SC, FA e D em registro privado. Faça e confira o [backup criptografado](#backup-operacional), incluindo o SHA-256. Ensaiar a [restauração](#recuperação) em destino isolado e reconciliar com a posição de referência antes de avançar.
-3. Usando a conexão direta de migração, execute a [pré-verificação de e-mails](#m91--migração-da-unicidade-de-e-mail). Havendo duplicidades, interrompa para decisão do administrador. Execute `npm run db:migrate` no checkout validado, que contém as migrações e as dependências de desenvolvimento, com `MIGRATION_DATABASE_URL` protegida. O journal determina a ordem 0005 e 0006. Confirme as versões e o índice no PostgreSQL. Refaça as contagens e concilie todos os indicadores do passo 2 antes do deploy.
-4. Configure as variáveis do [acesso dos participantes](#m92--configuração-e-migração-da-autenticação) no ambiente protegido do serviço, mantendo `PARTICIPANT_AUTH_ENABLED=0`. O proprietário transfere os valores OAuth do próprio Keychain diretamente para campos protegidos de configuração por sessão autorizada. Evite exportações, impressão em terminal, histórico de shell, gravação de tela e mensagens. Se usar a área de transferência temporariamente, limpe-a após o preenchimento e confirme o remetente autorizado.
-5. Publique o SHA fixado com a flag desabilitada. Confira inicialização, páginas legais, login e logout administrativos, indicadores reconciliados e indisponibilidade da área de participantes enquanto desabilitada. Se o serviço sofrer cold start, meça tempo de recuperação, conexões e memória sem tráfego sintético de manutenção.
-6. Confirme o bolão configurado, a lista e contagem de participantes elegíveis, as cotas do remetente e a cadeia real de proxies. Verifique a origem efetiva com clientes de redes distintas e cabeçalhos ausentes, inválidos e forjados. Use somente pares de proxy confirmados. Valide a utilização compartilhada de IP e os limites globais. Se a origem não puder ser determinada com confiança, mantenha a lista de proxies vazia. A decisão operacional da M9.7 é distribuir os primeiros acessos com essa configuração conservadora e acompanhar ocorrências no uso real.
-7. Habilite em uma janela acompanhada e teste um acesso real explicitamente autorizado. Confira entrega do código, login, titularidade dos dados, logout e revogação. A habilitação torna todos os participantes elegíveis do bolão aptos a solicitar código. Observe falhas de e-mail, latência, conexões e limpeza antes de encerrar a janela.
-8. Para desativar emergencialmente, volte `PARTICIPANT_AUTH_ENABLED` para `0`, aplique a configuração ao runtime e confirme que uma sessão de participante já válida perdeu acesso e o administrativo continua disponível. A flag não revoga registros persistidos. Se o incidente exigir revogação durável, revogue sessões e códigos dos afetados pelo fluxo administrativo antes de reativar.
-9. Se a falha exigir rollback, reverta primeiro a aplicação ao artefato validado, mantendo o banco migrado. A 0006 acrescenta estruturas e a 0005 preserva dados, mas o índice ainda rejeita e-mails duplicados mesmo com o código anterior. O ensaio local usou `21df48d` como referência anterior à M9.1. Confirme a compatibilidade do SHA realmente publicado com uma restauração isolada antes da janela. Só considere recuperar o banco diante de dano que o rollback da aplicação não resolva. Preserve um snapshot atual e reconcilie as movimentações posteriores ao backup antes de qualquer troca de conexão. A restauração integral pode perder esses registros.
-
-### Desativação emergencial do acesso individual
-
-Com autorização, definir `PARTICIPANT_AUTH_ENABLED=0` e aplicar com **Save and deploy** no build existente. Confirmar o SHA esperado, `enabled: false` em `/api/participant/session`, a indisponibilidade da área individual e o acesso administrativo. Se o incidente exigir revogação, verificar separadamente a invalidação das sessões e códigos antes de reativar.
-
-## M9.2 — Configuração e migração da autenticação
-
-Aplique a 0006 depois da 0005. Em uma restauração isolada da cópia pré-migração, confira as versões registradas e a unicidade da 0005, aplique as migrações pendentes e confira as quatro tabelas novas, as chaves estrangeiras compostas e a conciliação dos registros de negócio. A 0006 acrescenta estruturas vazias e não transforma dados existentes. Se houver falha, confira o registro de migrações e use o procedimento de [recuperação](#recuperação) quando necessário. Mantenha o acesso desabilitado durante essa verificação.
+### Configuração e limites do backend
 
 Configure as variáveis exclusivamente no backend autorizado. Ausência ou invalidez da configuração mantém a autenticação do participante indisponível e preserva o login administrativo.
 
@@ -113,9 +50,9 @@ Configure as variáveis exclusivamente no backend autorizado. Ausência ou inval
 
 Antes de habilitar no Render, confirme a origem dos saltos de proxy e o tratamento de `X-Forwarded-For` na implantação. Valide que clientes externos não conseguem escolher o IP efetivo, inclusive com cabeçalhos forjados. Configure apenas endereços ou redes verificados. Sem configuração confiável, clientes podem compartilhar o limite do proxy. A seleção de IP é exclusiva da autenticação dos participantes.
 
-Antes da ativação, confirme a aprovação dos textos legais atualizados na M9.4 e a disponibilidade pública dos links cadastrados no Google Auth Platform.
+Mantenha a lista de proxies vazia até validar a cadeia e a identificação de origem em redes distintas (TEC04). Um endereço compartilhado pode consumir a cota de vários usuários. Confira remetente, concessão, escopo e URLs públicas no cadastro OAuth. Transfira credenciais diretamente para campos protegidos, sem registrar valores.
 
-Cada grupo de limites usa uma janela de 60 minutos a partir da primeira ocorrência. Os limites são por solicitação e incluem endereços desconhecidos. Configure valores de 1 a 10.000.
+Valores padrão por janela de 60 minutos a partir da primeira ocorrência, inclusive para endereços desconhecidos. Cada limite é configurável de 1 a 10.000.
 
 | Grupo       | Por e-mail                                | Por IP                                  | Global                                       |
 | ----------- | ----------------------------------------- | --------------------------------------- | -------------------------------------------- |
@@ -128,44 +65,108 @@ Os limites acima complementam as cinco tentativas por código e os 60 segundos e
 
 Em caso de falhas de envio, confira o diagnóstico sanitizado de autorização, quota ou indisponibilidade. Se o Refresh Token tiver sido revogado, repita o procedimento OAuth autorizado antes de substituí-lo. Um timeout pode ocorrer após o aceite do Google. A aplicação aguarda nova solicitação explícita e respeita os limites de emissão. Cada processo aceita até oito envios simultâneos. Em caso de saturação, registra o diagnóstico sem identificar o destinatário. O ensaio automatizado usa remetente simulado e não solicita envio real.
 
-### Revisão final de segurança da M9.2
+### Desativação emergencial do acesso individual
 
-Os padrões comportam cerca de 40 participantes em redes distintas, inclusive com reenvios ocasionais. O teto de 200 em 24 horas deixa margem em relação ao limite de referência do Gmail pessoal. O Google pode aplicar restrições próprias, e outros fluxos do mesmo remetente compartilham a quota real. Um IP comum a muitos participantes ou tráfego abusivo pode consumir os orçamentos antes de usuários legítimos. Valide a distribuição dos IPs, o comportamento com cabeçalhos ausentes, malformados ou forjados e a capacidade do remetente antes da ativação na M9.5. [Limites de envio publicados pelo Gmail](https://support.google.com/mail/answer/22839?hl=pt-BR).
+Com autorização, definir `PARTICIPANT_AUTH_ENABLED=0` e aplicar com **Save and deploy** no build existente. Confirmar o SHA esperado, `enabled: false` em `/api/participant/session`, a indisponibilidade da área individual e o acesso administrativo. Se o incidente exigir revogação, verificar separadamente a invalidação das sessões e códigos antes de reativar.
 
-O processo admite até duas transações públicas de emissão ou verificação de cada vez, com espera por lock de até 100 ms por aquisição. A aplicação usa até cinco conexões por processo. O limite protege parte dessa capacidade para as consultas e operações administrativas. Os envios usam até oito vagas em memória e só começam após a transação terminar. O timeout é de cinco segundos no OAuth e cinco segundos no envio, até dez segundos em sequência se houver renovação. A entrega fica fora do tempo de espera da resposta pública. A solicitação de código responde com o mesmo status e corpo para endereços aceitos, suprimidos ou inexistentes. A confirmação rejeitada também usa resposta uniforme. As duas aplicam um piso de aproximadamente 150 ms. Sob carga, a rede e o banco ainda podem produzir variação de latência. Uma mensagem já entregue ao Gmail pode chegar após a revogação. O código correspondente fica inválido no PostgreSQL.
+Não presuma revogação persistente pela flag. **Investigação pendente** sobre sessões e códigos anteriores após desligamento e reativação. Se houver risco, mantenha o acesso suspenso até comprovar a invalidação dos afetados. Para retomar, corrija a causa, confira bolão, remetente, limites e elegíveis, obtenha autorização, aplique a flag em 1 no SHA conferido e acompanhe um acesso consentido. Verifique isolamento, logout e revogação. Se falhar, desabilite novamente.
 
-Com 40 participantes, códigos e último acesso têm até uma linha por cadastro. Sessões crescem por autenticação bem-sucedida e são retidas por até 37 dias desde a criação, mais o intervalo da próxima limpeza enquanto o processo estiver ativo. Com os padrões e uso contínuo no teto, a ordem de grandeza é de até oito mil sessões retidas. Os contadores crescem com os IPs e endereços admitidos e são de curta duração. Há índices para a expiração de códigos, sessões e limites. A limpeza depende de processo ativo com a autenticação habilitada e pode atrasar durante suspensão ou indisponibilidade. Na M9.5, observe latência, conexões e acúmulo de linhas após a ativação. O provedor simulado existe apenas nos testes e o build do cliente verifica a ausência do adaptador e da configuração privada.
+## Backup operacional
 
-As auditorias npm online da revisão repetiram o resultado da M9.1. A auditoria de produção ficou sem ocorrências e a completa mostrou os quatro achados moderados já conhecidos na cadeia de desenvolvimento da PWA, associados a `glob` e `minimatch`.
+O proprietário executa e confere os backups. O cumprimento do **RPO de até 24 horas** depende da execução manual. Faça um backup ao encerrar cada dia com movimentação e antes de mudanças de schema ou operações destrutivas. Se houver operações contínuas, mantenha o intervalo entre cópias em até 24 horas.
 
-## M9.3 — Validação visual local
+O **RTO de até quatro horas** inclui obter a cópia, restaurar o banco, reconfigurar o acesso e validar o serviço. O tempo integral de recuperação ainda não foi medido. A TEC06 permanece pendente. Cronometre o processo completo periodicamente e após mudanças relevantes.
 
-Use Node 24, as dependências instaladas e PostgreSQL 17 descartável. O comando abaixo cria um banco de teste, aplica as migrações e imprime códigos somente para as três contas fictícias da prévia. Ao encerrar, o banco temporário é descartado. Use a base de manutenção `postgres` em uma instância local com permissão para criar bancos.
+Antes de abrir o atalho, confirme a revisão publicada, o checkout, as migrations e a compatibilidade da ferramenta. Registre os indicadores no mesmo corte, sem movimentações concorrentes, em controle privado.
+
+1. Na Mesa do MacBook, abra `Backup Bolão.command` com dois cliques. O atalho executa o modo `backup` do utilitário M6.1 com PostgreSQL 17, fora do Git. O modo `backup-base-real` é específico da posição inicial da M6.7.
+2. No Neon, selecione a branch e o banco esperados e copie a conexão direta com pooling desativado. Informe a URL e confirme a frase-senha nos campos ocultos do Terminal. A captura e o dump usam o mesmo snapshot e TLS verificado. O utilitário criptografa o dump completo com AES-256-GCM antes da gravação. Quando solicitado, informe o login e a senha administrativos para validar a restauração local.
+3. Aguarde a mensagem de sucesso. O atalho preserva o arquivo `.m61` e seu registro `.m61.verificacao.json` em `~/Backups/Bolao Manager`. Após a validação, copia somente o par da execução atual para `OneDrive-Pessoal/Backups/Bolao Manager` e confere o SHA-256 de ambos.
+4. Confirme a presença dos dois arquivos na interface web do OneDrive pessoal. A gravação na pasta local não comprova a sincronização na nuvem.
+5. Mantenha a pasta privada e guarde a frase-senha separadamente. Conserve as sete últimas cópias diárias e quatro cópias semanais validadas, além das referências de migrações. Revise mensalmente o acesso aos arquivos, à frase-senha e às instruções.
+6. Para comprovar a cópia remota, baixe ambos pela web em pasta privada separada, compare os dois SHA-256 com os originais e o arquivo cifrado com `encryptedSha256` do relatório. Valide o par baixado pelo roteiro isolado abaixo. Registre separadamente captura, verificação local, sincronização e teste independente. Se faltar relatório ou houver diferença, preserve a geração anterior, investigue e não declare sucesso.
+
+### Aceite da TEC12
+
+**TEC12 e AUD-01 encerradas em 26/12/2026.** O proprietário aprovou implementação, sete cenários com nove restaurações fictícias e validação operacional. O M6.1 e a orquestração Python foram adequados sem alterar o lançador Backup Bolão, o formato, AES-256-GCM, scrypt ou os controles de integridade. A captura real utilizou TLS 1.3 e oito migrations. Com VP positivo, os cinco indicadores coincidiram com a aplicação. O par baixado pela web teve os hashes conferidos e a restauração descartável com autenticação local foi aprovada. A suspensão administrativa terminou. O ensaio não mede a retomada integral da TEC06.
+
+Confira o bloco `financial` do novo relatório. A regra e a estrutura devem corresponder ao journal. Compare por bolão SB, FA, SC, VP quando aplicável e D em centavos com o corte e confira `sourceMatchesRestore`. O SHA do checkout identifica o HEAD local. Confirme a revisão publicada separadamente no Render. O JSON contém agregados financeiros em claro. Restrinja ambos os arquivos ao proprietário (0600), inclusive após download, em pasta privada (0700). Não envie relatórios, saídas com valores ou dados de acesso ao Git.
+
+**Rollback das ferramentas.** Suspenda execuções. Confira os hashes das versões anterior e validada na pasta privada TEC12. Preserve mudanças posteriores e, com autorização, reponha em conjunto M6.1 e Python, confira hashes e ensaie com dados fictícios. O lançador permanece igual. A versão anterior volta a omitir VP e não reconhece os novos resumos pós-0007. Preserve a versão validada para essas gerações. Consulte TEC12/LEIA-ME.md na raiz externa. Não altere o banco durante essa reversão.
+
+### Compatibilidade da captura (AUD-04)
+
+Registre em controle privado data e fuso, SHA da aplicação publicada e do checkout de validação, versão ou SHA-256 do M6.1, versões do PostgreSQL de origem e ferramentas, journal com datas e hashes dos SQL, formato lógico cifrado `.m61` (assinatura `BOLAO-M61-GCM1`) e hashes do par. O relatório não reúne todos esses dados. Recupere lacunas pelos registros de publicação e captura ou marque como desconhecidas.
+
+- As sequências conhecidas de 0000 até 0004, 0005 ou 0006 usam D = SB − FA − SC. Antes da 0007, não exija `games.forecast_cents`. A TEC03 de 22/12 tinha sete migrations. Confira os indicadores então existentes sem inventar VP histórico.
+- A 0007 introduziu o campo com padrão zero. Com 0007, confira D = SB − FA − SC − VP. Some somente previsões dos jogos em andamento mesmo após o corte da FUN13. Preserve as previsões dos demais estados sem somá-las. Para resumos antigos sem VP nessa estrutura, o utilitário confere o resumo original e os hashes dos registros e recalcula VP e D na restauração. Uma captura entre migration e deploy pode ter schema novo e aplicação anterior. Identifique os dois independentemente da data.
+- Em pasta privada nova, fora da árvore de trabalho, faça clone independente com `git clone --no-local "/caminho/do/repositorio" bolao-manager` e use `git -C bolao-manager switch --detach SHA_CONFIRMADO` somente no clone. Confira o SHA completo e rode `npm ci` dentro dele. Coloque a versão verificada de `m6-1.mjs` ao lado da pasta clonada. O script resolve código e journal relativamente a si. Não troque a branch principal nem use o atalho para esse ensaio.
+- Compare o diário com as migrations da captura. O M6.1 confere hashes, datas e estrutura na captura e na restauração. Antes de migrations futuras valide a compatibilidade do M6.1 e do Python em ensaio isolado. Em dúvida ou falha, pare e identifique outra combinação documentada. Não edite hashes, ignore verificações ou migre o original para forçar compatibilidade.
+
+## Recuperação
+
+### Ensaio isolado
+
+1. Baixe o par de arquivos pela interface web do OneDrive para uma pasta separada dos originais. Preserve os arquivos e compare o SHA-256 do `.m61` com o campo `encryptedSha256` do registro baixado. Interrompa se houver divergência. Use o modo `restaurar` do M6.1 com PostgreSQL 17 e um destino local descartável. Informe a frase-senha e as credenciais administrativas da época da cópia nos campos ocultos.
+2. A restauração local usa banco vazio, socket Unix privado e transação única. Compare schema, migrations, restrições, triggers, registros, saldos e indicadores aplicáveis com o snapshot. Confirme login e leitura pela aplicação local. Encerre a instância e descarte a cópia de trabalho.
+
+Na pasta privada que contém o script e o clone compatível, com Node selecionado, use somente sobre cópia de trabalho autorizada:
 
 ```sh
-TEST_DATABASE_URL=postgres://bolao_test@127.0.0.1:5432/postgres npm run local:participant
+node --import ./bolao-manager/node_modules/tsx/dist/loader.mjs ./m6-1.mjs restaurar "/caminho/privado/bolao-DATA.m61"
 ```
 
-No Mac, abra `http://127.0.0.1:5173`. No iPhone, conecte-se à mesma rede confiável e adicione `PARTICIPANT_PREVIEW_ORIGIN=http://192.168.1.10:5173` ao comando, trocando o IPv4 pelo endereço local do Mac. Abra essa origem no Safari e consulte o código fictício no terminal. No iPhone via HTTP, o clipboard pode ficar indisponível. Nesse caso, confira a seleção manual da chave PIX. Encerre com Ctrl+C.
+O modo autentica a cifra e usa pg_restore em transação única sem reinstalar donos e privilégios. O cluster temporário é descartado. **Não promove um banco persistente.**
 
-| Conta fictícia           | Cenário                                                                       |
-| ------------------------ | ----------------------------------------------------------------------------- |
-| `navegador@example.test` | Saldo positivo, extrato paginado com estorno, sorteio futuro e jogo cancelado |
-| `pendente@example.test`  | Saldo negativo, com destaque da regularização via PIX                         |
-| `zerado@example.test`    | Saldo zero e estados vazios                                                   |
+### Recuperação integral desde ambiente limpo (AUD-08)
 
-Confira a abertura em Meu extrato, a navegação entre Extrato, Jogos e Perfil, o filtro inclusivo e sua restauração, a cópia da chave PIX, os links legais e a saída. Para testar o comportamento da PWA, gere o build e execute `npm run test:e2e:pwa`. A sessão é revalidada no próximo acesso ao backend. Uma aba sem atividade pode continuar mostrando a última tela até uma navegação ou retorno de foco.
+1. Inicie o cronômetro no incidente. Registre último funcionamento, corte e impacto. Bloqueie escritas, preserve o estado mais recente inclusive se danificado, logs e comprovantes posteriores. Não substitua a origem.
+2. Em computador confiável limpo, restabeleça acesso independente às contas, segundo fator, Chaves ou novas concessões. Se perdeu o Mac, revogue acessos do equipamento. Recupere o projeto do GitHub e ativos privados pela salvaguarda verificada do inventário. Identifique diferenças posteriores à C.1 e interrompa se faltar componente essencial.
+3. Reinstale o ambiente descrito acima, confirme binários e caminhos. Obtenha do OneDrive o par íntegro mais recente anterior ao dano, confira hashes e compatibilidade, faça o ensaio isolado e registre o intervalo descoberto. Se falhar, preserve evidências e avalie outra geração.
+4. Prepare destino persistente novo e restrito, com papéis, privilégios, extensões, TLS e configurações externas recompostos. Se disponível, avalie recuperação nativa em destino separado para reduzir a lacuna. Para usar o dump M6.1, exija procedimento específico autorizado e ensaiado de decifragem autenticada e importação transacional em banco vazio. O modo acima não oferece essa transferência. Sem caminho validado, mantenha a contingência e não improvise escrita em produção.
+5. Confira schema original, vínculos, restrições, funções, gatilhos, registros e conciliação do corte. Ensaie migrations posteriores antes de aplicá-las no destino. Reconstrua movimentações posteriores com o proprietário usando registros preservados e comprovantes em ordem, verificando identificadores, duplicidades, estornos e saldos. Documente perdas ou diferenças sem solução e exija decisão explícita antes de prosseguir.
+6. Revalide os cinco indicadores atuais, extratos e auditoria. Invalide sessões administrativas, sessões individuais e códigos restaurados antes da exposição. Reconfigure segredos e conexão com acesso restrito, valide a revisão compatível e mantenha o destino anterior preservado. Autorize a troca somente após aceite dos dados.
+7. Repita os testes de publicação e M9, reabra escritas sob acompanhamento e registre horário de disponibilidade validada, intervalo efetivamente perdido e duração total. Se falhar, congele novamente e preserve também as novas escritas antes de decidir retorno. Compare com RPO e RTO. **TEC06 aberta** até medição integral.
 
-## M9.4 — Resultados locais e limites da validação
+## Contingências
 
-O ensaio de compatibilidade aplicou 0005 e 0006 sobre um banco fictício no schema anterior. A API administrativa do commit `21df48d` retornou o mesmo snapshot depois da migração e confirmou uma nova entrada bancária com o schema já atualizado. Na M9.5, repita a conferência com o SHA implantado e a restauração isolada do backup autorizado.
+| Evento                              | Ação e condição de retomada                                                                                                                                                                                                                                                     |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Publicação falhou                   | Confira o SHA ainda ativo. Reimplante manualmente o artefato anterior somente se compatível com banco e ambiente atuais. Rollback da aplicação não desfaz migrations. Repita validações e registre a decisão.                                                                   |
+| Render indisponível                 | Verifique estado do provedor, eventos, inicialização e capacidade. Diferencie despertar de falha persistente. Suspenda tentativas de escrita e confira operações incertas pelo histórico após recuperação.                                                                      |
+| Neon indisponível                   | Confira serviço, branch, conexão, TLS, cotas e saturação. Evite repetição de operações. Após retorno valide leitura autenticada e conciliação. Indisponibilidade isolada não justifica restauração.                                                                             |
+| Login administrativo                | Confira origem HTTPS, cookies, expiração de oito horas e limite de cinco tentativas por IP em 60 segundos. Aguarde a janela. Se persistir, verifique conexão e vínculo. Exija recuperação autorizada da conta com identidade confirmada, sem repetir o provisionamento inicial. |
+| Login individual                    | Confira flag, bolão, cadastro, último acesso, validade do código e limites compartilhados. Aguarde a janela e teste com titular autorizado. Não peça o código ao participante.                                                                                                  |
+| Gmail API                           | Confira diagnóstico sanitizado, cota, remetente, concessão e escopo. Reautorize se necessário, atualize segredos no backend e valide entrega consentida. Mantenha administração independente.                                                                                   |
+| Credencial comprometida             | Isole o acesso, preserve evidências restritas, revogue concessões, rotacione credenciais afetadas no provedor e consumidores, invalide sessões e códigos separadamente e confirme rejeição do acesso antigo. Avalie exposição das cópias existentes.                            |
+| Corrupção, perda de dados ou do Mac | Siga o roteiro integral. Se apenas o computador foi perdido, reconstrua ferramentas e acessos, confira a base remota íntegra e dispense substituição do banco.                                                                                                                  |
 
-Execute a medição integrada com `TEST_DATABASE_URL` de um PostgreSQL descartável e `npm exec tsx test/participant-performance.ts`. O ensaio com 40 cadastros, 983 lançamentos individuais, 24 jogos históricos adicionais e oito solicitações simultâneas mediu p95 local de 2,8 ms para Início, 1,7 ms para a segunda página do extrato e 1,9 ms para a segunda página de jogos. A consulta administrativa durante a rajada levou 27 ms. O simulador processou dois envios, o pool abriu três conexões e o RSS do processo cresceu 33 MiB durante a medição. A limpeza removeu os três registros expirados inseridos e preservou a sessão ativa. Os resultados são de uma execução local com injeção HTTP no processo, sem medir rede, Gmail ou cold start remoto.
+## Arquivo histórico sem vigência operacional
 
-O volume esperado mantém códigos e último acesso limitados aos cadastros. Sessões e contadores dependem de uso e da limpeza periódica, que pode atrasar enquanto o serviço estiver suspenso. Latência de cold start, uso de memória e pool no plano gratuito, comportamento do proxy, cotas do remetente e entrega real ficam para a M9.5. Em navegadores sem BroadcastChannel, uma aba revalida ao voltar ao foco ou consultar o servidor. Em dispositivos físicos, testar restauração pelo histórico e retomada da PWA instalada na janela de publicação.
+A carga M6.5 (AUD-22), limpeza fictícia M6.3, provisionamento inicial M6.4, posição M6.7, correções da carga, intervenção 3100, scripts de migrations e validações M9.5 e ensaios FUN16 foram específicos dos respectivos cortes. Não reutilize sem revisão, ensaio próprio e autorização. Os roteiros antigos de publicação M9 e UX foram substituídos pela publicação manual acima. A [versão anterior do manual](https://github.com/MateusLauriano/bolao-manager/blob/9613092/docs/Operacao_e_Recuperacao.md) preserva o detalhe histórico, também disponível por `git show 9613092:docs/Operacao_e_Recuperacao.md`.
 
-As auditorias npm online repetiram os quatro achados moderados de desenvolvimento da PWA e zero ocorrências em produção.
+## Encerramento do MVP
 
-## Publicação em produção de UX09 e UX10
+O MVP foi aceito em 28/11/2026. M0 a M4 entregaram a fundação, a gestão de participantes e jogos, os lançamentos, as obrigações e sua baixa e estorno. A M5 publicou a aplicação e verificou seu funcionamento com dados fictícios.
 
-O deploy manual da versão `761c086298b9cbb92abbc969a8e38024d0b5550b` foi concluído em 13/12/2026 às 15h11, no horário de Brasília (America/Sao_Paulo). O administrador aprovou a validação funcional e visual em produção de UX09 (extrato como tela inicial do participante) e UX10 (padronização dos filtros de data). Ambas foram concluídas em 13/12/2026.
+| Etapa | Aceite                                                                                                                                                                                 |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M6.1  | Backup criptografado da base fictícia e restauração isolada validados.                                                                                                                 |
+| M6.2  | Controles de acesso, sessão e origem validados. Conexão de aplicação configurada com TLS e verificação de certificado e hostname. Risco temporário de disponibilidade do login aceito. |
+| M6.3  | Limpeza transacional dos dados fictícios após ensaio de rollback e verificação das proteções.                                                                                          |
+| M6.4  | Administrador e bolão definitivos provisionados. Login, logout e dashboard vazio verificados.                                                                                          |
+| M6.5  | Carga inicial executada em transação e conciliada após o commit. Baixa e estorno ensaiados em ambiente local.                                                                          |
+| M6.6  | Conferência visual na aplicação publicada aprovada pelo proprietário.                                                                                                                  |
+| M6.7  | Backup criptografado da base real restaurado, conciliado com a origem e validado pela API local autenticada.                                                                           |
+
+### Aceite da TEC03
+
+O administrador aprovou a TEC03 em 22/12/2026. O backup real foi gerado pelo atalho às 21h09 (horário de Brasília) desse dia. Após confirmar a sincronização, o administrador baixou os dois arquivos pela interface web do OneDrive pessoal. A validação final utilizou exclusivamente esse par baixado em Downloads.
+
+O M6.1 confirmou o SHA-256 e a autenticação criptográfica AES-256-GCM. A restauração isolada conferiu a estrutura (21 tabelas, 76 restrições, 12 triggers e duas funções), as sete migrations e os registros financeiros, incluindo 100 operações. A conciliação confirmou os 39 saldos individuais, o saldo bancário, o saldo dos participantes, a fatura em aberto e a diferença. A autenticação administrativa e as consultas pela API local foram aprovadas.
+
+Nenhuma divergência foi identificada. O ambiente temporário foi descartado e os arquivos foram preservados. Não houve alteração na base de produção nem na infraestrutura. O custo adicional foi zero.
+
+## M9.1 — Migração da unicidade de e-mail
+
+Registro histórico da 0005 já aplicada. A pré-verificação agrupou endereços normalizados por bolão, com interrupção prevista para conflitos e correção administrativa auditada. O índice voltou a verificar unicidade na transação. A 0006 acrescentou as estruturas de autenticação. A implantação M9.5 e o piloto já ocorreram. Consulte a versão anterior para o SQL específico e o Plano para os aceites.
