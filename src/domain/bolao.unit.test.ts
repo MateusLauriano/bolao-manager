@@ -31,6 +31,28 @@ describe('regras financeiras', () => {
     expect(Boolean(plan.warning)).toBe(kind === 'Devolução');
   });
 
+  it('DN-03 usa zero no cadastro e mantém a previsão omitida na edição', () => {
+    const fields = { description: 'Jogo A', draw: date, prize: 50000 };
+    const created = planOperation(
+      state,
+      { type: 'createGame', ...fields, amount: 100 },
+      afterDraw,
+      'j',
+    ).game!.after;
+    expect(created.forecast).toBe(0);
+    const edit = { type: 'editGame', ...fields, id: created.id, description: 'Jogo B' } as const;
+    const open = { ...state, games: [{ ...created, forecast: 3500 }] };
+    for (const [operation, expected] of [
+      [edit, 3500],
+      [{ ...edit, forecast: 0 }, 0],
+      [{ ...edit, forecast: 4200 }, 4200],
+    ] as const) {
+      const plan = planOperation(open, operation, afterDraw, 'test');
+      expect(plan.game?.after.forecast).toBe(expected);
+      expect(plan.movement).toBeUndefined();
+    }
+  });
+
   it('desconta faturas e contribuições do saldo bancário', () => {
     expect(balances([{ value: 1000n }, { personId: 'p', value: 600n }], 210n)).toEqual({
       bank: 1000n,

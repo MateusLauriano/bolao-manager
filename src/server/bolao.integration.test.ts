@@ -67,6 +67,48 @@ describe('MVP no PostgreSQL', () => {
     return { poolId, cookie, post, preview, confirm, execute, get, read };
   }
 
+  it('DN-03 preserva a previsão omitida e aplica zero ou substituição sem lançamentos', async () => {
+    const a = await tenant('tec14');
+    await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
+    const fields = { description: 'Jogo A', draw: date, prize: 50000 };
+    const create = { type: 'createGame', ...fields, amount: 100 } as const;
+    const id = await a.execute({ ...create, forecast: 3500 });
+    const other = await a.execute({ ...create, description: 'Jogo B', forecast: 2000 });
+    const initial = await a.read();
+    const edit = { type: 'editGame', ...fields, id, description: 'Jogo A editado' } as const;
+    for (const [operation, expected] of [
+      [edit, 3500],
+      [{ ...edit, forecast: 4200 }, 4200],
+      [{ ...edit, forecast: 0 }, 0],
+      [{ ...edit, description: 'Jogo A sem previsão' }, 0],
+    ] as const) {
+      const review = await a.preview(operation);
+      if (!('forecast' in operation)) expect(review.operation).not.toHaveProperty('forecast');
+      const forecast = 2000 + expected;
+      expect(review.after).toEqual({
+        ...review.before,
+        forecast,
+        difference: review.before.difference + review.before.forecast - forecast,
+      });
+      expect((await a.confirm(review)).statusCode).toBe(200);
+      const saved = await a.read();
+      expect(saved.entries).toEqual(initial.entries);
+      expect(saved.games.find((g) => g.id === id)).toMatchObject({
+        description: operation.description,
+        forecast: expected,
+      });
+      expect(saved.games.find((g) => g.id === other)?.forecast).toBe(2000);
+    }
+    const audit = (await a.get('/api/bolao/audit')).json<AuditPage>();
+    expect(audit.events).toContainEqual(
+      expect.objectContaining({
+        kind: 'editGame',
+        before: expect.objectContaining({ forecast: 3500 }),
+        after: expect.objectContaining({ forecast: 3500, description: edit.description }),
+      }),
+    );
+  });
+
   it('FUN16 projeta apenas jogos abertos sem lançar custos previstos', async () => {
     const a = await tenant('fun16');
     const person = await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
@@ -85,7 +127,7 @@ describe('MVP no PostgreSQL', () => {
     const id = await a.execute(create);
     const edit = { type: 'editGame', id, ...fields } as const;
     const initial = await a.read();
-    for (const forecast of [-1, 1.5, 100000000001])
+    for (const forecast of [null, -1, 1.5, 100000000001])
       expect((await a.post('preview', { ...edit, forecast })).statusCode).toBe(400);
     const first = await a.preview({ ...edit, forecast: 17150 });
     expect(first.before).toEqual({
@@ -114,6 +156,7 @@ describe('MVP no PostgreSQL', () => {
     expect(finish.before.difference).toBe(30000);
     expect(finish.after).toMatchObject({ forecast: 0, invoices: 197500, difference: 32500 });
     expect((await a.confirm(finish)).statusCode).toBe(200);
+    expect((await a.post('preview', edit)).statusCode).toBe(409);
     const settle = await a.preview({ type: 'settleGames', ids: [id], ...payment });
     expect(settle.after).toMatchObject({
       bank: 332500,
@@ -122,6 +165,7 @@ describe('MVP no PostgreSQL', () => {
       difference: 32500,
     });
     expect((await a.confirm(settle)).statusCode).toBe(200);
+    expect((await a.post('preview', edit)).statusCode).toBe(409);
     expect((await a.read()).games.find((g) => g.id === id)?.forecast).toBe(20000);
     const cancelId = await a.execute({ ...create, forecast: 17150 });
     for (const amount of [20000, 21000]) {
@@ -138,6 +182,7 @@ describe('MVP no PostgreSQL', () => {
     expect(cancel.after.forecast).toBe(0);
     expect(cancel.after.contribution - cancel.before.contribution).toBe(100);
     expect((await a.confirm(cancel)).statusCode).toBe(200);
+    expect((await a.post('preview', { ...edit, id: cancelId })).statusCode).toBe(409);
     expect((await a.read()).games.find((g) => g.id === cancelId)?.forecast).toBe(17150);
   }, 20000);
 

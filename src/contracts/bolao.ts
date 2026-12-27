@@ -28,6 +28,7 @@ const game = {
   description: text(2, 140),
   draw: date,
   prize: cents,
+  // Ausência indica zero no cadastro e preservação na edição. Limpeza explícita envia 0.
   forecast: z.number().int().min(0).max(100_000_000_000).optional(),
 };
 export const individualKinds = [

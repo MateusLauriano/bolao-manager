@@ -222,7 +222,7 @@ function gamePlan(
       description: operation.description,
       draw: operation.draw,
       prize: operation.prize,
-      forecast: operation.forecast ?? 0,
+      forecast: operation.forecast ?? before.forecast ?? 0,
     };
     return {
       game: { before, after },

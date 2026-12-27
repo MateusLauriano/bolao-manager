@@ -321,11 +321,15 @@ function definition(
             description: value(data, 'description'),
             draw: value(data, 'draw'),
             prize: cents(data, 'prize'),
-            forecast: value(data, 'forecast') ? cents(data, 'forecast') : 0,
           };
-          return game
-            ? { type: 'editGame', id: game.id, ...common }
-            : { type: 'createGame', amount: cents(data), ...common };
+          const forecast = value(data, 'forecast') ? cents(data, 'forecast') : 0;
+          if (!game) return { type: 'createGame', amount: cents(data), ...common, forecast };
+          return {
+            type: 'editGame',
+            id: game.id,
+            ...common,
+            ...(data.has('forecast') && forecast !== game.forecast ? { forecast } : {}),
+          };
         },
       };
     }

@@ -620,7 +620,7 @@ export function Effects({
             {
               label: 'Valor previsto do jogo',
               before: money(game.forecast ?? 0),
-              after: money(operation.forecast ?? 0),
+              after: money(operation.forecast ?? game.forecast ?? 0),
             },
             { label: 'Prêmio estimado', before: money(game.prize), after: money(operation.prize) },
           ]}

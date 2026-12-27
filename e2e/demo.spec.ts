@@ -157,6 +157,12 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
   await go(page, 'Jogos');
   await page.getByRole('link', { name: /Concurso 3092/ }).click();
   await page.getByRole('button', { name: 'Editar jogo' }).click();
+  const forecast = dialog(page).getByLabel('Valor previsto do jogo (R$)');
+  await forecast.fill('3500');
+  await preview(page);
+  await confirm(page);
+  await page.getByRole('button', { name: 'Editar jogo' }).click();
+  await expect(forecast).toHaveValue('35,00');
   await expect(dialog(page).getByLabel('Contribuição individual (R$)')).toHaveCount(0);
   await dialog(page).getByLabel('Prêmio estimado (R$)').fill('3600000000');
   await preview(page);
@@ -166,6 +172,15 @@ test('game lifecycle keeps members fixed and separates bank effects', async ({ p
   await expect(
     dialog(page).locator('.movement-summary').filter({ hasText: 'por pessoa' }),
   ).toContainText('9.000.000,00');
+  await expect(dialog(page).getByRole('region', { name: 'Alterações do jogo' })).not.toContainText(
+    'Valor previsto do jogo',
+  );
+  await confirm(page);
+  await page.getByRole('button', { name: 'Editar jogo' }).click();
+  await expect(forecast).toHaveValue('35,00');
+  await forecast.fill('0');
+  await preview(page);
+  await expect(dialog(page)).toContainText(/Valor previsto do jogo.*35,00.*0,00/);
   await confirm(page);
   await expect(page.getByText(/R\$\s*36\.000\.000,00/)).toBeVisible();
   await page.getByRole('button', { name: 'Finalizar jogo' }).click();

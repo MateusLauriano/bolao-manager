@@ -176,6 +176,18 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   await expect(dialog(page).getByLabel('Prêmio estimado (R$)')).toHaveValue('50,00');
   await dialog(page).getByLabel('Prêmio estimado (R$)').fill('6000');
   await expect(forecast).toHaveValue('171,50');
+  const omitted = page.waitForRequest('**/api/bolao/preview');
+  await save(page, /30,00/);
+  expect((await omitted).postDataJSON()).not.toHaveProperty('forecast');
+  await page.reload();
+  await page.getByRole('button', { name: 'Editar jogo' }).click();
+  await expect(forecast).toHaveValue('171,50');
+  await forecast.clear();
+  const cleared = page.waitForRequest('**/api/bolao/preview');
+  await save(page, /Valor previsto do jogo.*171,50.*0,00/);
+  expect((await cleared).postDataJSON()).toHaveProperty('forecast', 0);
+  await page.getByRole('button', { name: 'Editar jogo' }).click();
+  await expect(forecast).toHaveValue('0,00');
   await forecast.fill('20000');
   await save(page, /30,00/);
   await page.getByRole('button', { name: 'Finalizar jogo' }).click();
