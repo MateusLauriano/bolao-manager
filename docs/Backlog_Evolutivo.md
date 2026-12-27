@@ -81,20 +81,21 @@ A adesão é voluntária, revogável e compatível com vários dispositivos. Pre
 
 **D.4 aprovada · AUD-20 tratada documentalmente.** Por exceção ao critério geral, o proprietário confirmou a conclusão de UX01 a UX07 em 30/11/2026 e aceitou a ressalva de rastreabilidade histórica. Não foram recuperados com segurança os títulos, escopos individuais ou evidências originais. ND preserva essa lacuna.
 
-| ID   | Objetivo                                         | Situação  | Prioridade | Dependência, implementação e publicação aprovada                            |
-| ---- | ------------------------------------------------ | --------- | ---------- | --------------------------------------------------------------------------- |
-| UX01 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX02 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX03 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX04 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX05 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX06 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX07 | ND                                               | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX08 | Identificação amigável no extrato administrativo | Concluída | ND         | Vínculos existentes, `60e7dee` → `7b36c4e`, 08/12/2026.                     |
-| UX09 | Abrir a área privada no extrato                  | Concluída | ND         | FUN01, `c9cd2ae` → `761c086`, 13/12/2026.                                   |
-| UX10 | Padronizar filtros de data                       | Concluída | ND         | Consultas administrativas e individuais, `c9cd2ae` → `761c086`, 13/12/2026. |
-| UX11 | Padronizar visualmente os períodos               | Concluída | ND         | UX10, `7a9008c` → `01a9ac8`, 13/12/2026.                                    |
-| UX12 | Padronizar a máscara monetária                   | Concluída | ND         | Contrato em centavos, `7a9008c` → `01a9ac8`, 13/12/2026.                    |
+| ID   | Objetivo                                           | Situação     | Prioridade | Dependência, implementação e publicação aprovada                            |
+| ---- | -------------------------------------------------- | ------------ | ---------- | --------------------------------------------------------------------------- |
+| UX01 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX02 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX03 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX04 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX05 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX06 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX07 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX08 | Identificação amigável no extrato administrativo   | Concluída    | ND         | Vínculos existentes, `60e7dee` → `7b36c4e`, 08/12/2026.                     |
+| UX09 | Abrir a área privada no extrato                    | Concluída    | ND         | FUN01, `c9cd2ae` → `761c086`, 13/12/2026.                                   |
+| UX10 | Padronizar filtros de data                         | Concluída    | ND         | Consultas administrativas e individuais, `c9cd2ae` → `761c086`, 13/12/2026. |
+| UX11 | Padronizar visualmente os períodos                 | Concluída    | ND         | UX10, `7a9008c` → `01a9ac8`, 13/12/2026.                                    |
+| UX12 | Padronizar a máscara monetária                     | Concluída    | ND         | Contrato em centavos, `7a9008c` → `01a9ac8`, 13/12/2026.                    |
+| UX13 | Incluir link do aplicativo na mensagem de WhatsApp | Implementada | ND         | Aceite funcional aprovado. Publicação e validação em produção pendentes.    |
 
 O administrador confirmou as validações em produção acima, incluindo aprovação expressa dos oito itens do checklist de UX11 e UX12. O histórico Git confirma a inclusão de cada revisão de implementação na respectiva revisão publicada. O aceite de UX09 e UX10 também está registrado em `25f61c7`.
 
@@ -132,6 +133,14 @@ Aplicar um layout compartilhado às seis consultas da UX10, com datas lado a lad
 ### UX12 — Padronização da máscara monetária
 
 Aplicar uma máscara compartilhada aos campos monetários, com digitação em centavos, formatação pt-BR imediata, edição e colagem. Preservar os limites existentes e a conversão exata em centavos inteiros.
+
+### UX13 — Inclusão do link do aplicativo na mensagem de WhatsApp
+
+Após a situação dos pagamentos, inserir uma linha em branco, o texto e o link juntos na última linha, conforme aprovado no aceite funcional.
+
+`Consulte seu saldo e extrato no aplicativo: https://bolao-manager.onrender.com`
+
+Manter o restante da mensagem e as regras de geração. Publicação prevista junto com a TEC14.
 
 ## Registro técnico
 

@@ -32,5 +32,6 @@ export function whatsappMessage(
     ...draws,
     `⚠️ PIX: ${pix || 'Não configurado'} ⚠️`,
     ['📋 Situação dos pagamentos:', ...(debts.length ? debts : ['Sem pendências.'])].join('\n'),
+    'Consulte seu saldo e extrato no aplicativo: https://bolao-manager.onrender.com',
   ].join('\n\n');
 }

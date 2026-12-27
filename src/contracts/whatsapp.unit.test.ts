@@ -33,6 +33,8 @@ it('formata o exemplo do MVP e ordena sorteios e cobranças com desempate estáv
       '📋 Situação dos pagamentos:',
       '❌ Davi Fictício: R$ -4,50',
       '❌ Emanuel Fictício: R$ -15,02',
+      '',
+      'Consulte seu saldo e extrato no aplicativo: https://bolao-manager.onrender.com',
     ].join('\n'),
   );
   const message = whatsappMessage(
@@ -48,7 +50,11 @@ it('formata o exemplo do MVP e ordena sorteios e cobranças com desempate estáv
     now,
   );
   expect(message.match(/🍀 .+/g)).toEqual(['🍀 Antecipado', '🍀 Mega Sena - 3088', '🍀 Empate']);
-  expect(message).toContain('Sem pendências.');
+  expect(
+    message.endsWith(
+      'Sem pendências.\n\nConsulte seu saldo e extrato no aplicativo: https://bolao-manager.onrender.com',
+    ),
+  ).toBe(true);
   expect(whatsappMessage([], '', people, now)).toMatch(
     /^⚠️ PIX: Não configurado.*\n\n📋 Situação dos pagamentos:/,
   );
