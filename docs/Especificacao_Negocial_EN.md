@@ -1,8 +1,8 @@
 # Bolão Manager — Especificação Negocial (EN)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · Revisão documental D.7 de 26/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 27/12/2026**
 
-Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e incorpora as decisões DN-01 a DN-05 da D.2. A [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra a solução técnica. A referência de implementação é a revisão `9613092`.
+Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e incorpora as decisões DN-01 a DN-05 da D.2. A [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra a solução técnica. A referência de implementação é a revisão `d10cc48`.
 
 **Como ler.** As regras vigentes são aplicáveis mesmo quando a implementação ainda precisa de ajuste. As ressalvas abaixo identificam essas diferenças. Exceções da seção 11 não criam precedentes. Propostas da seção 12 não são requisitos aprovados.
 
@@ -10,7 +10,7 @@ Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e i
 | --- | --- | --- |
 | DN-01 | §4, estornos | Parcial. Falta o limite inferior nos estornos individuais, bancários e coletivos. |
 | DN-02 | §6, correção do custo | Implementada. A referência é a constituição original. |
-| DN-03 | §6, edição da previsão | Parcial. A omissão na edição ainda zera a previsão. |
+| DN-03 | §6, edição da previsão | Atendida pela TEC14 em `d10cc48`. Aceite em produção em 27/12/2026. |
 | DN-04 | §10, rastreabilidade | Avaliação e eventual adequação pendentes para os cinco indicadores. |
 | DN-05 | §10, datas e consultas | Correspondência identificada nos fluxos examinados. |
 
@@ -120,7 +120,7 @@ Cadastro: descrição, data do sorteio, prêmio estimado positivo, contribuiçã
 
 O valor previsto do jogo é opcional e não negativo. É independente das contribuições, do número de participantes e do custo real. Não gera lançamento nem obrigação. Somente a administração pode consultar a previsão.
 
-**DN-03 — Previsão na FUN16.** No cadastro, a ausência de previsão significa zero. Ao editar um jogo em andamento, omitir a previsão mantém o valor anterior. Limpar explicitamente o campo ou informar zero zera a previsão. Informar outro valor válido substitui o anterior. A preservação por omissão ainda requer adequação.
+**DN-03 — Previsão na FUN16.** No cadastro, a ausência de previsão significa zero. Ao editar um jogo em andamento, omitir a previsão mantém o valor anterior. Limpar explicitamente o campo ou informar zero zera a previsão. Informar outro valor válido substitui o anterior.
 
 Em jogos em andamento, permitir a edição de descrição, sorteio, prêmio estimado e valor previsto. Auditar os valores anteriores e posteriores. Contribuição e participantes imutáveis. Para corrigir contribuição cancelar e recadastrar.
 
@@ -152,7 +152,7 @@ Extratos individual e bancário: data efetiva, descrição, tipo, valor assinado
 
 Uma mensagem copiável com os próximos sorteios, do mais próximo ao mais distante. A FUN13 considera próximo todo sorteio de jogo não cancelado cujo dia, às 21h00 no fuso America/Sao_Paulo, ainda esteja no futuro. No dia do sorteio, o jogo sai da seleção às 21h00. A regra inclui jogos Em andamento ainda não comprados, Finalizados e Baixados. A data do sorteio não altera a situação administrativa nem os indicadores do dashboard, saldos ou faturas.
 
-A mensagem informa o PIX configurável e os saldos negativos em ordem alfabética apenas uma vez ao final. Não divulgar SB, FA, SC, VP ou D. Valores em reais com duas casas. Exemplo (chave fictícia para documentação):
+A mensagem informa o PIX configurável e os saldos negativos em ordem alfabética apenas uma vez. A UX13 encerra a mensagem com o convite e o link da área do participante na mesma linha, após uma linha em branco, inclusive sem pendências. Não divulgar SB, FA, SC, VP ou D. Valores em reais com duas casas. Exemplo (chave fictícia para documentação):
 
     🍀 Mega Sena - 3088
     📅 Sorteio: 17/11/2026
@@ -165,6 +165,8 @@ A mensagem informa o PIX configurável e os saldos negativos em ordem alfabétic
     📋 Situação dos pagamentos:
     ❌ Davi: R$ -4,50
     ❌ Emanuel: R$ -15,02
+
+    Consulte seu saldo e extrato no aplicativo: https://bolao-manager.onrender.com
 
 Sem jogos, ainda gerar PIX e pagamentos. Sem negativos, informar ausência de pendências. Geração auditada, sem envio automático. Alterar PIX sem efeito financeiro.
 

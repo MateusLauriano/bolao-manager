@@ -1,8 +1,8 @@
 # Bolão Manager — Plano de implementação e histórico de entregas
 
-**Revisão de 26/12/2026 · D.7 · Base Git local `9613092`**
+**Atualização de 27/12/2026 · Base D.7 de 26/12/2026 · Revisão publicada `d10cc48`**
 
-O MVP foi aceito em 28/11/2026. O proprietário confirmou o início da utilização real em 30/11/2026 (M7). A última publicação documentada é a FUN16 em `43dd02c`. O commit posterior `9613092` altera apenas documentação.
+O MVP foi aceito em 28/11/2026. O proprietário confirmou o início da utilização real em 30/11/2026 (M7). Após a FUN16 em `43dd02c` e as revisões documentais `9613092` e `8f3b8b3`, a TEC14 e a UX13 foram publicadas e aceitas em `d10cc48`.
 
 A [EN](Especificacao_Negocial_EN.md) rege o negócio, a [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra as decisões técnicas. As três versões 3.0 foram aprovadas na D.3. Para estados, prioridades e critérios de novas demandas, consultar apenas o [Backlog Evolutivo](Backlog_Evolutivo.md). O [guia operacional](Operacao_e_Recuperacao.md) registra as verificações de implantação e recuperação.
 
@@ -40,6 +40,7 @@ As datas de integração são referências do Git. Datas de aceite e publicaçã
 | 13/12 | UX09–UX12 | Extrato inicial e períodos em `761c086`. Layout dos filtros e máscara monetária em `01a9ac8`. Ambas as publicações foram aprovadas, incluindo os oito itens de UX11 e UX12. O Início separado da M9.3 foi substituído pelo extrato como entrada. |
 | 22/12 | TEC03 e TEC11 | Recuperação independente pelo OneDrive aprovada em `b1dc107`. Dependências corrigidas em `8f8999f`, com aceite registrado em `a5f66c0`. TEC09 permaneceu aberta. |
 | 22–23/12 | FUN16 | Requisito registrado em `c8cd6ee`, implementado em `6760d07` e publicado em `43dd02c`. Aceite em 23/12, documentado em `9613092`. |
+| 27/12 | TEC14 e UX13 | Preservação da previsão omitida e link do aplicativo no WhatsApp. [Publicação e aceite](#publicação-de-27122026). |
 
 **Fórmula vigente desde a FUN16** — D = SB − FA − SC − VP. VP soma os custos previstos dos jogos em andamento, inclusive após o corte da FUN13. Finalizar retira a previsão e constitui FA pelo custo real. Cancelar retira a previsão e devolve a cobrança. A fórmula **histórica** da M4.2, D = SB − FA − SC, foi substituída. O M6.1 aplica a regra correspondente à estrutura desde a TEC12.
 
@@ -51,11 +52,22 @@ As datas de integração são referências do Git. Datas de aceite e publicaçã
 - **D.4 aprovada.** AUD-20 e AUD-21 tratadas documentalmente por aceitação expressa das lacunas. UX01 a UX07 concluídas em 30/11/2026 com ressalva de rastreabilidade histórica. Os escopos individuais permanecem desconhecidos. A confirmação não recupera as evidências originais.
 - **D.5 aprovada.** Manual operacional e inventário consolidados. A TEC06 inclui recuperação persistente desde ambiente limpo, retomada e medição integral.
 - **D.6 aprovada em 26/12/2026.** TEC12 e AUD-01 encerradas. M6.1 e Python atualizados fora do Git, lançador preservado. [Validação operacional](Operacao_e_Recuperacao.md#aceite-da-tec12) com VP positivo e recuperação pelo OneDrive.
-- **D.7 em aprovação.** Revisão documental e checkpoint privado. A D.8 depende da aprovação da D.7 e de autorização para a nova salvaguarda.
+- **D.7 e D.8.** No registro original, a revisão documental e o checkpoint privado aguardavam aprovação antes da nova salvaguarda. O proprietário confirmou o encerramento do ciclo em 26/12/2026. A consolidação documental está em `8f3b8b3`.
+
+## Publicação de 27/12/2026
+
+O proprietário aprovou a validação funcional local das duas evoluções e autorizou o versionamento e a publicação conjunta.
+
+- **[TEC14](https://github.com/MateusLauriano/bolao-manager/commit/51fbf450192ab375137659ae6bb7591011d68e50).** Regressão reproduzida antes da correção. Com a omissão real de `forecast`, VP caiu de R$ 55,00 para R$ 20,00. Após a correção, VP permaneceu em R$ 55,00 e D não variou. Os testes cobriram limpeza, zero, substituição, prévia, persistência, auditoria, bloqueio e histórico após encerramento.
+- **[UX13](https://github.com/MateusLauriano/bolao-manager/commit/d10cc485a485efba7be09747c06287b9343ea153).** Texto e link na mesma linha após uma linha em branco. Comparação textual com e sem pendências e verificação da cópia. Nenhuma mensagem enviada pelo WhatsApp.
+- **Qualidade.** Passaram 118 testes locais com dados fictícios (45 unitários, 33 de integração, 28 E2E de demonstração e 12 E2E com API local), formatação, lint, tipos, build e Drizzle Check. O [Quality da main](https://github.com/MateusLauriano/bolao-manager/actions/runs/52154170485) passou para o SHA publicado em 3min57s, incluindo PWA e auditorias de dependências.
+- **Salvaguarda.** O proprietário confirmou o backup preventivo com dois arquivos validados por SHA-256. Revisão anterior e referência de rollback desta publicação: `43dd02c3d03c612919781dc8f13b5fd035e4d0eb`. Nenhuma migration ou alteração de configuração em produção.
+- **[Deploy manual no Render](https://dashboard.render.com/web/srv-dc4vd249v7es738io9k0/deploys/dep-dcolt97lk1mc73fb3qk0).** Auto-Deploy desativado. Em horário de Brasília (UTC−3), início às 15:53:25, servidor iniciado às 15:54:03 e revisão `d10cc485a485efba7be09747c06287b9343ea153` Live às 15:54:05. Às 15:54:15, `GET /api/health` retornou HTTP 200 e `{"status":"ok"}`. Nenhuma falha observada.
+- **Aceite em produção.** O proprietário confirmou formalmente a validação funcional das duas evoluções, sem necessidade de movimentações artificiais. TEC14 e UX13 concluídas. A TEC14 atende à DN-03 e encerra o apontamento AUD-12.
 
 ## Matriz final da auditoria
 
-Posição de 26/12/2026. Dos 28 apontamentos, 23 têm tratamento concluído e cinco permanecem parciais. Nenhuma divergência crítica aberta. O encerramento documental não atesta testes ausentes nem implementa adequações. O [Backlog](Backlog_Evolutivo.md) rege as demandas.
+Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerramento da AUD-12 em 27/12/2026, são 24 concluídos e quatro parciais entre os 28 apontamentos. Nenhuma divergência crítica aberta. O encerramento documental não atesta testes ausentes nem implementa adequações. O [Backlog](Backlog_Evolutivo.md) rege as demandas.
 
 | ID | Apontamento | Situação | Tratamento ou ressalva |
 | --- | --- | --- | --- |
@@ -70,7 +82,7 @@ Posição de 26/12/2026. Dos 28 apontamentos, 23 têm tratamento concluído e ci
 | AUD-09 | Data mínima da correção de custo | Concluído | D.3 documental. Conferir cobertura na TEC16 |
 | AUD-10 | Encerramento administrativo e despesa | Concluído | D.3 documental. Conferir cobertura na TEC16 |
 | AUD-11 | Cronologia dos estornos | Parcial | TEC13 |
-| AUD-12 | Omissão da previsão de custo | Parcial | TEC14 |
+| AUD-12 | Omissão da previsão de custo | Concluído | TEC14 e DN-03, aceite em produção em `d10cc48` |
 | AUD-13 | Auditoria de VP e D | Parcial | TEC15 |
 | AUD-14 | Finalizações legadas sem obrigação | Concluído | D.3, exceção histórica preservada |
 | AUD-15 | Duração da sessão administrativa | Concluído | D.3 |

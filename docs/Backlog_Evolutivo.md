@@ -1,6 +1,6 @@
 # Backlog evolutivo
 
-**Controle de Bolão · Revisão de 26/12/2026 · D.7**
+**Controle de Bolão · Base D.7 de 26/12/2026 · Atualização de 27/12/2026**
 
 Fonte oficial única para o estado das evoluções. Os prefixos FUN, UX e TEC indicam funcionalidade, usabilidade e técnica. O proprietário confirmou o planejamento original de FUN03 a FUN12 e os identificadores TEC01 a TEC08. O [Plano](Plano_Implementacao_MVP.md) registra a trajetória e a [SFS](Especificacao_Funcional_SFS.md) detalha o aceite. As evidências de publicação são históricas. A conferência desta revisão usou o Git local e as confirmações do administrador.
 
@@ -49,7 +49,7 @@ FUN01 e FUN02 tiveram encerramento registrado em 01/12/2026. A data individual d
 **Prioridade:** Alta.\
 **Escopo:** Exclusivamente administrativo. Nenhuma informação sobre a previsão deve aparecer na área dos participantes.
 
-- **Cadastro:** acrescentar o campo monetário opcional “Valor previsto do jogo”, com a máscara da UX12. No cadastro, assumir zero quando o campo não for preenchido. A edição só é permitida em andamento. A preservação por omissão na edição foi aprovada depois, na DN-03, e aguarda a TEC14.
+- **Cadastro:** acrescentar o campo monetário opcional “Valor previsto do jogo”, com a máscara da UX12. No cadastro, assumir zero quando o campo não for preenchido. A edição só é permitida em andamento. A preservação por omissão na edição foi aprovada depois, na DN-03, e entregue pela TEC14 em 27/12/2026.
 - **Regras financeiras:** o valor previsto não gera lançamentos financeiros nem altera o saldo bancário, o saldo dos participantes ou a fatura em aberto. Preservar todas as regras de cobrança de contribuições. A previsão é independente do custo real, da contribuição individual e da quantidade de participantes.
 - **Dashboard administrativo:** exibir o indicador clicável “Jogos previstos” com a soma dos valores previstos exclusivamente dos jogos com status administrativo “Em andamento”, independentemente da data do sorteio. Ao clicar, o administrador pode consultar os jogos que compõem o total.
 - **Diferença:** saldo bancário − fatura em aberto − saldo dos participantes − Jogos previstos.
@@ -81,21 +81,21 @@ A adesão é voluntária, revogável e compatível com vários dispositivos. Pre
 
 **D.4 aprovada · AUD-20 tratada documentalmente.** Por exceção ao critério geral, o proprietário confirmou a conclusão de UX01 a UX07 em 30/11/2026 e aceitou a ressalva de rastreabilidade histórica. Não foram recuperados com segurança os títulos, escopos individuais ou evidências originais. ND preserva essa lacuna.
 
-| ID   | Objetivo                                           | Situação     | Prioridade | Dependência, implementação e publicação aprovada                            |
-| ---- | -------------------------------------------------- | ------------ | ---------- | --------------------------------------------------------------------------- |
-| UX01 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX02 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX03 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX04 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX05 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX06 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX07 | ND                                                 | Concluída    | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
-| UX08 | Identificação amigável no extrato administrativo   | Concluída    | ND         | Vínculos existentes, `60e7dee` → `7b36c4e`, 08/12/2026.                     |
-| UX09 | Abrir a área privada no extrato                    | Concluída    | ND         | FUN01, `c9cd2ae` → `761c086`, 13/12/2026.                                   |
-| UX10 | Padronizar filtros de data                         | Concluída    | ND         | Consultas administrativas e individuais, `c9cd2ae` → `761c086`, 13/12/2026. |
-| UX11 | Padronizar visualmente os períodos                 | Concluída    | ND         | UX10, `7a9008c` → `01a9ac8`, 13/12/2026.                                    |
-| UX12 | Padronizar a máscara monetária                     | Concluída    | ND         | Contrato em centavos, `7a9008c` → `01a9ac8`, 13/12/2026.                    |
-| UX13 | Incluir link do aplicativo na mensagem de WhatsApp | Implementada | ND         | Aceite funcional aprovado. Publicação e validação em produção pendentes.    |
+| ID   | Objetivo                                           | Situação  | Prioridade | Dependência, implementação e publicação aprovada                            |
+| ---- | -------------------------------------------------- | --------- | ---------- | --------------------------------------------------------------------------- |
+| UX01 | ND                                                 | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX02 | ND                                                 | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX03 | ND                                                 | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX04 | ND                                                 | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX05 | ND                                                 | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX06 | ND                                                 | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX07 | ND                                                 | Concluída | ND         | 30/11/2026 · Ressalva histórica AUD-20.                                     |
+| UX08 | Identificação amigável no extrato administrativo   | Concluída | ND         | Vínculos existentes, `60e7dee` → `7b36c4e`, 08/12/2026.                     |
+| UX09 | Abrir a área privada no extrato                    | Concluída | ND         | FUN01, `c9cd2ae` → `761c086`, 13/12/2026.                                   |
+| UX10 | Padronizar filtros de data                         | Concluída | ND         | Consultas administrativas e individuais, `c9cd2ae` → `761c086`, 13/12/2026. |
+| UX11 | Padronizar visualmente os períodos                 | Concluída | ND         | UX10, `7a9008c` → `01a9ac8`, 13/12/2026.                                    |
+| UX12 | Padronizar a máscara monetária                     | Concluída | ND         | Contrato em centavos, `7a9008c` → `01a9ac8`, 13/12/2026.                    |
+| UX13 | Incluir link do aplicativo na mensagem de WhatsApp | Concluída | ND         | Aceite em produção em 27/12/2026, `d10cc48`.                                |
 
 O administrador confirmou as validações em produção acima, incluindo aprovação expressa dos oito itens do checklist de UX11 e UX12. O histórico Git confirma a inclusão de cada revisão de implementação na respectiva revisão publicada. O aceite de UX09 e UX10 também está registrado em `25f61c7`.
 
@@ -140,7 +140,7 @@ Após a situação dos pagamentos, inserir uma linha em branco, o texto e o link
 
 `Consulte seu saldo e extrato no aplicativo: https://bolao-manager.onrender.com`
 
-Manter o restante da mensagem e as regras de geração. Publicação prevista junto com a TEC14.
+As demais regras de geração e a cópia manual foram preservadas. [Publicação e aceite com a TEC14](Plano_Implementacao_MVP.md#publicação-de-27122026).
 
 ## Registro técnico
 
@@ -159,7 +159,7 @@ Manter o restante da mensagem e as regras de geração. Publicação prevista ju
 | TEC11 | Corrigir dependências vulneráveis              | Concluída | Alta       | Publicação `8f8999f`, aceite em 22/12/2026, registro `a5f66c0`. TEC09 permanece aberta.                                                                                                                                   |
 | TEC12 | Adequar a conciliação M6.1 à FUN16             | Concluída | Crítica    | IMP-01 e AUD-01 encerradas na D.6 em 26/12/2026. [Aceite](Operacao_e_Recuperacao.md#aceite-da-tec12).                                                                                                                     |
 | TEC13 | Validar cronologia dos estornos                | Pendente  | Alta       | IMP-02, DN-01, AUD-11.                                                                                                                                                                                                    |
-| TEC14 | Preservar previsão omitida na edição           | Pendente  | Alta       | IMP-03, DN-03, AUD-12 e FUN16.                                                                                                                                                                                            |
+| TEC14 | Preservar previsão omitida na edição           | Concluída | Alta       | IMP-03, DN-03 e AUD-12. Correção da FUN16 em `51fbf45`, publicada e aceita em `d10cc48` em 27/12/2026.                                                                                                                    |
 | TEC15 | Garantir rastreabilidade financeira            | Pendente  | Alta       | IMP-04, DN-04, AUD-13 e matriz da EN.                                                                                                                                                                                     |
 | TEC16 | Conferir cobertura automatizada das datas      | Pendente  | Média      | IMP-05 e IMP-06, DN-02 e DN-05. Verificações independentes, sem defeito funcional confirmado.                                                                                                                             |
 
@@ -169,7 +169,7 @@ Os IDs TEC12 a TEC16 foram atribuídos na D.4. O registro não autoriza alteraç
 
 - **TEC12 concluída.** Sete cenários e nove restaurações fictícias aprovados. Em produção, o backup com VP positivo foi conciliado sem divergência nos cinco indicadores. Recuperação independente pelo OneDrive aprovada. Ferramentas e evidências privadas fora do Git.
 - **TEC13.** Na prévia e confirmação de estornos individuais, bancários e coletivos, aceitar da data efetiva original até hoje, inclusive. Rejeitar datas anteriores ou futuras sem efeitos parciais. Verificar também parcelas e a regra já existente na baixa. Não reescrever o histórico.
-- **TEC14.** Ajustar contrato, formulário, domínio e testes. Cadastro omitido assume zero. Na edição, omissão preserva, limpeza ou zero explícito zeram e novo valor válido substitui. Conferir prévia, confirmação e persistência, inclusive bloqueio após encerramento.
+- **TEC14 concluída.** A omissão no cadastro assume zero. Na edição, a omissão preserva o valor anterior, a limpeza ou o zero explícito zeram a previsão e um novo valor válido a substitui. A edição permanece bloqueada após o encerramento. [Testes e aceite](Plano_Implementacao_MVP.md#publicação-de-27122026).
 - **TEC15.** Demonstrar por operação os valores anteriores, posteriores e deltas de SB, FA, SC, VP e D, inclusive mudanças de previsão, registros retroativos e instantes coincidentes. Verificar ordem causal e limitações históricas. Aproveitar reconstrução confiável, sem presumir colunas, migrations ou telas, sem alterar registros imutáveis nem criar lançamentos fictícios.
 - **TEC16.** Uma revisão de cobertura com dois resultados registrados separadamente. **IMP-05** verifica datas anterior, igual e posterior à constituição, futuro, correções sucessivas, delta e bloqueio enquanto baixado. **IMP-06** verifica cadastro, sorteio e encerramento em Jogos, finalização na seleção para baixa, data efetiva nos extratos, corte da FUN13 e instante de registro na auditoria. Para cada critério, apontar testes existentes e lacunas. Uma lacuna de teste, por si só, não comprova erro funcional.
 
@@ -210,7 +210,18 @@ As seis ações abaixo permanecem pendentes, com prioridade não documentada.
 
 O [guia operacional](Operacao_e_Recuperacao.md) mantém os procedimentos vigentes de backup, recuperação e desativação emergencial.
 
-## Contagem da revisão D.7
+## Distribuição em 27/12/2026
+
+| Categoria | Concluídas | Pendentes | Avaliação | Planejamento |  Total |
+| --------- | ---------: | --------: | --------: | -----------: | -----: |
+| FUN       |          4 |         0 |        11 |            1 |     16 |
+| UX        |         13 |         0 |         0 |            0 |     13 |
+| TEC       |          4 |         9 |         3 |            0 |     16 |
+| **Total** |     **21** |     **9** |    **14** |        **1** | **45** |
+
+A UX13 acrescentou uma demanda concluída e a TEC14 passou de pendente a concluída. As sete ressalvas históricas de UX01 a UX07 permanecem. Nenhuma demanda está em implementação ou aguarda validação ou publicação. Por prioridade, há 1 crítica, 5 altas, 1 média, 1 baixa e 37 sem classificação documentada. As fases da FUN15 e as seis pendências sem ID não entram separadamente na contagem.
+
+### Histórico da revisão D.7 de 26/12/2026
 
 44 demandas numeradas. Por categoria, 16 FUN, 12 UX e 16 TEC. Por situação, 19 concluídas (sete com ressalva histórica), 10 pendentes, 14 em avaliação e 1 com planejamento autorizado. Nenhuma registrada em implementação, implementada aguardando validação ou publicação, cancelada ou substituída. Por prioridade, 1 crítica já concluída, 5 altas, 1 média, 1 baixa e 36 sem classificação documentada.
 

@@ -1,8 +1,8 @@
 # Bolão Manager — Architecture Decision Record (ADR)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · Revisão documental D.7 de 26/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 27/12/2026**
 
-Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) é normativa e a [SFS](Especificacao_Funcional_SFS.md) define os critérios de aceite. Esta revisão descreve a implementação em `9613092` e o ambiente registrado, sem atestar o estado remoto. Salvo indicação de histórico, risco ou pendência, as decisões estão adotadas.
+Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) é normativa e a [SFS](Especificacao_Funcional_SFS.md) define os critérios de aceite. Esta revisão descreve a implementação em `d10cc48` e o ambiente registrado, sem atestar o estado remoto. Salvo indicação de histórico, risco ou pendência, as decisões estão adotadas.
 
 ## 1. Histórico das decisões
 
@@ -136,7 +136,9 @@ A compatibilidade de rollback da M9.5 é assimétrica. As estruturas da 0006 sã
 
 A migration 0007 acrescenta `games.forecast_cents` como `bigint NOT NULL DEFAULT 0`, com restrição de não negatividade. O valor é atributo do jogo, separado das contribuições e do custo real. O [contrato de projeção](../src/contracts/projection.ts) soma somente jogos em andamento, inclusive após o corte da FUN13. **D = SB − FA − SC − VP**. A prévia subtrai de VP a previsão elegível anterior e soma a previsão elegível após a mudança. A finalização ou o cancelamento retira a previsão do total e mantém o valor no histórico. A API do participante exclui a previsão.
 
-O rollback ensaiado para `8f8999f` mantém a 0007 aplicada e preserva os valores existentes. Esse binário ignora VP ao calcular a diferença. Antes de usar o indicador antigo, apurar VP em aberto e descontá-lo uma única vez. Não desfazer a migration nem substituir o banco por uma cópia anterior como rotina de rollback. Ver [registro da FUN16](Backlog_Evolutivo.md#fun16--previsão-de-custos-dos-jogos-em-andamento).
+Para a publicação de 27/12/2026, a referência de rollback é `43dd02c`, que mantém VP e o mesmo schema, mas volta a zerar a previsão omitida na edição e não inclui o link da UX13.
+
+**Histórico da FUN16.** O rollback ensaiado para `8f8999f` mantém a 0007 aplicada e preserva os valores existentes. Esse binário ignora VP ao calcular a diferença. Antes de usar o indicador antigo, apurar VP em aberto e descontá-lo uma única vez. Não desfazer a migration nem substituir o banco por uma cópia anterior como rotina de rollback. Ver [registro da FUN16](Backlog_Evolutivo.md#fun16--previsão-de-custos-dos-jogos-em-andamento).
 
 ## 18. Auditoria e rastreabilidade da D.2
 
@@ -146,6 +148,6 @@ Os eventos são gravados na transação da mutação com ator, bolão, instante,
 | --- | --- |
 | DN-01 | Em [domínio](../src/domain/bolao.ts), o bloqueio de futuro é geral e o estorno de baixa verifica a data original. Falta comparar a data efetiva do original em `reverse` e `reverseCollective`, sem reescrever operações antigas. |
 | DN-02 | `obligationPlan` usa a data da constituição, exige Finalizado e grava o delta. A [persistência](../src/infrastructure/persistence/bolao.ts) recompõe o custo a partir do evento inicial e das correções. |
-| DN-03 | O [contrato](../src/contracts/bolao.ts) aceita ausência de `forecast`. Hoje o domínio aplica zero também na edição. Preservar o valor anterior na omissão e diferenciar limpeza explícita no cliente, na API e nos testes. |
+| DN-03 | O [contrato](../src/contracts/bolao.ts) aceita ausência de `forecast`. Na TEC14, o domínio e a demonstração usam `operation.forecast ?? before.forecast ?? 0` na edição. O formulário omite o valor inalterado e representa a limpeza por zero. O cadastro mantém o padrão zero. |
 | DN-04 | A [confirmação](../src/server/bolao.ts) registra deltas de SB, FA e SC e estados pertinentes, inclusive alterações de jogo. Avaliar se é possível reconstruir antes, depois e delta dos cinco indicadores por operação. Demonstrar a ordem confiável, os vínculos e os limites do legado antes de decidir por persistência adicional. Sem duplicação obrigatória, nova interface, lançamentos fictícios ou alteração retroativa. |
 | DN-05 | Cadastro e encerramento derivam de instantes de registro do jogo. Sorteio e data efetiva são independentes. O filtro de baixa usa o encerramento de jogos finalizados. O extrato usa a data efetiva e a auditoria o instante gravado. A FUN13 reutiliza o corte de São Paulo. Não foram identificados campos adicionais necessários. |

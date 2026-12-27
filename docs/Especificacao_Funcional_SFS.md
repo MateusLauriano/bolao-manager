@@ -1,8 +1,8 @@
 # Bolão Manager — Especificação Funcional (SFS)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · Revisão documental D.7 de 26/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 27/12/2026**
 
-Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) rege o negócio e a [ADR](Architecture_Decision_Record_ADR.md) descreve os mecanismos. Os RF e marcos anteriores mantêm os identificadores originais. Os critérios de aceite são requisitos, não resultados de execução de testes. Em relação a `9613092`, DN-01 e DN-03 estão parcialmente implementadas e DN-04 aguarda avaliação. DN-02 e DN-05 correspondem aos fluxos examinados.
+Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) rege o negócio e a [ADR](Architecture_Decision_Record_ADR.md) descreve os mecanismos. Os RF e marcos anteriores mantêm os identificadores originais. Os critérios de aceite são requisitos, não resultados de execução de testes. Em `d10cc48`, a DN-03 está atendida, a DN-01 permanece parcial e a DN-04 aguarda avaliação. DN-02 e DN-05 correspondem aos fluxos examinados.
 
 ## 1. Requisitos gerais e contratos
 
@@ -133,7 +133,7 @@ Aceite com previsão zero: 20 ativos × 10 reais, SB 1000 e SC 800 passam a 1000
 | Limpar explicitamente uma previsão de 3500 ou enviar zero | 0 |
 | Substituir 3500 por 4200 | 4200 |
 
-**Pendente.** Hoje a edição sem a propriedade resulta em zero no domínio. O formulário carrega o valor anterior e envia zero quando o campo é limpo. Distinguir ausência de alteração de limpeza intencional no contrato, formulário, prévia e confirmação. Cobrir as quatro linhas em testes, rejeitar negativos e edição após encerramento. A edição isolada de previsão não cria lançamentos. Confirmar ΔVP e ΔD opostos e ausência da previsão na API individual.
+**Atendida pela TEC14.** O formulário omite `forecast` quando a previsão permanece inalterada e envia zero ao limpar um valor positivo. Prévia, confirmação e persistência devem concordar com a tabela. Rejeitar negativos e edição após encerramento. A edição isolada da previsão não gera lançamentos nem altera SB, FA ou SC. ΔVP e ΔD têm valores opostos. A API individual não expõe a previsão.
 
 ### Transições de jogo
 
@@ -181,6 +181,8 @@ Extratos individual/bancário com data efetiva, tipo, descrição, valor assinad
 ## 8. WhatsApp e configuração (RF70--RF72)
 
 Configurar PIX por bolão. Não publicar chave real em fixtures. Gerar texto conforme EN §9 usando a regra compartilhada de próximos sorteios da FUN13. Selecionar jogos Em andamento, Finalizados e Baixados com data posterior à data local, ou com sorteio no dia local antes das 21h00. Usar America/Sao_Paulo e o instante da confirmação no servidor. Ordenar por data do sorteio ascendente e, no empate, por ID. Negativos alfabéticos, PIX e situação uma vez, sem indicadores internos. Sem chave cadastrada, mostrar “Não configurado”. Formatar pt-BR, preservar emojis e quebras. Copiar texto, alternativa seleção manual se clipboard falhar. Sem jogos, gerar cobrança. Sem negativos, informar ausência. Auditar geração sem registrar conteúdo sensível em logs técnicos.
+
+**UX13.** Com ou sem pendências, separar o último bloco por uma linha em branco e manter o texto e o link na mesma linha, como no exemplo da EN §9. A cópia deve preservar o conteúdo integral.
 
 Aceite: comparação textual com fixture, jogos futuros e passados, limite às 20h59, 21h00 e 21h01, quatro situações administrativas, fuso do processo diferente de São Paulo, nenhum jogo, nenhum negativo. Estimativa de 34 milhões/39 = R\$ 871.794,87.
 

@@ -2,7 +2,7 @@
 
 Aplicação para administrar participantes, contribuições, jogos, obrigações e caixa de um bolão. A administração registra as operações e os participantes consultam os próprios dados. O aplicativo não realiza apostas nem transfere dinheiro.
 
-**Situação em 26/12/2026.** MVP em uso, PWA implantada, acesso individual por código de e-mail via Gmail API e previsão de custos (FUN16) entregues. A última versão publicada documentada é `43dd02c`. A revisão `9613092` atualizou a documentação. A fórmula vigente é **D = SB − FA − SC − VP**. A TEC12 e a AUD-01 foram encerradas em 26/12/2026 após recuperação independente com VP positivo.
+**Situação em 27/12/2026.** MVP em uso, PWA implantada, acesso individual por código de e-mail via Gmail API e previsão de custos (FUN16) entregues. Após a FUN16 (`43dd02c`, documentada em `9613092`), o proprietário validou a [TEC14 e a UX13 em produção](docs/Plano_Implementacao_MVP.md#publicação-de-27122026) na revisão `d10cc48`. A fórmula vigente é **D = SB − FA − SC − VP**. A TEC12 e a AUD-01 foram encerradas em 26/12/2026 após recuperação independente com VP positivo.
 
 ## Por onde começar
 
