@@ -92,26 +92,40 @@ export function Field({
   label,
   name,
   type = 'text',
+  min,
+  max,
   value,
   required = true,
 }: {
   label: string;
   name: string;
   type?: string;
+  min?: string;
+  max?: string;
   value?: string;
   required?: boolean;
 }) {
   return (
     <label>
       {label}
-      <input name={name} type={type} defaultValue={value} required={required} />
+      <input name={name} type={type} min={min} max={max} defaultValue={value} required={required} />
     </label>
   );
 }
 
-export const EffectiveDate = () => (
-  <Field label="Data efetiva" name="date" type="date" value={today()} />
-);
+export function EffectiveDate({ originalDate }: { originalDate?: string }) {
+  const current = today();
+  return (
+    <Field
+      label="Data efetiva"
+      name="date"
+      type="date"
+      value={current}
+      min={originalDate}
+      max={originalDate ? current : undefined}
+    />
+  );
+}
 
 export function Select({
   label,

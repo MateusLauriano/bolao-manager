@@ -75,6 +75,9 @@ async function participant(page: Page, name: string) {
 }
 
 test('persiste participantes e operações financeiras acionadas no dashboard', async ({ page }) => {
+  const effective = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(
+    new Date(),
+  );
   await login(page);
   await participant(page, 'Ágata Fictícia');
   await participant(page, 'Beto Fictício');
@@ -102,6 +105,8 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await save(page, /2 participantes.*10,00/);
   await section(page, 'Crédito coletivo');
   await page.getByRole('button', { name: 'Estornar integralmente' }).click();
+  await expect(dialog(page).getByLabel('Data efetiva')).toHaveAttribute('min', effective);
+  await expect(dialog(page).getByLabel('Data efetiva')).toHaveAttribute('max', effective);
   await dialog(page).getByLabel('Motivo').fill('Reversão fictícia');
   await save(page, /2 beneficiários originais/);
   await page.reload();
@@ -111,9 +116,6 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await expect(page.getByRole('link', { name: 'Beto Fictício' })).toHaveCount(0);
   await page.getByRole('link', { name: 'Ágata Fictícia' }).click();
   const receipt = page.getByRole('listitem').filter({ hasText: 'Recebimento fictício' });
-  const effective = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(
-    new Date(),
-  );
   await page.getByLabel('De', { exact: true }).fill(effective);
   await page.getByLabel('Até', { exact: true }).fill(effective);
   await page.getByRole('combobox', { name: /^Tipo/ }).selectOption('Recebimento');
@@ -123,6 +125,8 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   await page.getByLabel('Até', { exact: true }).fill(effective);
   await receipt.getByRole('button', { name: 'Estornar', exact: true }).click();
   await dialog(page).getByLabel('Valor (R$)').fill('2000');
+  await expect(dialog(page).getByLabel('Data efetiva')).toHaveAttribute('min', effective);
+  await expect(dialog(page).getByLabel('Data efetiva')).toHaveAttribute('max', effective);
   await dialog(page).getByLabel('Motivo').fill('Estorno fictício parcial');
   await save(page, /30,01/);
   await expect(page.getByLabel('De', { exact: true })).toHaveValue(effective);
@@ -145,6 +149,9 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
 });
 
 test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async ({ page }) => {
+  const effective = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo' }).format(
+    new Date(),
+  );
   await login(page, 'ficticio-jogos');
   await participant(page, 'Camila Fictícia');
   await section(page, 'Início');
@@ -226,6 +233,8 @@ test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async (
   );
   await section(page, 'Estornos');
   await page.getByRole('button', { name: 'Estornar integralmente' }).click();
+  await expect(dialog(page).getByLabel('Data efetiva')).toHaveAttribute('min', effective);
+  await expect(dialog(page).getByLabel('Data efetiva')).toHaveAttribute('max', effective);
   await dialog(page).getByLabel('Motivo').fill('Restabelecer obrigação');
   await save(page, /voltam para Finalizado/);
 

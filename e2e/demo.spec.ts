@@ -266,6 +266,7 @@ test('collective, WhatsApp, audit, responsive navigation and reset', async ({ pa
 test('bank operations reject future dates and preview cash without changing contributions', async ({
   page,
 }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T02:59:59Z'));
   await enter(page);
   await go(page, 'Financeiro');
   await page.getByRole('button', { name: 'Novo lançamento bancário' }).click();
@@ -290,11 +291,29 @@ test('bank operations reject future dates and preview cash without changing cont
   await dialog(page).getByLabel('Tipo').selectOption('Saída bancária');
   await dialog(page).getByLabel('Valor (R$)').fill('3000');
   await dialog(page).getByLabel('Descrição').fill('Tarifa fictícia');
+  await effectiveDate.fill('2026-12-10');
   await preview(page);
   await confirm(page);
   await expect(page.getByRole('listitem').filter({ hasText: 'Tarifa fictícia' })).toContainText(
     /-R\$\s*30,00/,
   );
+  await go(page, 'Estornos');
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Tarifa fictícia' })
+    .getByRole('button', { name: 'Estornar' })
+    .click();
+  await expect(effectiveDate).toHaveAttribute('min', '2026-12-10');
+  await expect(effectiveDate).toHaveAttribute('max', '2026-12-15');
+  await dialog(page).getByLabel('Motivo').fill('Correção fictícia');
+  for (const invalid of ['2026-12-09', '2026-12-16']) {
+    await effectiveDate.fill(invalid);
+    await preview(page);
+    await expect(dialog(page).locator('input[name=date]:invalid')).toHaveCount(1);
+  }
+  await effectiveDate.fill('2026-12-10');
+  await preview(page);
+  await confirm(page);
 });
 
 test('dashboard participant search ignores case and accents, shows balances and supports reselection', async ({

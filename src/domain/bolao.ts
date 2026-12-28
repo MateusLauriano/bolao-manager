@@ -163,6 +163,13 @@ const individualTypes: Record<string, FinancialKind> = {
 const individualReversible = new Set<FinancialKind>(Object.values(individualTypes));
 const bankReversible = new Set<FinancialKind>(['bank_deposit', 'bank_withdrawal']);
 
+export function validateReversalDate(date: string, originalDate: string) {
+  if (date < originalDate)
+    throw new RuleError(
+      'A data do estorno deve ser igual ou posterior à data da operação original.',
+    );
+}
+
 export function reversible(type: FinancialKind, personId?: string) {
   return personId ? individualReversible.has(type) : bankReversible.has(type);
 }
@@ -384,6 +391,7 @@ export function planOperation(
         if (reversed.length) throw new RuleError('Este crédito coletivo já foi estornado.');
         const members = original.beneficiaries ?? [];
         requireActive(state, members);
+        validateReversalDate(operation.date, original.date);
         return {
           movement: {
             type: 'collective_reversal',
@@ -410,6 +418,7 @@ export function planOperation(
       const amount = BigInt(operation.amount);
       if (amount > limit)
         throw new RuleError(`Valor acima do limite estornável de ${moneyCents(limit)}.`);
+      validateReversalDate(operation.date, original.date);
       return {
         subject,
         movement: {

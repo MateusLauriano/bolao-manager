@@ -237,7 +237,7 @@ function definition(
               <Amount value={-action.entry.value} />
             </div>
             <Field label="Motivo" name="description" />
-            <EffectiveDate />
+            <EffectiveDate originalDate={action.entry.date} />
           </>
         ),
         operation: (data) => ({
@@ -275,7 +275,7 @@ function definition(
             </div>
             {action.type === 'reverse' && <MoneyField label="Valor" initialCents={action.limit} />}
             <Field label="Motivo" name="description" />
-            <EffectiveDate />
+            <EffectiveDate originalDate={action.entry.date} />
           </>
         ),
         operation: (data) => {

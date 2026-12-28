@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
 import { participants } from '../infrastructure/persistence/schema.js';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { password, provisionTestPool } from '../../test/fixtures.js';
 import { isolatedPostgres } from '../../test/postgres.js';
 import type { AuditPage, Operation, Preview, Snapshot } from '../contracts/bolao.js';
@@ -66,6 +66,81 @@ describe('MVP no PostgreSQL', () => {
     const read = async () => (await get('/api/bolao')).json<Snapshot>();
     return { poolId, cookie, post, preview, confirm, execute, get, read };
   }
+
+  it('DN-01 rejeita datas inválidas sem efeitos e permite parcelas fora de ordem', async () => {
+    const a = await tenant('tec13');
+    const id = await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
+    const original = { ...payment, amount: 10000 };
+    await a.execute({ type: 'individual', kind: 'Recebimento', id, ...original });
+    await a.execute({ type: 'bank', kind: 'Entrada bancária', ...original });
+    await a.execute({ type: 'collective', ...original });
+    const before = await a.read();
+    const audit = async () => (await a.get('/api/bolao/audit')).json<AuditPage>().events;
+    const events = await audit();
+    const originals = before.entries.filter(
+      (e) => e.reversible || (!e.personId && e.kind === 'Crédito coletivo'),
+    );
+    expect(originals).toHaveLength(3);
+    const reversals = originals.map((entry) =>
+      entry.kind === 'Crédito coletivo'
+        ? ({ type: 'reverseCollective', id: entry.id, ...payment } as const)
+        : ({ type: 'reverse', id: entry.id, amount: 3000, ...payment } as const),
+    );
+    for (const reversal of reversals) {
+      const earlier = { ...reversal, date: '2025-12-31' };
+      const rejected = await a.post('preview', earlier);
+      expect(rejected.statusCode).toBe(409);
+      expect(rejected.json().message).toContain('igual ou posterior');
+      for (const invalid of [undefined, '2026-02-30', '2099-01-01'])
+        expect((await a.post('preview', { ...reversal, date: invalid })).statusCode).toBe(400);
+      const valid = await a.preview(reversal);
+      expect((await a.confirm({ ...valid, operation: earlier })).statusCode).toBe(409);
+      expect(await a.read()).toEqual(before);
+      expect(await audit()).toEqual(events);
+    }
+    for (const reversal of reversals) {
+      if (reversal.type === 'reverse') {
+        await a.execute({ ...reversal, date: '2026-01-03' });
+        expect((await a.post('preview', { ...reversal, date: '2025-12-31' })).statusCode).toBe(409);
+      }
+      await a.execute(reversal);
+      const saved = (await a.read()).entries.filter(
+        (e) => e.originalId === reversal.id && e.kind.startsWith('Estorno'),
+      );
+      expect((await a.post('preview', { ...reversal, id: saved[0].id })).statusCode).toBe(409);
+      expect(saved.map((e) => e.date).sort()).toEqual(
+        reversal.type === 'reverse' ? [date, '2026-01-03'] : [date],
+      );
+    }
+    const after = await a.read();
+    expect(asTotals(after)).toEqual([8000, 4000, 4000]);
+    expect(after.entries).toEqual(expect.arrayContaining(before.entries));
+  });
+
+  it('DN-01 exige nova prévia do estorno ao virar o dia em Brasília', async () => {
+    const a = await tenant('tec13-dia');
+    await a.execute({ type: 'bank', kind: 'Saída bancária', amount: 1000, ...payment });
+    const before = await a.read();
+    const reversal = {
+      type: 'reverse',
+      id: before.entries[0].id,
+      amount: 1000,
+      ...payment,
+    } as const;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-01-02T02:59:59Z'));
+      const review = await a.preview(reversal);
+      vi.setSystemTime(new Date('2026-01-02T03:00:00Z'));
+      const expired = await a.confirm(review);
+      expect(expired.statusCode).toBe(409);
+      expect(expired.json().message).toContain('desatualizada');
+      expect(await a.read()).toEqual(before);
+      await a.execute(reversal);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it('DN-03 preserva a previsão omitida e aplica zero ou substituição sem lançamentos', async () => {
     const a = await tenant('tec14');

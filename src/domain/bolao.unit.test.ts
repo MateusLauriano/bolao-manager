@@ -31,6 +31,84 @@ describe('regras financeiras', () => {
     expect(Boolean(plan.warning)).toBe(kind === 'Devolução');
   });
 
+  it.each([
+    ['receipt', 10000],
+    ['receipt', 3000],
+    ['refund', 10000],
+    ['positive_adjustment', 10000],
+    ['negative_adjustment', 10000],
+    ['bank_deposit', 10000],
+    ['bank_withdrawal', 10000],
+    ['bank_withdrawal', 3000],
+    ['collective_credit', 10000],
+    ['game_settlement', 10000],
+  ] as const)('DN-01: %s (%i centavos) usa a data efetiva e o dia de Brasília', (type, amount) => {
+    const collective = type === 'collective_credit';
+    const settlement = type === 'game_settlement';
+    const debit = ['refund', 'negative_adjustment', 'bank_withdrawal', 'game_settlement'].includes(
+      type,
+    );
+    const value = debit ? -10000n : 10000n;
+    const bank = { id: 'bank', value };
+    const person = { id: 'person', personId: 'p', value };
+    const postings =
+      type.startsWith('bank_') || settlement
+        ? [bank]
+        : type.endsWith('_adjustment')
+          ? [person]
+          : [person, bank];
+    const original = {
+      id: 'original',
+      type,
+      postings,
+      date: '2026-12-10',
+      recorded: '2026-12-13T12:00:00Z',
+      description: 'Original fictício',
+      beneficiaries: collective ? ['p'] : undefined,
+      obligations: settlement ? [{ gameId: 'j', value }] : undefined,
+    };
+    const pool: PoolState = {
+      ...state,
+      movements: [original],
+      games: settlement
+        ? [
+            {
+              id: 'j',
+              status: 'Baixado',
+              description: 'Jogo fictício',
+              created: date,
+              draw: date,
+              prize: 50000,
+              contribution: 100,
+              members: ['p'],
+            },
+          ]
+        : [],
+    };
+    const operation = collective
+      ? ({ type: 'reverseCollective', id: bank.id } as const)
+      : settlement
+        ? ({ type: 'reverseSettlement', id: bank.id } as const)
+        : ({ type: 'reverse', id: postings[0].id, amount } as const);
+    const reverse = (day: string, instant = '2026-12-16T02:59:59Z') =>
+      planOperation(
+        pool,
+        { ...operation, date: day, description: 'Estorno fictício' },
+        new Date(instant),
+        'new',
+      );
+    expect(() => reverse('2026-12-09')).toThrow('igual ou posterior');
+    for (const day of ['2026-12-10', '2026-12-12', '2026-12-15']) {
+      expect(reverse(day).movement).toMatchObject({
+        originalId: original.id,
+        date: day,
+        postings: postings.map(() => ({ value: BigInt(debit ? amount : -amount) })),
+      });
+    }
+    expect(() => reverse('2026-12-16')).toThrow('não pode ser futura');
+    expect(reverse('2026-12-16', '2026-12-16T03:00:00Z').movement?.date).toBe('2026-12-16');
+  });
+
   it('DN-03 usa zero no cadastro e mantém a previsão omitida na edição', () => {
     const fields = { description: 'Jogo A', draw: date, prize: 50000 };
     const created = planOperation(

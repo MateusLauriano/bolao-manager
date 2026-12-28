@@ -3,6 +3,7 @@ import {
   emailInUse,
   labels,
   obligationPlan,
+  validateReversalDate,
   type Movement,
 } from '../../domain/bolao';
 import {
@@ -183,6 +184,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
         subject = person(original.personId);
         requireActive([subject.id]);
       }
+      validateReversalDate(operation.date, original.date);
       const linkedBank = next.entries.find(
         (entry) =>
           !entry.personId &&
@@ -212,6 +214,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
       const credits = next.entries.filter((entry) => entry.collectiveId === original.collectiveId);
       const members = credits.flatMap((entry) => (entry.personId ? [entry.personId] : []));
       requireActive(members);
+      validateReversalDate(operation.date, original.date);
       credits.forEach((entry) =>
         add({
           personId: entry.personId,
