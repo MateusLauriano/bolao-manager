@@ -1,6 +1,6 @@
 # Operação e recuperação do Bolão Manager
 
-Manual vigente · Base D.7 de 26/12/2026 · Atualização de 27/12/2026. O proprietário autoriza mudanças, acompanha a janela e decide a retomada. Consulte o [Plano](Plano_Implementacao_MVP.md) para a cronologia e o [Backlog](Backlog_Evolutivo.md) para pendências. Os procedimentos abaixo não certificam o estado remoto atual.
+Manual vigente · Base D.7 de 26/12/2026 · Atualização de 28/12/2026. O proprietário autoriza mudanças, acompanha a janela e decide a retomada. Consulte o [Plano](Plano_Implementacao_MVP.md) para a cronologia e o [Backlog](Backlog_Evolutivo.md) para pendências. Os procedimentos abaixo não certificam o estado remoto atual.
 
 ## Ambiente e configuração
 
@@ -21,7 +21,7 @@ O GitHub mantém o código e a CI Quality. No Render, um serviço Docker com Nod
 
 ## Publicação manual no Render
 
-1. Registre responsável, horário e fuso, autorização, SHA completo da main candidata e Quality verde desse SHA. Identifique no Render a revisão em execução, artefato anterior disponível e configuração a recompor. A [publicação de 27/12/2026](Plano_Implementacao_MVP.md#publicação-de-27122026) colocou `d10cc48` em produção. A revisão anterior para rollback dessa publicação é `43dd02c` (FUN16). Confirme no painel. Mantenha **Auto-Deploy desativado**.
+1. Registre responsável, horário e fuso, autorização, SHA completo da main candidata e Quality verde desse SHA. Identifique no Render a revisão em execução, artefato anterior disponível e configuração a recompor. A [publicação de 28/12/2026](Plano_Implementacao_MVP.md#publicação-de-28122026) colocou `651320c` em produção. O rollback dessa publicação para `d10cc48` preserva o schema, mas retira o limite inferior da TEC13 nos estornos individuais, bancários e coletivos. Confirme no painel. Mantenha **Auto-Deploy desativado**.
 2. Compare journal, SQL e migrations aplicadas. Ensaie em cópia isolada a versão nova e a de rollback contra o schema resultante. Registre também a compatibilidade durante a transição. Se houver risco de escrita incompatível, alteração de dados ou schema, abra manutenção, suspenda escritas, confirme o corte e execute o [backup](#backup-operacional). Para publicação sem impacto em dados, registre a justificativa se dispensar nova captura.
 3. Para migrations pendentes, execute apenas o conjunto revisado na ordem do journal, no checkout aprovado com dependências de desenvolvimento, usando `npm run db:migrate` com conexão direta protegida. Confira versões, constraints, contagens e conciliação antes de avançar. Em falha, mantenha a janela, confira o que foi efetivado e interrompa repetições automáticas.
 4. Confira ambiente, instalação pelo lockfile, build com `npm run build` e início com `npm start`. No serviço correto, escolha publicação manual do commit específico, confira o SHA e acompanhe build, inicialização, memória, conexões e erros sanitizados. Pare diante de revisão inesperada.

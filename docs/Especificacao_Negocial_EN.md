@@ -1,14 +1,14 @@
 # Bolão Manager — Especificação Negocial (EN)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 27/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 28/12/2026**
 
-Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e incorpora as decisões DN-01 a DN-05 da D.2. A [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra a solução técnica. A referência de implementação é a revisão `d10cc48`.
+Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e incorpora as decisões DN-01 a DN-05 da D.2. A [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra a solução técnica. A referência de implementação é a revisão `651320c`.
 
 **Como ler.** As regras vigentes são aplicáveis mesmo quando a implementação ainda precisa de ajuste. As ressalvas abaixo identificam essas diferenças. Exceções da seção 11 não criam precedentes. Propostas da seção 12 não são requisitos aprovados.
 
 | Decisão | Aplicação na EN | Situação na revisão de referência |
 | --- | --- | --- |
-| DN-01 | §4, estornos | Parcial. Falta o limite inferior nos estornos individuais, bancários e coletivos. |
+| DN-01 | §4, estornos | Integralmente atendida pela TEC13 em `651320c`. Aceite em produção em 28/12/2026. |
 | DN-02 | §6, correção do custo | Implementada. A referência é a constituição original. |
 | DN-03 | §6, edição da previsão | Atendida pela TEC14 em `d10cc48`. Aceite em produção em 27/12/2026. |
 | DN-04 | §10, rastreabilidade | Avaliação e eventual adequação pendentes para os cinco indicadores. |
@@ -106,7 +106,7 @@ Estornos individuais e de entradas/saídas bancárias avulsas, totais ou parciai
 
 ### DN-01 — Data de todos os estornos
 
-A data efetiva do estorno deve estar entre a data efetiva da operação original e hoje, inclusive. A regra alcança cada parcela individual e bancária, o estorno coletivo e o de baixa. Não modificar registros históricos. O cancelamento de jogo segue a seção 6. O limite inferior já existe para a baixa e está pendente nos outros três fluxos.
+A data efetiva do estorno deve estar entre a data efetiva da operação original e hoje, inclusive. A regra alcança cada parcela individual e bancária, o estorno coletivo e o de baixa. Não modificar registros históricos. O cancelamento de jogo segue a seção 6. O dia atual segue o fuso `America/Sao_Paulo`. As parcelas não precisam seguir ordem cronológica entre si.
 
 ## 5. Crédito coletivo
 

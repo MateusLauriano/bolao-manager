@@ -1,8 +1,8 @@
 # Bolão Manager — Especificação Funcional (SFS)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 27/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 28/12/2026**
 
-Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) rege o negócio e a [ADR](Architecture_Decision_Record_ADR.md) descreve os mecanismos. Os RF e marcos anteriores mantêm os identificadores originais. Os critérios de aceite são requisitos, não resultados de execução de testes. Em `d10cc48`, a DN-03 está atendida, a DN-01 permanece parcial e a DN-04 aguarda avaliação. DN-02 e DN-05 correspondem aos fluxos examinados.
+Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) rege o negócio e a [ADR](Architecture_Decision_Record_ADR.md) descreve os mecanismos. Os RF e marcos anteriores mantêm os identificadores originais. Os critérios de aceite são requisitos, não resultados de execução de testes. Em `651320c`, DN-01 e DN-03 estão atendidas. A DN-04 aguarda avaliação. DN-02 e DN-05 correspondem aos fluxos examinados.
 
 ## 1. Requisitos gerais e contratos
 
@@ -102,7 +102,7 @@ Aceite: recebimento 50 sobre SI −10 resulta 40, SB e SC +50. Devolução 50 in
 
 Na prévia e na confirmação, comparar com a data efetiva do original, inclusive nos estornos parciais. Para um original em 10/12 e hoje em 15/12, rejeitar 09/12 e 16/12, aceitar 10/12 e 15/12 se satisfeitas as demais regras. Repetir nos fluxos individual, bancário, coletivo e de baixa. Uma rejeição não altera lançamentos, obrigações nem saldos. Preservar o histórico existente.
 
-**Pendente.** O bloqueio de futuro é geral. A baixa já verifica o limite inferior. Adequar os demais fluxos, o retorno da validação e os testes.
+**Atendida pela TEC13.** Nos quatro fluxos, o seletor oferece da data efetiva original até hoje em Brasília. Aceitar parcelas em datas distintas, inclusive uma segunda parcela anterior à primeira, dentro do intervalo e do valor disponível. Na API, rejeitar data anterior com HTTP 409 e data futura com HTTP 400. A confirmação após a virada do dia exige nova prévia.
 
 ## 4. Crédito coletivo (RF30--RF32)
 

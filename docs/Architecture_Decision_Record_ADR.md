@@ -1,8 +1,8 @@
 # Bolão Manager — Architecture Decision Record (ADR)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 27/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 28/12/2026**
 
-Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) é normativa e a [SFS](Especificacao_Funcional_SFS.md) define os critérios de aceite. Esta revisão descreve a implementação em `d10cc48` e o ambiente registrado, sem atestar o estado remoto. Salvo indicação de histórico, risco ou pendência, as decisões estão adotadas.
+Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) é normativa e a [SFS](Especificacao_Funcional_SFS.md) define os critérios de aceite. Esta revisão descreve a implementação em `651320c` e o ambiente registrado, sem atestar o estado remoto. Salvo indicação de histórico, risco ou pendência, as decisões estão adotadas.
 
 ## 1. Histórico das decisões
 
@@ -146,7 +146,7 @@ Os eventos são gravados na transação da mutação com ator, bolão, instante,
 
 | Decisão | Implementação observada e consequência |
 | --- | --- |
-| DN-01 | Em [domínio](../src/domain/bolao.ts), o bloqueio de futuro é geral e o estorno de baixa verifica a data original. Falta comparar a data efetiva do original em `reverse` e `reverseCollective`, sem reescrever operações antigas. |
+| DN-01 | Atendida na TEC13. O [domínio](../src/domain/bolao.ts) e a [demonstração](../src/client/demo/source.ts) usam `validateReversalDate` em `reverse` e `reverseCollective`. Cada parcela é comparada com `original.date`. O limite superior continua sendo o dia de São Paulo e a baixa mantém sua validação própria. O servidor reaplica a regra na confirmação. Sem alteração de schema ou do histórico. |
 | DN-02 | `obligationPlan` usa a data da constituição, exige Finalizado e grava o delta. A [persistência](../src/infrastructure/persistence/bolao.ts) recompõe o custo a partir do evento inicial e das correções. |
 | DN-03 | O [contrato](../src/contracts/bolao.ts) aceita ausência de `forecast`. Na TEC14, o domínio e a demonstração usam `operation.forecast ?? before.forecast ?? 0` na edição. O formulário omite o valor inalterado e representa a limpeza por zero. O cadastro mantém o padrão zero. |
 | DN-04 | A [confirmação](../src/server/bolao.ts) registra deltas de SB, FA e SC e estados pertinentes, inclusive alterações de jogo. Avaliar se é possível reconstruir antes, depois e delta dos cinco indicadores por operação. Demonstrar a ordem confiável, os vínculos e os limites do legado antes de decidir por persistência adicional. Sem duplicação obrigatória, nova interface, lançamentos fictícios ou alteração retroativa. |
