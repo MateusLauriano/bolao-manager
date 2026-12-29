@@ -136,9 +136,10 @@ export type Event = {
   references: string[];
   before?: object;
   after?: object;
-  bankChange: number;
+  financial?: import('./financial-audit.js').FinancialEvidence;
+  bankChange?: number;
   invoicesChange?: number;
-  contributionChange: number;
+  contributionChange?: number;
 };
 export type Snapshot = {
   revision: number;

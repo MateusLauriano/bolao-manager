@@ -1,3 +1,4 @@
+import { financialV1 } from '../../contracts/financial-audit.js';
 import { and, asc, count, desc, eq, inArray, sql } from 'drizzle-orm';
 import { DatabaseError } from 'pg';
 import { z } from 'zod';
@@ -390,20 +391,29 @@ export async function persistPlan(
       .where(and(eq(games.poolId, poolId), inArray(games.id, ids)));
   }
   if (person || plan.subject) references.push((person ?? plan.subject)!.id);
-  await tx
+  const [updated] = await tx
     .update(pools)
     .set({ revision: sql`${pools.revision} + 1` })
-    .where(eq(pools.id, poolId));
-  return { id: game?.id ?? movementId ?? person?.id ?? poolId, references };
+    .where(eq(pools.id, poolId))
+    .returning({ revision: pools.revision });
+  return {
+    revision: exactNumber(updated.revision),
+    id: game?.id ?? movementId ?? person?.id ?? poolId,
+    references,
+  };
 }
 
 const detailsSchema = z.object({
-  references: z.array(z.string()),
-  bankChange: z.number().int(),
-  invoicesChange: z.number().int().optional(),
-  contributionChange: z.number().int(),
-  before: z.record(z.string(), z.json()).nullish(),
-  after: z.record(z.string(), z.json()).nullish(),
+  references: z
+    .array(z.unknown())
+    .transform((items) => items.filter((item) => typeof item === 'string'))
+    .catch([]),
+  bankChange: z.int().optional().catch(undefined),
+  invoicesChange: z.int().optional().catch(undefined),
+  contributionChange: z.int().optional().catch(undefined),
+  financial: financialV1.optional().catch(undefined),
+  before: z.record(z.string(), z.json()).optional().catch(undefined),
+  after: z.record(z.string(), z.json()).optional().catch(undefined),
 });
 
 export async function readAudit(db: Database, poolId: string, requestedPage: number) {
@@ -418,7 +428,11 @@ export async function readAudit(db: Database, poolId: string, requestedPage: num
         .from(auditEvents)
         .innerJoin(administrators, eq(administrators.id, auditEvents.administratorId))
         .where(where)
-        .orderBy(desc(auditEvents.createdAt), desc(auditEvents.id))
+        .orderBy(
+          desc(auditEvents.createdAt),
+          sql`${auditEvents.details} #> '{financial,revision}' desc nulls last`,
+          desc(auditEvents.id),
+        )
         .limit(8)
         .offset((page - 1) * 8);
       const events: Event[] = rows.map(({ event, actor }) => {
@@ -430,9 +444,10 @@ export async function readAudit(db: Database, poolId: string, requestedPage: num
           description: event.description,
           recorded: event.createdAt.toISOString(),
           references: details.data?.references ?? [],
-          bankChange: details.data?.bankChange ?? 0,
+          financial: details.data?.financial,
+          bankChange: details.data?.bankChange,
           invoicesChange: details.data?.invoicesChange,
-          contributionChange: details.data?.contributionChange ?? 0,
+          contributionChange: details.data?.contributionChange,
           before: details.data?.before ?? undefined,
           after: details.data?.after ?? undefined,
         };

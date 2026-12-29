@@ -1,3 +1,4 @@
+import { financialEvidence } from '../contracts/financial-audit.js';
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 import { gzip } from 'node:zlib';
@@ -162,7 +163,14 @@ export function registerBolao(
         }
         const plan = planOperation(state, operation, now, randomUUID());
         const effect = financialEffects(state, plan);
-        const { id, references } = await persistPlan(tx, poolId, scope.administratorId, plan, now);
+        const { id, references, revision } = await persistPlan(
+          tx,
+          poolId,
+          scope.administratorId,
+          plan,
+          now,
+        );
+        const financial = financialEvidence(operation.type, revision, effect.before, effect.after);
         return {
           result:
             plan.message === undefined
@@ -185,6 +193,7 @@ export function registerBolao(
             description: plan.description,
             details: {
               references,
+              ...(financial && { financial }),
               before:
                 (plan.pix === undefined ? null : pixAudit(state.pix)) ??
                 plan.game?.before ??

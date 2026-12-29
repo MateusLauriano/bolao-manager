@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { and, eq, sql } from 'drizzle-orm';
-import { participants } from '../infrastructure/persistence/schema.js';
+import { auditBalancesV1 } from '../contracts/financial-audit.js';
+import { auditEvents, participants } from '../infrastructure/persistence/schema.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { password, provisionTestPool } from '../../test/fixtures.js';
 import { isolatedPostgres } from '../../test/postgres.js';
@@ -67,6 +68,149 @@ describe('MVP no PostgreSQL', () => {
     return { poolId, cookie, post, preview, confirm, execute, get, read };
   }
 
+  it('TEC15 preserva os 15 valores da matriz da EN, inclusive edições sucessivas e datas retroativas', async () => {
+    const a = await tenant('matriz-tec15');
+    const id = await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
+    const audit = async () => (await a.get('/api/bolao/audit')).json<AuditPage>().events;
+    let last = [0, 0, 0, 0, 0];
+    const check = async (op: Operation, delta: number[]) => {
+      const review = await a.preview(op);
+      const key = randomUUID();
+      const result = await a.confirm(review, key);
+      expect(result.statusCode, result.body).toBe(200);
+      expect((await a.confirm(review, key)).body).toBe(result.body);
+      const events = (await audit()).filter((e) => e.financial?.revision === review.revision + 1);
+      expect(events).toHaveLength(1);
+      const [event] = events;
+      expect([event.bankChange, event.invoicesChange, event.contributionChange]).toEqual(
+        delta.slice(0, 3),
+      );
+      const evidence = event.financial!;
+      expect(evidence.version).toBe(1);
+      const values = (s: typeof evidence.before) => {
+        const b = auditBalancesV1(s);
+        return [b.bank, b.invoices, b.contribution, b.forecast, b.difference].map(Number);
+      };
+      expect(values(evidence.before)).toEqual(last);
+      expect(values(evidence.after)).toEqual(last.map((v, i) => v + delta[i]));
+      for (const side of ['before', 'after'] as const) {
+        const { difference, ...inputs } = review[side];
+        expect(evidence[side]).toEqual(inputs);
+        expect(auditBalancesV1(inputs).difference).toBe(BigInt(difference));
+      }
+      last = values(evidence.after);
+      return result.json<{ id: string }>().id;
+    };
+    for (const [kind, b, s] of [
+      ['Recebimento', 1, 1],
+      ['Devolução', -1, -1],
+      ['Ajuste positivo', 0, 1],
+      ['Ajuste negativo', 0, -1],
+      ['Entrada bancária', 1, 0],
+      ['Saída bancária', -1, 0],
+    ] as const) {
+      const fields = { ...payment, amount: 101 };
+      await check(
+        kind === 'Entrada bancária' || kind === 'Saída bancária'
+          ? { type: 'bank', kind, ...fields }
+          : { type: 'individual', kind, id, ...fields },
+        [b * 101, 0, s * 101, 0, (b - s) * 101],
+      );
+      const original = (await a.read()).entries.find((e) => e.reversible && e.kind === kind)!;
+      await check({ type: 'reverse', id: original.id, ...fields }, [
+        0 - b * 101,
+        0,
+        0 - s * 101,
+        0,
+        (s - b) * 101,
+      ]);
+    }
+    await check({ type: 'collective', amount: 123, ...payment }, [123, 0, 123, 0, 0]);
+    const credit = (await a.read()).entries.find(
+      (e) => !e.personId && e.kind === 'Crédito coletivo',
+    )!;
+    await check({ type: 'reverseCollective', id: credit.id, ...payment }, [-123, 0, -123, 0, 0]);
+    const game = { description: 'Jogo fictício', draw: date, prize: 10000 };
+    const create = { type: 'createGame', ...game, amount: 100 } as const;
+    const first = await check({ ...create, forecast: 80 }, [0, 0, -100, 80, 20]);
+    const edit = { type: 'editGame', id: first, ...game } as const;
+    await check({ ...edit, forecast: 125 }, [0, 0, 0, 45, -45]);
+    await check(edit, [0, 0, 0, 0, 0]);
+    await check({ ...edit, forecast: 0 }, [0, 0, 0, -125, 125]);
+    await check({ ...edit, forecast: 111 }, [0, 0, 0, 111, -111]);
+    await check({ type: 'cancelGame', id: first }, [0, 0, 100, -111, 11]);
+    const second = await check(create, [0, 0, -100, 0, 100]);
+    const third = await check({ ...create, forecast: 200 }, [0, 0, -100, 200, -100]);
+    await check({ type: 'finishGame', id: second, date, amount: 100 }, [0, 100, 0, 0, -100]);
+    await check({ type: 'finishGame', id: third, date, amount: 199 }, [0, 199, 0, -200, 1]);
+    await check({ type: 'correctGameCost', id: third, ...payment, amount: 201 }, [0, 2, 0, 0, -2]);
+    await check({ type: 'correctGameCost', id: third, ...payment, amount: 198 }, [0, -3, 0, 0, 3]);
+    await check({ type: 'settleGames', ids: [second, third], ...payment }, [-298, -298, 0, 0, 0]);
+    const bill = (await a.read()).entries.find((e) => e.kind === 'Baixa financeira de jogos')!;
+    await check({ type: 'reverseSettlement', id: bill.id, ...payment }, [298, 298, 0, 0, 0]);
+    await check(
+      {
+        type: 'bank',
+        kind: 'Entrada bancária',
+        ...payment,
+        date: '2025-12-01',
+        amount: 100_000_000_000,
+      },
+      [100_000_000_000, 0, 0, 0, 100_000_000_000],
+    );
+  }, 20000);
+
+  it('TEC15 distingue zero, campos ilegíveis e revisões de eventos com instante coincidente', async () => {
+    const a = await tenant('legado-tec15');
+    await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
+    const [seed] = await db.db.select().from(auditEvents).where(eq(auditEvents.poolId, a.poolId));
+    const balances = { bank: 0, contribution: 0, invoices: 0, forecast: 0 };
+    const insert = async (details: Record<string, unknown>) =>
+      db.db.insert(auditEvents).values({
+        ...seed,
+        id: randomUUID(),
+        type: 'bank',
+        details,
+        createdAt: new Date('2026-01-01'),
+      });
+    await insert({
+      references: ['ref', null],
+      bankChange: 0,
+      contributionChange: '?',
+      after: { balance: 12 },
+      financial: { version: 99 },
+    });
+    await insert({ invoicesChange: 33 });
+    for (const revision of [3, 2])
+      await insert({
+        financial: {
+          version: 1,
+          revision,
+          before: { ...balances, bank: revision - 2 },
+          after: { ...balances, bank: revision - 1 },
+        },
+      });
+    const events = (await a.get('/api/bolao/audit'))
+      .json<AuditPage>()
+      .events.filter((e) => e.kind === 'bank');
+    const partial = events.find((e) => e.references.includes('ref'))!;
+    expect(partial.references).toEqual(['ref']);
+    expect(partial).toMatchObject({ bankChange: 0, after: { balance: 12 } });
+    expect(partial.contributionChange).toBeUndefined();
+    expect(partial.financial).toBeUndefined();
+    const onlyInvoices = events.find((e) => e.invoicesChange === 33);
+    expect(onlyInvoices).toBeDefined();
+    expect(onlyInvoices?.bankChange).toBeUndefined();
+    expect(new Set(events.map((e) => e.recorded)).size).toBe(1);
+    expect(
+      events
+        .flatMap((e) => (e.financial ? [e.financial] : []))
+        .map((f) => [f.revision, f.before.bank, f.after.bank]),
+    ).toEqual([
+      [3, 1, 2],
+      [2, 0, 1],
+    ]);
+  });
   it('DN-01 rejeita datas inválidas sem efeitos e permite parcelas fora de ordem', async () => {
     const a = await tenant('tec13');
     const id = await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
@@ -449,6 +593,12 @@ describe('MVP no PostgreSQL', () => {
     } as const;
     const preview = await a.preview(receipt);
     const key = randomUUID();
+    const forged = await a.post(
+      'confirm',
+      { operation: preview.operation, token: preview.token, financial: { revision: 99 } },
+      key,
+    );
+    expect(forged.statusCode).toBe(400);
     // A second posting failure exercises the complete service transaction.
     await db.db.execute(
       sql`ALTER TABLE bank_entries ADD CONSTRAINT reject_fixture_amount CHECK (amount_cents <> 10000) NOT VALID`,
@@ -469,6 +619,11 @@ describe('MVP no PostgreSQL', () => {
     expect(responses.map((response) => response.statusCode).sort()).toEqual([200, 409]);
     expect((await a.post('preview', reverse)).statusCode).toBe(409);
     expect(asTotals(await a.read())).toEqual([4000, 4000, 0]);
+    const events = (await a.get('/api/bolao/audit')).json<AuditPage>().events;
+    expect(events.flatMap((e) => (e.financial ? [e.financial.revision] : [])).sort()).toEqual([
+      preview.revision + 1,
+      preview.revision + 2,
+    ]);
   }, 10_000);
   it('reproduz a matriz SFS dos jogos, preserva snapshots e limita estornos de custo', async () => {
     const a = await tenant('jogos');

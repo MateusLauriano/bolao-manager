@@ -1,3 +1,4 @@
+import { financialEvidence } from '../../contracts/financial-audit.js';
 import {
   duplicateEmailMessage,
   emailInUse,
@@ -387,6 +388,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
   if (subject) event.references.push(subject.id);
   const before = balances(state);
   const after = balances(next);
+  event.financial = financialEvidence(operation.type, next.revision, before, after);
   event.invoicesChange = after.invoices - before.invoices;
   event.bankChange = after.bank - before.bank;
   event.contributionChange = after.contribution - before.contribution;

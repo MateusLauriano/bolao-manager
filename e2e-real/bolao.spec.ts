@@ -146,6 +146,16 @@ test('persiste participantes e operações financeiras acionadas no dashboard', 
   );
   await section(page, 'Histórico');
   await expect(page.getByText(/Estorno de Recebimento/)).toBeVisible();
+  const reversal = page.locator('.audit-entries li').filter({ hasText: /Estorno de Recebimento/ });
+  await reversal.locator('summary').click();
+  const impact = reversal.getByRole('region', { name: 'Impacto financeiro' });
+  await expect(impact).toContainText('Revisão 7');
+  await expect(impact.locator('dd')).toHaveCount(15);
+  await expect(impact.locator('dl').first()).toContainText(/60,01.*40,01.*-R.*20,00/);
+  await expect(impact.locator('dl').last()).toContainText(/10,00.*10,00.*VariaçãoR.*0,00/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
 });
 
 test('cria pelo dashboard, filtra e preserva o snapshot em jogos reais', async ({ page }) => {

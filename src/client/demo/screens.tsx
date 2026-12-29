@@ -1,3 +1,5 @@
+import { auditBalancesV1, hasFinancialImpact } from '../../contracts/financial-audit';
+import { moneyCents } from '../../contracts/money';
 import { PeriodFilters } from '../PeriodFilters';
 import { defaultConsultationPeriod } from '../consultation-period';
 import { useMemo, useState } from 'react';
@@ -695,6 +697,62 @@ export function Reversals({ state, act }: Props) {
   );
 }
 
+const indicators = [
+  ['bank', 'Saldo bancário'],
+  ['invoices', 'Faturas em aberto'],
+  ['contribution', 'Saldo de contribuição'],
+  ['forecast', 'Jogos previstos'],
+  ['difference', 'Diferença projetada'],
+] as const;
+
+function FinancialHistory({ event }: { event: Snapshot['history'][number] }) {
+  const financial = event.financial?.version === 1 ? event.financial : undefined;
+  const before = financial && auditBalancesV1(financial.before);
+  const after = financial && auditBalancesV1(financial.after);
+  const legacy = {
+    bank: event.bankChange,
+    invoices: event.invoicesChange,
+    contribution: event.contributionChange,
+    forecast: undefined,
+    difference: undefined,
+  };
+  if (!financial && !hasFinancialImpact(event.kind)) return null;
+  return (
+    <section className="audit-finance" aria-label="Impacto financeiro">
+      <strong>Impacto financeiro{financial && ' · Revisão ' + financial.revision}</strong>
+      {!financial && (
+        <p className="muted">Registro parcial. O traço (—) indica informação indisponível.</p>
+      )}
+      {indicators.map(([key, label]) => {
+        const change = before && after ? after[key] - before[key] : legacy[key];
+        return (
+          <div key={key}>
+            <strong>{label}</strong>
+            <dl>
+              <div>
+                <dt>Antes</dt>
+                <dd>{before ? moneyCents(before[key]) : '—'}</dd>
+              </div>
+              <div>
+                <dt>Depois</dt>
+                <dd>{after ? moneyCents(after[key]) : '—'}</dd>
+              </div>
+              <div>
+                <dt>Variação</dt>
+                <dd>
+                  {change === undefined
+                    ? '—'
+                    : (change > 0 ? '+' : '') + moneyCents(BigInt(change))}
+                </dd>
+              </div>
+            </dl>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 export function History({
   state,
   pagination,
@@ -732,28 +790,7 @@ export function History({
                   Evento {event.id} · {event.kind}
                 </p>
                 {event.references.length > 0 && <p>Referências {event.references.join(' · ')}</p>}
-                <dl className="effects">
-                  <div>
-                    <dt>Variação do caixa</dt>
-                    <dd>
-                      <Amount value={event.bankChange} />
-                    </dd>
-                  </div>
-                  {event.invoicesChange !== undefined && (
-                    <div>
-                      <dt>Variação das faturas</dt>
-                      <dd>
-                        <Amount value={event.invoicesChange} />
-                      </dd>
-                    </div>
-                  )}
-                  <div>
-                    <dt>Variação das contribuições</dt>
-                    <dd>
-                      <Amount value={event.contributionChange} />
-                    </dd>
-                  </div>
-                </dl>
+                <FinancialHistory event={event} />
                 {event.before && (
                   <p>
                     Antes <code>{JSON.stringify(event.before)}</code>

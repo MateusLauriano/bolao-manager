@@ -250,6 +250,14 @@ test('collective, WhatsApp, audit, responsive navigation and reset', async ({ pa
   await expect(page.getByRole('status')).toHaveText(/Mensagem copiada|Texto selecionado/);
   await go(page, 'Histórico');
   await expect(page.getByText('Mensagem para WhatsApp gerada')).toBeVisible();
+  const reversal = page.locator('.audit-entries details').nth(2);
+  await reversal.locator('summary').click();
+  const impact = reversal.getByRole('region', { name: 'Impacto financeiro' });
+  await expect(impact.locator('dd')).toHaveCount(15);
+  await expect(impact.locator('dl').first()).toContainText(/445,00.*420,00.*-R.*25,00/);
+  await expect(impact.locator('dl').last()).toContainText(/VariaçãoR.*0,00/);
+  await page.locator('.audit-entries summary').last().click();
+  await expect(page.getByText(/Registro parcial/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
     await page.evaluate(() => window.innerWidth),
   );
