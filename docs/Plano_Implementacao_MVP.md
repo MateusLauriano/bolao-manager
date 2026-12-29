@@ -1,8 +1,8 @@
 # Bolão Manager — Plano de implementação e histórico de entregas
 
-**Atualização de 28/12/2026 · Base D.7 de 26/12/2026 · Revisão publicada `651320c`**
+**Atualização de 29/12/2026 · Base D.7 de 26/12/2026 · Revisão publicada `eb48ce5`**
 
-O MVP foi aceito em 28/11/2026. O proprietário confirmou o início da utilização real em 30/11/2026 (M7). Após a FUN16 em `43dd02c` e as revisões documentais `9613092` e `8f3b8b3`, a TEC14 e a UX13 foram publicadas e aceitas em `d10cc48`. A TEC13 foi publicada e aceita em `651320c` em 28/12/2026.
+O MVP foi aceito em 28/11/2026. O proprietário confirmou o início da utilização real em 30/11/2026 (M7). Após a FUN16 em `43dd02c` e as revisões documentais `9613092` e `8f3b8b3`, a TEC14 e a UX13 foram publicadas e aceitas em `d10cc48`. A TEC13 foi publicada e aceita em `651320c` em 28/12/2026. Após o registro documental `8d8f461`, a TEC15 foi publicada e aceita em `eb48ce5` em 29/12/2026.
 
 A [EN](Especificacao_Negocial_EN.md) rege o negócio, a [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra as decisões técnicas. As três versões 3.0 foram aprovadas na D.3. Para estados, prioridades e critérios de novas demandas, consultar apenas o [Backlog Evolutivo](Backlog_Evolutivo.md). O [guia operacional](Operacao_e_Recuperacao.md) registra as verificações de implantação e recuperação.
 
@@ -42,6 +42,7 @@ As datas de integração são referências do Git. Datas de aceite e publicaçã
 | 22–23/12 | FUN16 | Requisito registrado em `c8cd6ee`, implementado em `6760d07` e publicado em `43dd02c`. Aceite em 23/12, documentado em `9613092`. |
 | 27/12 | TEC14 e UX13 | Preservação da previsão omitida e link do aplicativo no WhatsApp. [Publicação e aceite](#publicação-de-27122026). |
 | 28/12 | TEC13 | Cronologia dos estornos. DN-01 atendida e AUD-11 encerrada. [Publicação e aceite](#publicação-de-28122026). |
+| 29/12 | TEC15 | Rastreabilidade financeira prospectiva. DN-04 atendida e AUD-13 encerrada. [Publicação e aceite](#publicação-de-29122026). |
 
 **Fórmula vigente desde a FUN16** — D = SB − FA − SC − VP. VP soma os custos previstos dos jogos em andamento, inclusive após o corte da FUN13. Finalizar retira a previsão e constitui FA pelo custo real. Cancelar retira a previsão e devolve a cobrança. A fórmula **histórica** da M4.2, D = SB − FA − SC, foi substituída. O M6.1 aplica a regra correspondente à estrutura desde a TEC12.
 
@@ -74,9 +75,18 @@ O proprietário aprovou a validação funcional local das duas evoluções e aut
 - **[Deploy manual no Render](https://dashboard.render.com/web/srv-dc4vd249v7es738io9k0/deploys/dep-dcpeliijnfac73d1865g).** Auto-Deploy desativado. Em horário de Brasília (UTC−3), início às 20:03:38, servidor iniciado às 20:04:13 e revisão `651320cf2d6f444dfc43503f85923d4985a912bb` Live às 20:04:15. Às 20:04:26, `GET /api/health` retornou HTTP 200 e `{"status":"ok"}`. Sem migrations, mudanças de configuração ou correções retroativas.
 - **Aceite em produção.** O proprietário aprovou formalmente a TEC13 com base nos 130 testes, na validação local e na conferência da integridade dos indicadores e do seletor de datas do estorno individual em produção. Não foram efetivadas movimentações artificiais. TEC13 concluída, DN-01 integralmente atendida e AUD-11 encerrada.
 
+## Publicação de 29/12/2026
+
+- **[TEC15 · eb48ce5](https://github.com/MateusLauriano/bolao-manager/commit/eb48ce5ede89c02c94da64207ff6b5fd03d984d9).** A confirmação registra a revisão causal e os estados financeiros no JSONB imutável. O histórico administrativo apresenta os quinze valores com fórmula versionada. As regras financeiras, prévias e registros anteriores foram preservados, sem migration ou reconstrução.
+- **Validação local.** Passaram 132 testes com dados fictícios (55 unitários, 37 de integração, 28 E2E de demonstração e 12 E2E com API local). A matriz cobriu as 21 operações financeiras, edições sucessivas, retroatividade, instantes coincidentes, precisão, concorrência, idempotência, atomicidade e legado. O proprietário aprovou a validação funcional local e a interface em desktop e iPhone simulado. Os achados do diagnóstico preventivo ficaram na TEC08 do [Backlog](Backlog_Evolutivo.md), sem mudança de prioridade.
+- **Recuperação e rollback isolados.** Em PostgreSQL 17.12, a captura por snapshot com `pg_dump` e restauração por `pg_restore` preservaram os cinco saldos, a resposta da API e os seis eventos fictícios, quatro com evidência nova. O SHA-256 dos eventos ordenados por ID foi idêntico na origem e na cópia (`5515b9e0a673a9d7d91ad5a9a6087f06a6eb9089289859c1a250c12a69a4866a`). O servidor `651320c` leu e gravou na cópia. Na retomada, a TEC15 reconheceu o evento parcial e gravou a revisão 8.
+- **Versionamento e preparação.** Os hashes dos dez arquivos coincidiram com os do aceite local. Commit com `[skip render]` enviado à main. [Quality](https://github.com/MateusLauriano/bolao-manager/actions/runs/52636381219) aprovado em 3min55s. O proprietário confirmou o backup preventivo com dois arquivos conferidos por SHA-256. Referência de rollback: `651320cf2d6f444dfc43503f85923d4985a912bb`.
+- **[Deploy manual no Render](https://dashboard.render.com/web/srv-dc4vd249v7es738io9k0/deploys/dep-dcq4651ksfps73fstc3g).** Auto-Deploy desativado. Em Brasília (UTC−3), início às 20:32:36, servidor iniciado às 20:33:11 e revisão `eb48ce5ede89c02c94da64207ff6b5fd03d984d9` Live às 20:33:16. Duração de 40 segundos. `GET /api/health` retornou HTTP 200 e `{"status":"ok"}`.
+- **Aceite formal em produção em 29/12/2026.** O proprietário validou o funcionamento geral, a integridade dos indicadores, a compatibilidade com o histórico anterior e a usabilidade no Mac e no iPhone. Não foram realizadas movimentações artificiais em produção. A nova evidência financeira ainda não foi conferida manualmente em uma movimentação real. O proprietário aceitou expressamente esse limite, considerando também os testes, a validação local e o diagnóstico de desempenho. Eventuais divergências futuras serão tratadas separadamente. TEC15 concluída, DN-04 atendida prospectivamente e AUD-13 encerrada.
+
 ## Matriz final da auditoria
 
-Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerramento da AUD-12 em 27/12/2026, passaram a 24 concluídos e quatro parciais. Com o encerramento da AUD-11 em 28/12/2026, são 25 concluídos e três parciais entre os 28 apontamentos. Nenhuma divergência crítica aberta. O encerramento documental não atesta testes ausentes nem implementa adequações. O [Backlog](Backlog_Evolutivo.md) rege as demandas.
+Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerramento da AUD-12 em 27/12/2026, passaram a 24 concluídos e quatro parciais. Com o encerramento da AUD-11 em 28/12/2026, havia 25 concluídos e três parciais. Com o encerramento da AUD-13 em 29/12/2026, são 26 concluídos e dois parciais (AUD-08 e AUD-16) entre os 28 apontamentos. Nenhuma divergência crítica aberta. O encerramento documental não atesta testes ausentes nem implementa adequações. O [Backlog](Backlog_Evolutivo.md) rege as demandas.
 
 | ID | Apontamento | Situação | Tratamento ou ressalva |
 | --- | --- | --- | --- |
@@ -92,7 +102,7 @@ Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerra
 | AUD-10 | Encerramento administrativo e despesa | Concluído | D.3 documental. Conferir cobertura na TEC16 |
 | AUD-11 | Cronologia dos estornos | Concluído | TEC13 e DN-01, aceite em produção em `651320c` em 28/12/2026 |
 | AUD-12 | Omissão da previsão de custo | Concluído | TEC14 e DN-03, aceite em produção em `d10cc48` |
-| AUD-13 | Auditoria de VP e D | Parcial | TEC15 |
+| AUD-13 | Auditoria de VP e D | Concluído | TEC15 e DN-04, aceite prospectivo em produção em `eb48ce5` em 29/12/2026 |
 | AUD-14 | Finalizações legadas sem obrigação | Concluído | D.3, exceção histórica preservada |
 | AUD-15 | Duração da sessão administrativa | Concluído | D.3 |
 | AUD-16 | Identificação do IP | Parcial | TEC04 |

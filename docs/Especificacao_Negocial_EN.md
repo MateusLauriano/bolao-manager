@@ -1,8 +1,8 @@
 # Bolão Manager — Especificação Negocial (EN)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 28/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 29/12/2026**
 
-Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e incorpora as decisões DN-01 a DN-05 da D.2. A [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra a solução técnica. A referência de implementação é a revisão `651320c`.
+Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e incorpora as decisões DN-01 a DN-05 da D.2. A [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra a solução técnica. A referência de implementação é a revisão `eb48ce5`.
 
 **Como ler.** As regras vigentes são aplicáveis mesmo quando a implementação ainda precisa de ajuste. As ressalvas abaixo identificam essas diferenças. Exceções da seção 11 não criam precedentes. Propostas da seção 12 não são requisitos aprovados.
 
@@ -11,7 +11,7 @@ Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e i
 | DN-01 | §4, estornos | Integralmente atendida pela TEC13 em `651320c`. Aceite em produção em 28/12/2026. |
 | DN-02 | §6, correção do custo | Implementada. A referência é a constituição original. |
 | DN-03 | §6, edição da previsão | Atendida pela TEC14 em `d10cc48`. Aceite em produção em 27/12/2026. |
-| DN-04 | §10, rastreabilidade | Avaliação e eventual adequação pendentes para os cinco indicadores. |
+| DN-04 | §10, rastreabilidade | Atendida prospectivamente pela TEC15 em `eb48ce5`. Aceite em produção em 29/12/2026. |
 | DN-05 | §10, datas e consultas | Correspondência identificada nos fluxos examinados. |
 
 ## 1. Objetivo, escopo e responsabilidades
@@ -192,7 +192,7 @@ Extratos financeiros usam a data efetiva de cada movimentação. A correção te
 
 ### DN-04 — Auditoria financeira
 
-Para cada operação com efeito financeiro, inclusive alteração da previsão, deve ser possível identificar antes, depois e variação de SB, FA, SC, VP e D. Deve valer ΔD = ΔSB − ΔFA − ΔSC − ΔVP. Preservar autor, instante, vínculos e histórico imutável. A reconstrução confiável é suficiente. Não exigir dados duplicados, lançamentos fictícios de previsão ou nova tela. A comprovação completa e a eventual adequação permanecem pendentes.
+Para cada operação com efeito financeiro, inclusive alteração da previsão, deve ser possível identificar antes, depois e variação de SB, FA, SC, VP e D. Deve valer ΔD = ΔSB − ΔFA − ΔSC − ΔVP. Preservar autor, instante, vínculos e histórico imutável. A reconstrução confiável é suficiente. Não exigir dados duplicados, lançamentos fictícios de previsão ou nova tela. O aceite da TEC15 abrange as novas confirmações. Preservar os registros anteriores sem reconstrução retroativa e distinguir informação indisponível de variação comprovadamente nula.
 
 ## 11. Exceções históricas e recuperação
 

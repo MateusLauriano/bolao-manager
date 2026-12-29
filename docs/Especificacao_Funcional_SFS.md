@@ -1,8 +1,8 @@
 # Bolão Manager — Especificação Funcional (SFS)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 28/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 29/12/2026**
 
-Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) rege o negócio e a [ADR](Architecture_Decision_Record_ADR.md) descreve os mecanismos. Os RF e marcos anteriores mantêm os identificadores originais. Os critérios de aceite são requisitos, não resultados de execução de testes. Em `651320c`, DN-01 e DN-03 estão atendidas. A DN-04 aguarda avaliação. DN-02 e DN-05 correspondem aos fluxos examinados.
+Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) rege o negócio e a [ADR](Architecture_Decision_Record_ADR.md) descreve os mecanismos. Os RF e marcos anteriores mantêm os identificadores originais. Os critérios de aceite são requisitos, não resultados de execução de testes. Em `eb48ce5`, DN-01 e DN-03 estão atendidas. A DN-04 foi atendida prospectivamente pela TEC15. DN-02 e DN-05 correspondem aos fluxos examinados.
 
 ## 1. Requisitos gerais e contratos
 
@@ -190,7 +190,9 @@ Aceite: comparação textual com fixture, jogos futuros e passados, limite às 2
 
 A consulta administrativa paginada apresenta eventos imutáveis em ordem decrescente de registro, com desempate por identificador e até oito eventos por página. Registrar ID, bolão, ator, instante, tipo, entidade, descrição, referências e efeitos pertinentes na mesma transação da mutação. Não permitir edição.
 
-**DN-04 — Avaliação técnica pendente.** Hoje há variações explícitas de SB, FA e SC e estados de jogo antes e depois quando aplicáveis. Para cada linha da matriz da EN §2, verificar se os registros permitem obter os cinco valores anteriores e posteriores e seus deltas, inclusive em alterações sucessivas da previsão, operações retroativas e eventos com mesmo instante. Não presumir que a ordem visual comprova a ordem de confirmação. Aceitar reconstrução confiável sem redundância. Preservar registros antigos e indicar eventuais limites de reconstrução. Não exigir nova tela ou lançamento para a previsão.
+**DN-04 — Atendida pela TEC15.** Em Histórico, nos detalhes de cada nova confirmação financeira da matriz da EN §2, apresentar à administração a revisão e os valores anteriores, posteriores e variações de SB, FA, SC, VP e D. Conferir as duas identidades de D em centavos, inclusive para previsões sucessivas, omitidas ou zeradas. Usar a sequência de confirmação em registros retroativos e a revisão do bolão para desempatar instantes coincidentes. Rejeições e repetições idempotentes não devem gerar evidências adicionais.
+
+Preservar os campos válidos do legado. Identificar registros parciais e exibir “—” para valores indisponíveis e R$ 0,00 para zero comprovado. Manter a leitura em desktop e celular, sem expor indicadores globais à área do participante. O [aceite de 29/12](Plano_Implementacao_MVP.md#publicação-de-29122026) não incluiu conferência manual da nova evidência em uma movimentação real.
 
 **Aceite da projeção.** Com SB 1000, FA 200, SC 500 e VP 100, D vale 200. Elevar VP para 130 reduz D para 170. Finalizar esse único jogo previsto por 120 leva FA a 320, VP a zero e D a 180. A baixa mantém D em 180.
 

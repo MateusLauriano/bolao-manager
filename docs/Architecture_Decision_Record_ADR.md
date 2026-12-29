@@ -1,8 +1,8 @@
 # Bolão Manager — Architecture Decision Record (ADR)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 28/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 29/12/2026**
 
-Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) é normativa e a [SFS](Especificacao_Funcional_SFS.md) define os critérios de aceite. Esta revisão descreve a implementação em `651320c` e o ambiente registrado, sem atestar o estado remoto. Salvo indicação de histórico, risco ou pendência, as decisões estão adotadas.
+Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) é normativa e a [SFS](Especificacao_Funcional_SFS.md) define os critérios de aceite. Esta revisão descreve a implementação em `eb48ce5` e o ambiente registrado, sem atestar o estado remoto. Salvo indicação de histórico, risco ou pendência, as decisões estão adotadas.
 
 ## 1. Histórico das decisões
 
@@ -142,12 +142,12 @@ Para a publicação de 27/12/2026, a referência de rollback é `43dd02c`, que m
 
 ## 18. Auditoria e rastreabilidade da D.2
 
-Os eventos são gravados na transação da mutação com ator, bolão, instante, entidade, referências e detalhes. O histórico protegido pela migration 0001 e os deltas de obrigação da 0004 preservam a origem dos efeitos. A consulta ordena por registro e ID. Essa ordenação de apresentação, isoladamente, não prova a sequência causal.
+Os eventos são gravados na transação da mutação com ator, bolão, instante, entidade, referências e detalhes. O histórico protegido pela migration 0001 e os deltas de obrigação da 0004 preservam a origem dos efeitos. A consulta administrativa pagina oito eventos por vez e ordena por instante de registro, revisão financeira decrescente quando disponível e ID. O ID estabiliza a apresentação sem provar causalidade no legado. O snapshot principal não carrega a auditoria.
 
 | Decisão | Implementação observada e consequência |
 | --- | --- |
 | DN-01 | Atendida na TEC13. O [domínio](../src/domain/bolao.ts) e a [demonstração](../src/client/demo/source.ts) usam `validateReversalDate` em `reverse` e `reverseCollective`. Cada parcela é comparada com `original.date`. O limite superior continua sendo o dia de São Paulo e a baixa mantém sua validação própria. O servidor reaplica a regra na confirmação. Sem alteração de schema ou do histórico. |
 | DN-02 | `obligationPlan` usa a data da constituição, exige Finalizado e grava o delta. A [persistência](../src/infrastructure/persistence/bolao.ts) recompõe o custo a partir do evento inicial e das correções. |
 | DN-03 | O [contrato](../src/contracts/bolao.ts) aceita ausência de `forecast`. Na TEC14, o domínio e a demonstração usam `operation.forecast ?? before.forecast ?? 0` na edição. O formulário omite o valor inalterado e representa a limpeza por zero. O cadastro mantém o padrão zero. |
-| DN-04 | A [confirmação](../src/server/bolao.ts) registra deltas de SB, FA e SC e estados pertinentes, inclusive alterações de jogo. Avaliar se é possível reconstruir antes, depois e delta dos cinco indicadores por operação. Demonstrar a ordem confiável, os vínculos e os limites do legado antes de decidir por persistência adicional. Sem duplicação obrigatória, nova interface, lançamentos fictícios ou alteração retroativa. |
+| DN-04 | Atendida prospectivamente pela TEC15. A [confirmação](../src/server/bolao.ts) recalcula os efeitos sob bloqueio por bolão. A [persistência](../src/infrastructure/persistence/bolao.ts) devolve a revisão incrementada na mesma transação. O evento imutável recebe `details.financial` no JSONB existente, sem migration ou lançamento de previsão. A [versão 1](../src/contracts/financial-audit.ts) guarda revisão e estados anterior e posterior de SB, FA, SC e VP em centavos. Calcula D = SB − FA − SC − VP para cada estado e os cinco deltas por subtração com inteiros, independentemente de futuras fórmulas operacionais. Preserva os três deltas legados e os estados das entidades. A leitura valida os campos separadamente e mantém os dados disponíveis mesmo com versão desconhecida. |
 | DN-05 | Cadastro e encerramento derivam de instantes de registro do jogo. Sorteio e data efetiva são independentes. O filtro de baixa usa o encerramento de jogos finalizados. O extrato usa a data efetiva e a auditoria o instante gravado. A FUN13 reutiliza o corte de São Paulo. Não foram identificados campos adicionais necessários. |
