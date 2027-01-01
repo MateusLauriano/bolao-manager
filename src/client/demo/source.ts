@@ -3,6 +3,7 @@ import {
   duplicateEmailMessage,
   emailInUse,
   labels,
+  localDay,
   obligationPlan,
   validateReversalDate,
   type Movement,
@@ -28,7 +29,6 @@ import {
   remaining,
   reversed,
   share,
-  today,
 } from './format';
 
 const fields: Record<string, string> = {
@@ -395,6 +395,7 @@ function simulate(state: Snapshot, input: Operation, date: string, recorded: str
   next.history.push(event);
   const preview: Preview = {
     revision: state.revision,
+    token: date,
     operation,
     lines: [event.description, ...lines],
     before,
@@ -421,10 +422,16 @@ export function createDemoSource(): BolaoSource {
   let state = fixtures();
   return {
     read: () => structuredClone(state),
-    preview: (operation) => simulate(state, operation, today(), new Date().toISOString()).preview,
+    preview(operation) {
+      const now = new Date();
+      return simulate(state, operation, localDay(now), now.toISOString()).preview;
+    },
     confirm(preview) {
       if (preview.revision !== state.revision) invalid('Os dados mudaram. Gere uma nova prévia.');
-      state = simulate(state, preview.operation, today(), new Date().toISOString()).next;
+      const now = new Date();
+      const date = localDay(now);
+      if (preview.token !== date) invalid('O dia mudou. Gere uma nova prévia.');
+      state = simulate(state, preview.operation, date, now.toISOString()).next;
       return this.read();
     },
     reset() {
