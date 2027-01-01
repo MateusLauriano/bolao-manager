@@ -68,6 +68,185 @@ describe('MVP no PostgreSQL', () => {
     return { poolId, cookie, post, preview, confirm, execute, get, read };
   }
 
+  it('DN-02 mantém a constituição original entre correções, baixa múltipla e estorno', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      vi.setSystemTime(new Date('2026-12-16T02:58:00Z'));
+      const a = await tenant('tec16-custos');
+      await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
+      const audit = async () => (await a.get('/api/bolao/audit')).json<AuditPage>();
+      const reject = async (operation: Operation, status: number) => {
+        const before = await a.read();
+        const history = await audit();
+        expect((await a.post('preview', operation)).statusCode).toBe(status);
+        expect(await a.read()).toEqual(before);
+        expect(await audit()).toEqual(history);
+      };
+      // Cada confirmação tem instante próprio, independente da data efetiva.
+      let seconds = 0;
+      const execute = async (operation: Operation) => {
+        vi.setSystemTime(new Date(Date.UTC(2026, 11, 16, 2, 59, seconds++)));
+        return a.execute(operation);
+      };
+      const finish = async (date: string) => {
+        const id = await execute({
+          type: 'createGame',
+          description: 'Jogo ' + date,
+          draw: '2026-12-20',
+          prize: 10000,
+          amount: 100,
+        });
+        await execute({ type: 'finishGame', id, amount: 2000, date });
+        return id;
+      };
+      const id = await finish('2026-12-08');
+      const other = await finish('2026-12-10');
+      const correction = (date: string, amount: number): Operation => ({
+        type: 'correctGameCost',
+        id,
+        amount,
+        date,
+        description: 'Motivo ' + date,
+      });
+      await reject(correction('2026-12-07', 2200), 409);
+      await reject(correction('2026-12-16', 2200), 400);
+      await reject(correction('2026-12-08', 2000), 409);
+      await execute(correction('2026-12-15', 2200));
+      await reject(correction('2026-12-07', 1800), 409);
+      await execute(correction('2026-12-09', 1800));
+      const game = async () => (await a.read()).games.find((g) => g.id === id)!;
+      const corrected = await game();
+      expect(corrected.obligation).toMatchObject({
+        original: 2000,
+        current: 1800,
+        date: '2026-12-08',
+        events: [
+          { date: '2026-12-08', change: 2000 },
+          { date: '2026-12-15', change: 200, description: 'Motivo 2026-12-15' },
+          { date: '2026-12-09', change: -400, description: 'Motivo 2026-12-09' },
+        ],
+      });
+      const settlement = {
+        type: 'settleGames' as const,
+        ids: [id, other],
+        date: '2026-12-10',
+        description: 'Fatura fictícia',
+      };
+      await reject({ ...settlement, date: '2026-12-09' }, 409);
+      await reject({ ...settlement, date: '2026-12-16' }, 400);
+      await execute(settlement);
+      await reject(correction('2026-12-08', 2100), 409);
+      const bill = (await a.read()).entries.find((e) => e.kind === 'Baixa financeira de jogos')!;
+      await execute({
+        type: 'reverseSettlement',
+        id: bill.id,
+        date: '2026-12-14',
+        description: 'Estorno fictício',
+      });
+      await reject(correction('2026-12-07', 2100), 409);
+      await execute(correction('2026-12-08', 2100));
+      expect((await game()).obligation).toMatchObject({
+        date: '2026-12-08',
+        original: 2000,
+        current: 2100,
+      });
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('DN-05 separa dias administrativos, despesa, extrato e relógio da auditoria', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    try {
+      // A sessão de teste deve continuar válida até a última confirmação.
+      vi.setSystemTime(new Date('2026-12-14T15:00:00Z'));
+      const a = await tenant('tec16-datas');
+      vi.setSystemTime(new Date('2026-12-02T12:00:00Z'));
+      await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });
+      const create = {
+        type: 'createGame',
+        description: 'Concurso DN-05',
+        draw: '2026-12-12',
+        amount: 100,
+        prize: 10000,
+      } as const;
+      const cancelled = await a.execute({ ...create, description: 'Cancelado fictício' });
+      vi.setSystemTime(new Date('2026-12-03T02:59:59Z'));
+      const id = await a.execute(create);
+      vi.setSystemTime(new Date('2026-12-03T03:00:00Z'));
+      await a.execute({ type: 'cancelGame', id: cancelled });
+      vi.setSystemTime(new Date('2026-12-11T02:59:59Z'));
+      await a.execute({ type: 'finishGame', id, amount: 2000, date: '2026-12-08' });
+      const checkGame = async (status: string) => {
+        expect((await a.read()).games.find((g) => g.id === id)).toMatchObject({
+          status,
+          created: '2026-12-02',
+          registered: '2026-12-03T02:59:59.000Z',
+          draw: '2026-12-12',
+          closed: '2026-12-10',
+          obligation: { date: '2026-12-08' },
+        });
+      };
+      await checkGame('Finalizado');
+      // PostgreSQL usa clock_timestamp(), independente do relógio simulado do Node.
+      const databaseTime = async () =>
+        (await db.pool.query('select clock_timestamp() as instant')).rows[0].instant as Date;
+      const before = await databaseTime();
+      vi.setSystemTime(new Date('2026-12-14T15:00:00Z'));
+      await a.execute({
+        type: 'settleGames',
+        ids: [id],
+        date: '2026-12-11',
+        description: 'Baixa fictícia',
+      });
+      await checkGame('Baixado');
+      const paid = await a.read();
+      expect(paid.games.find((g) => g.id === cancelled)).toMatchObject({
+        closed: '2026-12-03',
+        status: 'Cancelado',
+      });
+      expect(paid.entries.find((e) => e.gameId === id)).toMatchObject({
+        date: '2026-12-02',
+        value: -100,
+      });
+      expect(paid.entries.find((e) => e.gameId === cancelled && e.value > 0)).toMatchObject({
+        date: '2026-12-03',
+        value: 100,
+      });
+      const bill = paid.entries.find((e) => e.kind === 'Baixa financeira de jogos')!;
+      expect(bill).toMatchObject({ date: '2026-12-11', recorded: '2026-12-14T15:00:00.000Z' });
+      vi.setSystemTime(new Date('2026-12-14T16:00:00Z'));
+      await a.execute({
+        type: 'reverseSettlement',
+        id: bill.id,
+        description: 'Estorno fictício',
+        date: '2026-12-13',
+      });
+      await checkGame('Finalizado');
+      expect((await a.read()).entries.find((e) => e.originalId === bill.id)).toMatchObject({
+        date: '2026-12-13',
+        recorded: '2026-12-14T16:00:00.000Z',
+      });
+      vi.setSystemTime(new Date('2026-12-14T17:00:00Z'));
+      await a.execute({
+        type: 'bank',
+        kind: 'Entrada bancária',
+        amount: 100,
+        date: '2026-12-01',
+        description: 'Retroativo',
+      });
+      const after = await databaseTime();
+      const events = (await a.get('/api/bolao/audit')).json<AuditPage>().events.slice(0, 3);
+      expect(events.map((e) => e.kind)).toEqual(['bank', 'reverseSettlement', 'settleGames']);
+      const instants = events.map((e) => Date.parse(e.recorded));
+      expect(instants).toEqual([...instants].sort((a, b) => b - a));
+      expect(instants[0]).toBeLessThanOrEqual(after.getTime());
+      expect(instants[2]).toBeGreaterThanOrEqual(before.getTime());
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('TEC15 preserva os 15 valores da matriz da EN, inclusive edições sucessivas e datas retroativas', async () => {
     const a = await tenant('matriz-tec15');
     const id = await a.execute({ type: 'createPerson', name: 'Pessoa fictícia' });

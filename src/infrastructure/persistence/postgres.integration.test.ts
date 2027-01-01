@@ -395,6 +395,27 @@ describe('M1 with PostgreSQL', () => {
     ]);
   });
 
+  it('DN-05 limita a data efetiva pelo dia de Brasília do instante gravado', async () => {
+    const recordAt = (instant: string, effectiveOn: string) =>
+      db
+        .insert(operations)
+        .values({
+          poolId: poolA,
+          administratorId: adminA,
+          type: 'receipt',
+          description: 'Fronteira fictícia',
+          effectiveOn,
+          createdAt: new Date(instant),
+        })
+        .returning({ day: operations.effectiveOn });
+    const before = '2026-12-16T02:59:59.999Z';
+    expect(await recordAt(before, '2026-12-15')).toEqual([{ day: '2026-12-15' }]);
+    await expect(recordAt(before, '2026-12-16')).rejects.toMatchObject({
+      cause: { code: '23514' },
+    });
+    expect(await recordAt('2026-12-16T03:00:00Z', '2026-12-16')).toEqual([{ day: '2026-12-16' }]);
+  });
+
   it('rejects changes to committed history, invalid money and invalid dates', async () => {
     await expect(db.update(auditEvents).set({ description: 'changed' })).rejects.toMatchObject({
       cause: { code: '23514' },

@@ -221,3 +221,63 @@ describe('acesso dos participantes', () => {
     }
   });
 });
+
+describe('TEC16 — calendário financeiro', () => {
+  const payment = { date: '2026-12-16', description: 'Operação fictícia', amount: 100 };
+  it.each([
+    { type: 'individual', id: 'p', kind: 'Recebimento', ...payment },
+    { type: 'bank', kind: 'Entrada bancária', ...payment },
+    { type: 'collective', ...payment },
+    { type: 'finishGame', id: 'j', amount: 100, date: payment.date },
+    { type: 'correctGameCost', id: 'j', ...payment },
+    { type: 'settleGames', ids: ['j'], description: payment.description, date: payment.date },
+  ])('rejeita amanhã em $type e aceita a mesma data à meia-noite de Brasília', (input) => {
+    const operation = operationSchema.parse(input);
+    const open = planOperation(
+      state,
+      {
+        type: 'createGame',
+        description: 'Jogo fictício',
+        amount: 100,
+        prize: 10000,
+        draw: payment.date,
+      },
+      new Date('2026-12-15T12:00:00Z'),
+      'j',
+    ).game!.after;
+    const pool: PoolState = {
+      ...state,
+      games: [
+        operation.type === 'finishGame'
+          ? open
+          : {
+              ...open,
+              status: 'Finalizado',
+              closed: '2026-12-15',
+              obligation: { original: 200, current: 200, date: '2026-12-15', events: [] },
+            },
+      ],
+    };
+    const plan = (instant: string) => planOperation(pool, operation, new Date(instant), 'id');
+    expect(() => plan('2026-12-16T02:59:59.999Z')).toThrow('não pode ser futura');
+    expect(plan('2026-12-16T03:00:00Z').movement?.date).toBe(payment.date);
+  });
+
+  it.each([
+    ['2024-02-29', true],
+    ['2025-02-29', false],
+  ] as const)('valida a data civil %s para sorteio e despesa', (date, valid) => {
+    expect(
+      operationSchema.safeParse({ type: 'finishGame', id: 'j', amount: 100, date }).success,
+    ).toBe(valid);
+    expect(
+      operationSchema.safeParse({
+        type: 'createGame',
+        description: 'Concurso fictício',
+        prize: 10000,
+        amount: 100,
+        draw: date,
+      }).success,
+    ).toBe(valid);
+  });
+});

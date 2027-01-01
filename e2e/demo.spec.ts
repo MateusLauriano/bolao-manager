@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 async function enter(page: Page) {
   await page.goto('/');
@@ -519,4 +519,94 @@ test('aplica a máscara de centavos durante a digitação e preserva o valor na 
   await dialog(page).getByLabel('Descrição').fill('Entrada com máscara');
   await preview(page);
   await expect(dialog(page)).toContainText(/1\.234,56/);
+});
+
+test('DN-05 distingue cadastro, sorteio, encerramento, despesa, pagamento, estorno e registro', async ({
+  page,
+}) => {
+  const at = (day: string, hour = '15') =>
+    page.clock.setFixedTime(new Date(`2026-12-${day}T${hour}:00:00Z`));
+  const onDay = async (day: string, scope: Page | Locator = page) => {
+    for (const label of ['De', 'Até'])
+      await scope.getByLabel(label, { exact: true }).fill('2026-12-' + day);
+  };
+  const submit = async () => {
+    await preview(page);
+    await confirm(page);
+  };
+  await at('02');
+  await enter(page);
+  await go(page, 'Jogos');
+  const name = 'Concurso fictício DN-05';
+  await page.getByRole('button', { name: 'Novo jogo' }).click();
+  await dialog(page).getByLabel('Descrição').fill(name);
+  await dialog(page).getByLabel('Data do sorteio').fill('2026-12-12');
+  await dialog(page).getByLabel('Prêmio estimado (R$)').fill('50000');
+  await dialog(page).getByLabel('Contribuição individual (R$)').fill('100');
+  await submit();
+  await at('10');
+  await go(page, 'Jogos');
+  const game = page.getByRole('link', { name });
+  const period = page.getByLabel('Período por');
+  await period.selectOption('created');
+  await onDay('02');
+  await game.click();
+  await page.getByRole('button', { name: 'Finalizar jogo' }).click();
+  await dialog(page).getByLabel('Custo real (R$)').fill('2000');
+  await dialog(page).getByLabel('Data efetiva').fill('2026-12-08');
+  await submit();
+  await at('14');
+  await go(page, 'Jogos');
+  for (const [field, expected] of [
+    ['created', '02'],
+    ['draw', '12'],
+    ['closed', '10'],
+  ]) {
+    await period.selectOption(field);
+    for (const day of ['02', '08', '10', '12']) {
+      await onDay(day);
+      await expect(game).toHaveCount(day === expected ? 1 : 0);
+    }
+  }
+  await go(page, 'Financeiro');
+  const picker = dialog(page).getByRole('checkbox', { name: /Concurso fictício DN-05/ });
+  const openPicker = async () => {
+    await page.getByRole('button', { name: 'Baixa financeira de jogos' }).click();
+    await onDay('08', dialog(page));
+    await expect(picker).toHaveCount(0);
+    await onDay('10', dialog(page));
+    await expect(picker).toBeVisible();
+  };
+  await openPicker();
+  await picker.check();
+  await dialog(page).getByLabel('Descrição').fill('Pagamento DN-05');
+  await dialog(page).getByLabel('Data efetiva do pagamento').fill('2026-12-11');
+  await submit();
+  await at('14', '16');
+  await go(page, 'Estornos');
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: 'Pagamento DN-05' })
+    .getByRole('button', { name: 'Estornar integralmente' })
+    .click();
+  await dialog(page).getByLabel('Motivo').fill('Restituição DN-05');
+  await dialog(page).getByLabel('Data efetiva').fill('2026-12-13');
+  await submit();
+  await go(page, 'Financeiro');
+  const entries = page
+    .locator('.ledger-entries > li > div:first-child > strong')
+    .filter({ hasText: /DN-05/ });
+  await expect(entries).toHaveText(['Restituição DN-05', 'Pagamento DN-05']);
+  await onDay('11');
+  await expect(entries).toHaveText(['Pagamento DN-05']);
+  await onDay('13');
+  await expect(entries).toHaveText(['Restituição DN-05']);
+  await onDay('14');
+  await expect(entries).toHaveCount(0);
+  await openPicker();
+  await page.keyboard.press('Escape');
+  await go(page, 'Histórico');
+  const events = page.locator('.audit-entries > li');
+  await expect(events.nth(0)).toContainText(/Restituição DN-05.*14\/12\/2026.*13:00:00/);
+  await expect(events.nth(1)).toContainText(/Pagamento DN-05.*14\/12\/2026.*12:00:00/);
 });
