@@ -1,6 +1,6 @@
 # Backlog evolutivo
 
-**Controle de Bolão · Base D.7 de 26/12/2026 · Atualização de 29/12/2026**
+**Controle de Bolão · Base D.7 de 26/12/2026 · Atualização de 01/01/2027**
 
 Fonte oficial única para o estado das evoluções. Os prefixos FUN, UX e TEC indicam funcionalidade, usabilidade e técnica. O proprietário confirmou o planejamento original de FUN03 a FUN12 e os identificadores TEC01 a TEC08. O [Plano](Plano_Implementacao_MVP.md) registra a trajetória e a [SFS](Especificacao_Funcional_SFS.md) detalha o aceite. As evidências de publicação são históricas. A conferência desta revisão usou o Git local e as confirmações do administrador.
 
@@ -161,7 +161,7 @@ As demais regras de geração e a cópia manual foram preservadas. [Publicação
 | TEC13 | Validar cronologia dos estornos                | Concluída | Alta       | IMP-02, DN-01 e AUD-11. Publicação e aceite em produção em 28/12/2026, `651320c`.                                                                                                                                         |
 | TEC14 | Preservar previsão omitida na edição           | Concluída | Alta       | IMP-03, DN-03 e AUD-12. Correção da FUN16 em `51fbf45`, publicada e aceita em `d10cc48` em 27/12/2026.                                                                                                                    |
 | TEC15 | Garantir rastreabilidade financeira            | Concluída | Alta       | IMP-04, DN-04 e AUD-13. Publicação e aceite em produção em 29/12/2026, `eb48ce5`.                                                                                                                                         |
-| TEC16 | Conferir cobertura automatizada das datas      | Pendente  | Média      | IMP-05 e IMP-06, DN-02 e DN-05. Verificações independentes, sem defeito funcional confirmado.                                                                                                                             |
+| TEC16 | Conferir cobertura automatizada das datas      | Concluída | Média      | IMP-05 e IMP-06 concluídas em 01/01/2027. Aceite automatizado, sem deploy.                                                                                                                                                |
 
 ### TEC08 — Achados preventivos da TEC15 em 29/12/2026
 
@@ -177,7 +177,9 @@ Os IDs TEC12 a TEC16 foram atribuídos na D.4. O registro não autoriza alteraç
 - **TEC13 concluída.** Prévia e confirmação exigem data entre a data efetiva original e hoje em Brasília, inclusive. Cada parcela individual ou bancária usa a mesma referência original. A regra inclui o estorno coletivo e preserva a validação da baixa. Rejeições não geram compensações. Histórico preservado. [Testes, publicação e aceite](Plano_Implementacao_MVP.md#publicação-de-28122026).
 - **TEC14 concluída.** A omissão no cadastro assume zero. Na edição, a omissão preserva o valor anterior, a limpeza ou o zero explícito zeram a previsão e um novo valor válido a substitui. A edição permanece bloqueada após o encerramento. [Testes e aceite](Plano_Implementacao_MVP.md#publicação-de-27122026).
 - **TEC15 concluída.** A revisão causal e a evidência versionada permitem demonstrar antes, depois e variação dos cinco indicadores a cada nova confirmação financeira. Legado preservado sem reconstrução. [Testes, publicação e limites do aceite](Plano_Implementacao_MVP.md#publicação-de-29122026).
-- **TEC16.** Uma revisão de cobertura com dois resultados registrados separadamente. **IMP-05** verifica datas anterior, igual e posterior à constituição, futuro, correções sucessivas, delta e bloqueio enquanto baixado. **IMP-06** verifica cadastro, sorteio e encerramento em Jogos, finalização na seleção para baixa, data efetiva nos extratos, corte da FUN13 e instante de registro na auditoria. Para cada critério, apontar testes existentes e lacunas. Uma lacuna de teste, por si só, não comprova erro funcional.
+- **TEC16 concluída em 01/01/2027.** O proprietário aprovou as 37 verificações e dispensou testes manuais adicionais. [Evidências e justificativa da dispensa de deploy](Plano_Implementacao_MVP.md#tec16).
+  - **IMP-05 concluída.** As 12 verificações da DN-02 cobrem limites da data efetiva, constituição original, correções sucessivas, deltas, bloqueio durante a baixa e restabelecimento após estorno.
+  - **IMP-06 concluída.** As 25 verificações da DN-05 distinguem datas administrativas, sorteio, seleção para baixa, extratos, corte da FUN13 e instantes de auditoria.
 
 ## Demandas técnicas concluídas
 
@@ -216,16 +218,16 @@ As seis ações abaixo permanecem pendentes, com prioridade não documentada.
 
 O [guia operacional](Operacao_e_Recuperacao.md) mantém os procedimentos vigentes de backup, recuperação e desativação emergencial.
 
-## Distribuição em 29/12/2026
+## Distribuição em 01/01/2027
 
 | Categoria | Concluídas | Pendentes | Avaliação | Planejamento |  Total |
 | --------- | ---------: | --------: | --------: | -----------: | -----: |
 | FUN       |          4 |         0 |        11 |            1 |     16 |
 | UX        |         13 |         0 |         0 |            0 |     13 |
-| TEC       |          6 |         7 |         3 |            0 |     16 |
-| **Total** |     **23** |     **7** |    **14** |        **1** | **45** |
+| TEC       |          7 |         6 |         3 |            0 |     16 |
+| **Total** |     **24** |     **6** |    **14** |        **1** | **45** |
 
-Em 27/12, após a inclusão da UX13 e o encerramento da TEC14 e da UX13, havia 21 concluídas e 9 pendentes. Em 28/12, a TEC13 passou de pendente a concluída. Em 29/12, a conclusão da TEC15 elevou o total de 22 para 23 concluídas e reduziu as pendentes de 8 para 7. As sete ressalvas históricas de UX01 a UX07 permanecem. Nenhuma demanda está em implementação ou aguarda validação ou publicação. Por prioridade, há 1 crítica, 5 altas, 1 média, 1 baixa e 37 sem classificação documentada. As fases da FUN15 e as seis pendências sem ID não entram separadamente na contagem.
+Em 27/12, após a inclusão da UX13 e o encerramento da TEC14 e da UX13, havia 21 concluídas e 9 pendentes. Em 28/12, a TEC13 passou de pendente a concluída. Em 29/12, a conclusão da TEC15 elevou o total de 22 para 23 concluídas e reduziu as pendentes de 8 para 7. Em 01/01/2027, a TEC16 elevou o total para 24 concluídas e reduziu as pendentes para 6. As sete ressalvas históricas de UX01 a UX07 permanecem. Nenhuma demanda está em implementação ou aguarda validação ou publicação. Por prioridade, há 1 crítica, 5 altas, 1 média, 1 baixa e 37 sem classificação documentada. As fases da FUN15 e as seis pendências sem ID não entram separadamente na contagem.
 
 ### Histórico da revisão D.7 de 26/12/2026
 

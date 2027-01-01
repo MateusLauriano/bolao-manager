@@ -1,8 +1,8 @@
 # Bolão Manager — Especificação Funcional (SFS)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 29/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 01/01/2027**
 
-Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) rege o negócio e a [ADR](Architecture_Decision_Record_ADR.md) descreve os mecanismos. Os RF e marcos anteriores mantêm os identificadores originais. Os critérios de aceite são requisitos, não resultados de execução de testes. Em `eb48ce5`, DN-01 e DN-03 estão atendidas. A DN-04 foi atendida prospectivamente pela TEC15. DN-02 e DN-05 correspondem aos fluxos examinados.
+Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) rege o negócio e a [ADR](Architecture_Decision_Record_ADR.md) descreve os mecanismos. Os RF e marcos anteriores mantêm os identificadores originais. Os critérios de aceite são requisitos, não resultados de execução de testes. Em `eb48ce5`, DN-01 e DN-03 estão atendidas. A DN-04 foi atendida prospectivamente pela TEC15. Em 01/01/2027, o proprietário aceitou a [cobertura automatizada da TEC16](Plano_Implementacao_MVP.md#tec16) para a DN-02 (IMP-05) e a DN-05 (IMP-06).
 
 ## 1. Requisitos gerais e contratos
 

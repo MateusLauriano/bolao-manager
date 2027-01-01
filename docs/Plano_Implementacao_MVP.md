@@ -1,6 +1,6 @@
 # Bolão Manager — Plano de implementação e histórico de entregas
 
-**Atualização de 29/12/2026 · Base D.7 de 26/12/2026 · Revisão publicada `eb48ce5`**
+**Atualização de 01/01/2027 · Base D.7 de 26/12/2026 · Revisão publicada `eb48ce5`**
 
 O MVP foi aceito em 28/11/2026. O proprietário confirmou o início da utilização real em 30/11/2026 (M7). Após a FUN16 em `43dd02c` e as revisões documentais `9613092` e `8f3b8b3`, a TEC14 e a UX13 foram publicadas e aceitas em `d10cc48`. A TEC13 foi publicada e aceita em `651320c` em 28/12/2026. Após o registro documental `8d8f461`, a TEC15 foi publicada e aceita em `eb48ce5` em 29/12/2026.
 
@@ -84,6 +84,21 @@ O proprietário aprovou a validação funcional local das duas evoluções e aut
 - **[Deploy manual no Render](https://dashboard.render.com/web/srv-dc4vd249v7es738io9k0/deploys/dep-dcq4651ksfps73fstc3g).** Auto-Deploy desativado. Em Brasília (UTC−3), início às 20:32:36, servidor iniciado às 20:33:11 e revisão `eb48ce5ede89c02c94da64207ff6b5fd03d984d9` Live às 20:33:16. Duração de 40 segundos. `GET /api/health` retornou HTTP 200 e `{"status":"ok"}`.
 - **Aceite formal em produção em 29/12/2026.** O proprietário validou o funcionamento geral, a integridade dos indicadores, a compatibilidade com o histórico anterior e a usabilidade no Mac e no iPhone. Não foram realizadas movimentações artificiais em produção. A nova evidência financeira ainda não foi conferida manualmente em uma movimentação real. O proprietário aceitou expressamente esse limite, considerando também os testes, a validação local e o diagnóstico de desempenho. Eventuais divergências futuras serão tratadas separadamente. TEC15 concluída, DN-04 atendida prospectivamente e AUD-13 encerrada.
 
+## TEC16
+
+**Aceite técnico e funcional em 01/01/2027.** O proprietário aprovou a validação automatizada das 37 verificações e dispensou novos testes manuais. A base documental foi `f9fff60`. Os testes da TEC16 estão em `2d93dfa` e a correção D-01 em `e0aea73`.
+
+| Critério encerrado | Cobertura aceita | Evidências |
+| --- | --- | --- |
+| IMP-05 · DN-02 | 12 de 12. Correções antes, no dia e depois da constituição, hoje e futuro. O custo de 2000 centavos passou para 2200 e 1800, com deltas de +200 e −400. A baixa bloqueou a correção e o estorno preservou a constituição original. | [Integração](../src/server/bolao.integration.test.ts#L71) e [calendário](../src/domain/bolao.unit.test.ts#L225) |
+| IMP-06 · DN-05 | 25 de 25. Em dezembro de 2026, cadastro em 02, despesa em 08, finalização em 10, baixa em 11, sorteio em 12 e estorno em 13. A seleção para baixa usou o dia 10. A demonstração registrou baixa e estorno no dia 14 às 12h e 13h de Brasília. A API foi conferida contra o relógio próprio do PostgreSQL. | [Cenário completo](../e2e/demo.spec.ts#L524), [consultas](../src/client/demo/consultations.unit.test.ts), [API](../src/server/bolao.integration.test.ts#L158), [PostgreSQL](../src/infrastructure/persistence/postgres.integration.test.ts#L398) e [FUN13](../src/contracts/upcoming-draws.unit.test.ts) |
+
+**D-01 · Apenas demonstração.** O [teste de regressão](../src/client/demo/source.unit.test.ts) falhou antes da correção. A confirmação agora rejeita a prévia do dia anterior em Brasília sem alterar estado financeiro, revisão ou auditoria. Após nova prévia, o estorno foi registrado uma única vez.
+
+**Validação local.** Com dados fictícios, a suíte principal passou de 132 para 149 testes aprovados (67 unitários, 40 de integração, 30 E2E de demonstração e 12 E2E com API local). Os cinco testes adicionais da PWA passaram. Em UTC e America/Sao_Paulo passaram os mesmos 51 unitários e sete de integração selecionados em cada fuso. A D-01 também passou em ambos os fusos no Chromium. Formatação, lint, tipos, build e inspeção local de produção aprovados.
+
+**Dispensa de deploy.** Os 42 arquivos compilados localmente coincidiram byte a byte com o build local de `eb48ce5`. O build de produção exclui o adaptador demonstrativo. O Render indicava Auto-Deploy desativado e `eb48ce5` Live. Produção mantida em `eb48ce5` e rollback em `651320c`, sem mudança de regras, backend, migrations, dados ou configuração operacional.
+
 ## Matriz final da auditoria
 
 Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerramento da AUD-12 em 27/12/2026, passaram a 24 concluídos e quatro parciais. Com o encerramento da AUD-11 em 28/12/2026, havia 25 concluídos e três parciais. Com o encerramento da AUD-13 em 29/12/2026, são 26 concluídos e dois parciais (AUD-08 e AUD-16) entre os 28 apontamentos. Nenhuma divergência crítica aberta. O encerramento documental não atesta testes ausentes nem implementa adequações. O [Backlog](Backlog_Evolutivo.md) rege as demandas.
@@ -98,8 +113,8 @@ Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerra
 | AUD-06 | Acesso individual classificado como futuro | Concluído | D.3 |
 | AUD-07 | Publicação de UX08, UX11 e UX12 | Concluído | D.4 |
 | AUD-08 | Recuperação integral sem roteiro completo | Parcial | Roteiro D.5. TEC06 pendente, inclusive banco persistente e RTO |
-| AUD-09 | Data mínima da correção de custo | Concluído | D.3 documental. Conferir cobertura na TEC16 |
-| AUD-10 | Encerramento administrativo e despesa | Concluído | D.3 documental. Conferir cobertura na TEC16 |
+| AUD-09 | Data mínima da correção de custo | Concluído | D.3 documental. Cobertura da DN-02 confirmada pela TEC16 (IMP-05) |
+| AUD-10 | Encerramento administrativo e despesa | Concluído | D.3 documental. Cobertura da DN-05 confirmada pela TEC16 (IMP-06) |
 | AUD-11 | Cronologia dos estornos | Concluído | TEC13 e DN-01, aceite em produção em `651320c` em 28/12/2026 |
 | AUD-12 | Omissão da previsão de custo | Concluído | TEC14 e DN-03, aceite em produção em `d10cc48` |
 | AUD-13 | Auditoria de VP e D | Concluído | TEC15 e DN-04, aceite prospectivo em produção em `eb48ce5` em 29/12/2026 |

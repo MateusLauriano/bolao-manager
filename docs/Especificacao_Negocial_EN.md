@@ -1,6 +1,6 @@
 # Bolão Manager — Especificação Negocial (EN)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 29/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 01/01/2027**
 
 Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e incorpora as decisões DN-01 a DN-05 da D.2. A [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra a solução técnica. A referência de implementação é a revisão `eb48ce5`.
 
@@ -9,10 +9,10 @@ Esta é a fonte normativa do negócio. Substitui a versão 2.1 de 27/11/2026 e i
 | Decisão | Aplicação na EN | Situação na revisão de referência |
 | --- | --- | --- |
 | DN-01 | §4, estornos | Integralmente atendida pela TEC13 em `651320c`. Aceite em produção em 28/12/2026. |
-| DN-02 | §6, correção do custo | Implementada. A referência é a constituição original. |
+| DN-02 | §6, correção do custo | Implementada. A referência é a constituição original. Cobertura aceita em 01/01/2027 na [TEC16, IMP-05](Plano_Implementacao_MVP.md#tec16). |
 | DN-03 | §6, edição da previsão | Atendida pela TEC14 em `d10cc48`. Aceite em produção em 27/12/2026. |
 | DN-04 | §10, rastreabilidade | Atendida prospectivamente pela TEC15 em `eb48ce5`. Aceite em produção em 29/12/2026. |
-| DN-05 | §10, datas e consultas | Correspondência identificada nos fluxos examinados. |
+| DN-05 | §10, datas e consultas | Cobertura de datas e consultas aceita em 01/01/2027 na [TEC16, IMP-06](Plano_Implementacao_MVP.md#tec16). |
 
 ## 1. Objetivo, escopo e responsabilidades
 

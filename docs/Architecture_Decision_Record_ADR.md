@@ -1,6 +1,6 @@
 # Bolão Manager — Architecture Decision Record (ADR)
 
-**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 29/12/2026**
+**Versão 3.0 · Base de 24/12/2026 aprovada na D.3 · D.7 de 26/12/2026 · Atualização de 01/01/2027**
 
 Substitui a versão 2.1 de 27/11/2026. A [EN](Especificacao_Negocial_EN.md) é normativa e a [SFS](Especificacao_Funcional_SFS.md) define os critérios de aceite. Esta revisão descreve a implementação em `eb48ce5` e o ambiente registrado, sem atestar o estado remoto. Salvo indicação de histórico, risco ou pendência, as decisões estão adotadas.
 
@@ -143,6 +143,8 @@ Para a publicação de 27/12/2026, a referência de rollback é `43dd02c`, que m
 ## 18. Auditoria e rastreabilidade da D.2
 
 Os eventos são gravados na transação da mutação com ator, bolão, instante, entidade, referências e detalhes. O histórico protegido pela migration 0001 e os deltas de obrigação da 0004 preservam a origem dos efeitos. A consulta administrativa pagina oito eventos por vez e ordena por instante de registro, revisão financeira decrescente quando disponível e ID. O ID estabiliza a apresentação sem provar causalidade no legado. O snapshot principal não carrega a auditoria.
+
+Na [TEC16](Plano_Implementacao_MVP.md#tec16), aceita em 01/01/2027, a D-01 alinhou a demonstração à invalidação diária da prévia. O [adaptador local](../src/client/demo/source.ts) usa o campo `token` para guardar o dia de Brasília calculado por `localDay` e o compara antes de aplicar a confirmação. A revisão continua verificada separadamente. Esse marcador local não participa da autenticação nem altera o token do servidor.
 
 | Decisão | Implementação observada e consequência |
 | --- | --- |
