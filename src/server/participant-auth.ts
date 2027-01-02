@@ -32,6 +32,7 @@ export function registerParticipantAuth(
   config: ParticipantAuth | undefined,
   secure: boolean,
   administrator: ReturnType<typeof registerAuth>,
+  ip: (request: FastifyRequest) => string,
 ) {
   const enabled = Boolean(db && config);
   const name = secure ? '__Host-bolao_participant' : 'bolao_participant';
@@ -101,8 +102,6 @@ export function registerParticipantAuth(
 
   registerParticipantArea(server, db, config.poolId, name);
   const auth = participantAuthentication(db, config);
-  const ip = (request: FastifyRequest) =>
-    config.clientIp?.(request.ip, request.headers['x-forwarded-for']) ?? request.ip;
   const pending = new Set<Promise<void>>();
   let running = 0;
 

@@ -12,6 +12,7 @@ import {
   participantSessions,
 } from '../infrastructure/persistence/schema.js';
 import { defaultAccessLimits } from '../infrastructure/security/participant-access.js';
+import { loadProxyPolicy } from '../infrastructure/config/proxy.js';
 import { buildServer } from './app.js';
 
 const origin = 'https://bolao.example.test';
@@ -30,7 +31,11 @@ describe('Autenticação de participantes no PostgreSQL', () => {
     await database?.close();
   });
 
-  async function fixture(options?: { failMail?: boolean; limits?: typeof defaultAccessLimits }) {
+  async function fixture(options?: {
+    proxies?: NodeJS.ProcessEnv;
+    failMail?: boolean;
+    limits?: typeof defaultAccessLimits;
+  }) {
     const { db } = database;
     await db.delete(participantRateLimits);
     const login = randomUUID();
@@ -58,6 +63,7 @@ describe('Autenticação de participantes no PostgreSQL', () => {
       db,
       origin,
       secure: true,
+      proxyPolicy: loadProxyPolicy(options?.proxies ?? {}),
       participantAuth: {
         poolId,
         secret: randomBytes(32),
@@ -441,6 +447,195 @@ describe('Autenticação de participantes no PostgreSQL', () => {
       expect(JSON.stringify(warning.mock.calls)).not.toContain('dado sensível fictício');
       expect(JSON.stringify(warning.mock.calls)).not.toContain(email);
       expect((await f.get('/api/bolao', await f.adminLogin())).statusCode).toBe(200);
+    } finally {
+      await f.server.close();
+    }
+  });
+  const peer = '192.0.2.3';
+  const a = '198.51.100.1';
+  const b = '198.51.100.2';
+  const proxies = { TRUSTED_PROXIES: peer };
+  function via(server: ReturnType<typeof buildServer>, ip: string, cf?: string | string[]) {
+    const post = (url: string, payload: object) =>
+      server.inject({
+        method: 'POST',
+        url,
+        remoteAddress: peer,
+        headers: {
+          origin,
+          'x-forwarded-for': ip,
+          ...(cf !== undefined && { 'cf-connecting-ip': cf }),
+        },
+        payload,
+      });
+    return {
+      login: () => post('/api/auth/login', {}),
+      issue: (address = email) => post('/api/participant/request-code', { email: address }),
+      verify: (code: string, address = email) =>
+        post('/api/participant/verify-code', { email: address, code }),
+    };
+  }
+
+  it('V04/V05/V08/V10/V15 separa clientes e administração, preserva NAT e respostas genéricas', async () => {
+    const f = await fixture({ proxies, limits: { ...defaultAccessLimits, sendIp: 1 } });
+    const first = via(f.server, a);
+    const second = via(f.server, b);
+    const info = vi.fn();
+    f.server.addHook('onRequest', async (request) => {
+      request.log.info = info;
+    });
+    try {
+      for (let i = 0; i < 5; i++) expect((await first.login()).statusCode).toBe(400);
+      const blocked = await via(f.server, b + ', ' + a).login();
+      expect(blocked.statusCode).toBe(429);
+      expect(blocked.headers['retry-after']).toBe('60');
+      expect((await second.login()).statusCode).toBe(400);
+      const sent = await first.issue();
+      const limited = await via(f.server, '::ffff:' + a).issue(otherEmail);
+      expect([sent.statusCode, limited.statusCode]).toEqual([202, 202]);
+      expect(sent.json()).toEqual({ code: 'accepted' });
+      expect(limited.body).toBe(sent.body);
+      expect(f.simulated.outbox).toHaveLength(1);
+      expect((await first.verify(f.simulated.code(email))).statusCode).toBe(204);
+      await second.issue(otherEmail);
+      expect(f.simulated.outbox).toHaveLength(2);
+      expect(info).toHaveBeenCalled();
+      for (const call of info.mock.calls) {
+        expect(call).toEqual([
+          { status: expect.any(Number), durationMs: expect.any(Number) },
+          'request completed',
+        ]);
+      }
+    } finally {
+      await f.server.close();
+    }
+  });
+
+  it('V09/V12 separa verificação por origem e recupera a cota após expiração', async () => {
+    const f = await fixture({ proxies, limits: { ...defaultAccessLimits, verifyIp: 1 } });
+    try {
+      const first = via(f.server, a);
+      const second = via(f.server, b);
+      const denied = await first.verify('123456');
+      await first.issue();
+      const code = f.simulated.code(email);
+      const limited = await first.verify(code);
+      expect(limited.statusCode).toBe(401);
+      expect(limited.body).toBe(denied.body);
+      expect((await second.verify(code)).statusCode).toBe(204);
+      await first.issue(otherEmail);
+      await f.db.update(participantRateLimits).set({ expiresAt: stale });
+      expect((await first.verify(f.simulated.code(otherEmail), otherEmail)).statusCode).toBe(204);
+    } finally {
+      await f.server.close();
+    }
+  });
+
+  it('V11 mantém cotas globais entre origens distintas', async () => {
+    const f = await fixture({
+      proxies,
+      limits: { ...defaultAccessLimits, sendGlobal: 1, verifyGlobal: 1 },
+    });
+    try {
+      const first = via(f.server, a);
+      const second = via(f.server, b);
+      await first.issue();
+      await second.issue(otherEmail);
+      expect(f.simulated.outbox).toHaveLength(1);
+      await second.verify('123456', otherEmail);
+      expect((await first.verify(f.simulated.code(email))).statusCode).toBe(401);
+    } finally {
+      await f.server.close();
+    }
+  });
+
+  it('V14 mantém resolução administrativa sem participantes e isola confiança legada', async () => {
+    for (const shared of [true, false]) {
+      const server = buildServer({
+        db: database.db,
+        origin,
+        secure: true,
+        proxyPolicy: loadProxyPolicy(shared ? proxies : { PARTICIPANT_AUTH_TRUSTED_PROXIES: peer }),
+      });
+      const now = Date.now();
+      const clock = vi.spyOn(Date, 'now').mockReturnValue(now);
+      try {
+        for (let i = 0; i < 5; i++) expect((await via(server, a).login()).statusCode).toBe(400);
+        expect((await via(server, a).login()).statusCode).toBe(429);
+        expect((await via(server, b).login()).statusCode).toBe(shared ? 400 : 429);
+        clock.mockReturnValue(now + 60001);
+        expect((await via(server, a).login()).statusCode).toBe(400);
+      } finally {
+        clock.mockRestore();
+        await server.close();
+      }
+    }
+  });
+  const render = { RENDER_TRUST_CF_CONNECTING_IP: '1' };
+  it('Render isola clientes e cotas de login, solicitação e verificação, ignorando XFF', async () => {
+    const f = await fixture({
+      proxies: render,
+      limits: { ...defaultAccessLimits, sendIp: 1, verifyIp: 1 },
+    });
+    try {
+      const first = via(f.server, b, a);
+      const same = via(f.server, a, '::ffff:' + a);
+      const second = via(f.server, b, '2001:db8::2');
+      for (let i = 0; i < 5; i++) expect((await first.login()).statusCode).toBe(400);
+      expect((await same.login()).statusCode).toBe(429);
+      expect((await second.login()).statusCode).toBe(400);
+      expect((await first.issue()).statusCode).toBe(202);
+      expect((await same.issue(otherEmail)).statusCode).toBe(202);
+      expect(f.simulated.outbox).toHaveLength(1);
+      await second.issue(otherEmail);
+      expect(f.simulated.outbox).toHaveLength(2);
+      expect((await first.verify(f.simulated.code(email))).statusCode).toBe(204);
+      const code = f.simulated.code(otherEmail);
+      expect((await same.verify(code, otherEmail)).statusCode).toBe(401);
+      expect((await second.verify(code, otherEmail)).statusCode).toBe(204);
+    } finally {
+      await f.server.close();
+    }
+  });
+
+  it('Render mantém saúde sem cabeçalho e usa a conexão para valores ausentes, duplicados ou inválidos', async () => {
+    const f = await fixture({ proxies: render, limits: { ...defaultAccessLimits, sendIp: 1 } });
+    try {
+      for (let i = 0; i < 6; i++) {
+        const result = await f.server.inject({ url: '/api/health', remoteAddress: peer });
+        expect(result.statusCode).toBe(200);
+        expect(result.json()).toEqual({ status: 'ok' });
+      }
+      expect(await f.db.select().from(participantRateLimits)).toHaveLength(0);
+      for (const value of [undefined, 'invalid', [a, b], a + ', ' + b, 'fe80::1%en0'])
+        expect((await via(f.server, a, value).login()).statusCode).toBe(400);
+      expect((await via(f.server, b).login()).statusCode).toBe(429);
+      expect((await via(f.server, b, [a, a]).login()).statusCode).toBe(429);
+      await via(f.server, a).issue();
+      await via(f.server, b, 'invalid').issue(otherEmail);
+      expect(f.simulated.outbox).toHaveLength(1);
+      expect((await f.server.inject({ url: '/api/health', remoteAddress: peer })).statusCode).toBe(
+        200,
+      );
+    } finally {
+      await f.server.close();
+    }
+  });
+
+  it('ignora CF-Connecting-IP por padrão e preserva os limites de participantes', async () => {
+    expect(defaultAccessLimits).toEqual({
+      sendEmail: 4,
+      sendIp: 20,
+      sendGlobal: 120,
+      sendDaily: 200,
+      verifyEmail: 5,
+      verifyIp: 60,
+      verifyGlobal: 360,
+    });
+    const f = await fixture();
+    try {
+      for (let i = 0; i < 5; i++) expect((await via(f.server, a, a).login()).statusCode).toBe(400);
+      expect((await via(f.server, b, b).login()).statusCode).toBe(429);
     } finally {
       await f.server.close();
     }

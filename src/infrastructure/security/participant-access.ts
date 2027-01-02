@@ -32,7 +32,6 @@ export type ParticipantAuth = {
   secret: Buffer;
   mailer: Mailer;
   limits?: typeof defaultAccessLimits;
-  clientIp?: (peer: string, forwarded: string | string[] | undefined) => string;
 };
 
 const matchesScope = (

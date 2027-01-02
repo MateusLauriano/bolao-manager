@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { accessCodeMail } from './access-code';
 import { gmailMailer } from './gmail';
-import { loadParticipantAuth, trustedClientIp } from '../config/participant-auth';
+import { trustedClientIp } from '../config/proxy';
+import { loadParticipantAuth } from '../config/participant-auth';
 
 const config = {
   clientId: 'ficticio',

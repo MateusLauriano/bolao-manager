@@ -1,4 +1,5 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import { loadProxyPolicy } from '../infrastructure/config/proxy.js';
+import Fastify, { type FastifyRequest, type FastifyInstance } from 'fastify';
 import { healthResponseSchema, type HealthResponse } from '../contracts/health.js';
 import { Forbidden, IdempotencyConflict } from '../infrastructure/persistence/transaction.js';
 import { registerBolao } from './bolao.js';
@@ -8,7 +9,10 @@ import { registerParticipantAuth } from './participant-auth.js';
 import { registerAuth } from './auth.js';
 
 export function buildServer(
-  options?: Parameters<typeof registerAuth>[1] & { participantAuth?: ParticipantAuth },
+  options?: Parameters<typeof registerAuth>[1] & {
+    participantAuth?: ParticipantAuth;
+    proxyPolicy?: ReturnType<typeof loadProxyPolicy>;
+  },
 ): FastifyInstance {
   const server = Fastify({
     logger: { level: process.env.LOG_LEVEL ?? 'info' },
@@ -55,9 +59,15 @@ export function buildServer(
   server.get('/api/health', async (): Promise<HealthResponse> =>
     healthResponseSchema.parse({ status: 'ok' }),
   );
+  const policy = options?.proxyPolicy ?? loadProxyPolicy({});
+  if (policy.invalid)
+    server.log.warn('Invalid or conflicting proxy configuration. Forwarded addresses ignored.');
+  const clientIp = (resolve: typeof policy.admin) => (request: FastifyRequest) =>
+    resolve(request.ip, request.headers[policy.header]);
   const authenticate = registerAuth(
     server,
     options ?? { origin: 'http://localhost:5173', secure: false },
+    clientIp(policy.admin),
   );
   registerBolao(server, options?.db, authenticate);
   registerParticipantAuth(
@@ -66,6 +76,7 @@ export function buildServer(
     options?.participantAuth,
     options?.secure ?? false,
     authenticate,
+    clientIp(policy.participant),
   );
   return server;
 }

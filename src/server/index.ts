@@ -1,5 +1,6 @@
 import fastifyStatic from '@fastify/static';
 import { fileURLToPath } from 'node:url';
+import { loadProxyPolicy } from '../infrastructure/config/proxy.js';
 import { loadParticipantAuth } from '../infrastructure/config/participant-auth.js';
 import { loadEnvironment } from '../infrastructure/config/environment.js';
 import { openPostgres } from '../infrastructure/persistence/postgres.js';
@@ -27,6 +28,7 @@ const server = buildServer({
   ...(connection && { db: connection.db }),
   origin: origin.origin,
   participantAuth,
+  proxyPolicy: loadProxyPolicy(process.env),
   secure,
 });
 if (!demo && process.env.PARTICIPANT_AUTH_ENABLED === '1' && (!participantAuth || !connection))

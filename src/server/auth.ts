@@ -28,7 +28,11 @@ export function sessionCookie(name: string, token: string, age: number, secure: 
   return `${name}=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${secure ? '; Secure' : ''}`;
 }
 
-export function registerAuth(server: FastifyInstance, { db, origin, secure }: AuthOptions) {
+export function registerAuth(
+  server: FastifyInstance,
+  { db, origin, secure }: AuthOptions,
+  clientIp: (request: FastifyRequest) => string,
+) {
   const cookieName = secure ? '__Host-bolao_session' : 'bolao_session';
   const cookie = (token: string, age: number) => sessionCookie(cookieName, token, age, secure);
 
@@ -61,11 +65,12 @@ export function registerAuth(server: FastifyInstance, { db, origin, secure }: Au
       resetAt = Date.now() + 60_000;
       attempts.clear();
     }
-    const count = attempts.get(request.ip) ?? 0;
+    const ip = clientIp(request);
+    const count = attempts.get(ip) ?? 0;
     if (count >= 5 || pending >= 4 || attempts.size >= 1000) {
       return reply.header('Retry-After', '60').code(429).send({ code: 'rate_limited' });
     }
-    attempts.set(request.ip, count + 1);
+    attempts.set(ip, count + 1);
 
     const parsed = loginSchema.safeParse(request.body);
     if (!parsed.success) {
