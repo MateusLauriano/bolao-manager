@@ -146,7 +146,7 @@ As demais regras de geração e a cópia manual foram preservadas. [Publicação
 
 | ID    | Objetivo                                       | Situação  | Prioridade | Dependência, aceite ou evidência                                                                                                                                                                                             |
 | ----- | ---------------------------------------------- | --------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| TEC01 | Confirmar retenção nativa do Neon              | Pendente  | ND         | Registrar a janela efetiva disponível no plano contratado.                                                                                                                                                                   |
+| TEC01 | Confirmar retenção nativa do Neon              | Concluída | ND         | Aceita em 01/01/2027. [Neon Free](Operacao_e_Recuperacao.md#tec01) com seis horas de histórico, limitado a 1 GB de alterações.                                                                                               |
 | TEC02 | Automatizar integralmente o backup             | Avaliação | ND         | M6.1 e TEC03. Incluir geração, verificação e armazenamento independente cifrado.                                                                                                                                             |
 | TEC03 | Cópia independente e recuperação pelo OneDrive | Concluída | ND         | M6.1 e atalho externo. Download e restauração aprovados em 22/12/2026, registro `b1dc107`.                                                                                                                                   |
 | TEC04 | Validar IP real e separação de limites         | Concluída | ND         | AUD-16 encerrada em 01/01/2027. Acesso por Wi-Fi e rede móvel aceito em `e80002f`. Mantidos os limites de 20 emissões e 60 verificações por IP por hora. [Ressalva sobre as chaves de IP](Plano_Implementacao_MVP.md#tec04). |
@@ -233,10 +233,10 @@ O [guia operacional](Operacao_e_Recuperacao.md) mantém os procedimentos vigente
 | --------- | ---------: | --------: | --------: | -----------: | -----: |
 | FUN       |          4 |         0 |        11 |            1 |     16 |
 | UX        |         13 |         0 |         0 |            0 |     13 |
-| TEC       |          8 |         5 |         3 |            0 |     16 |
-| **Total** |     **25** |     **5** |    **14** |        **1** | **45** |
+| TEC       |          9 |         4 |         3 |            0 |     16 |
+| **Total** |     **26** |     **4** |    **14** |        **1** | **45** |
 
-Em 27/12, após a inclusão da UX13 e o encerramento da TEC14 e da UX13, havia 21 concluídas e 9 pendentes. Em 28/12, a TEC13 passou de pendente a concluída. Em 29/12, a conclusão da TEC15 elevou o total de 22 para 23 concluídas e reduziu as pendentes de 8 para 7. Em 01/01/2027, a TEC16 elevou o total para 24 concluídas e reduziu as pendentes para 6. Na mesma data, a TEC04 elevou o total para 25 concluídas e reduziu as pendentes para 5. As sete ressalvas históricas de UX01 a UX07 permanecem. Nenhuma demanda está em implementação ou aguarda validação ou publicação. Por prioridade, há 1 crítica, 5 altas, 1 média, 1 baixa e 37 sem classificação documentada. As fases da FUN15 e as seis pendências sem ID não entram separadamente na contagem.
+Em 27/12, após a inclusão da UX13 e o encerramento da TEC14 e da UX13, havia 21 concluídas e 9 pendentes. Em 28/12, a TEC13 passou de pendente a concluída. Em 29/12, a conclusão da TEC15 elevou o total de 22 para 23 concluídas e reduziu as pendentes de 8 para 7. Em 01/01/2027, a TEC16 elevou o total para 24 concluídas e reduziu as pendentes para 6. Na mesma data, a TEC04 elevou o total para 25 concluídas e reduziu as pendentes para 5. Com a TEC01, também em 01/01/2027, passaram a 26 concluídas e 4 pendentes. As sete ressalvas históricas de UX01 a UX07 permanecem. Nenhuma demanda está em implementação ou aguarda validação ou publicação. Por prioridade, há 1 crítica, 5 altas, 1 média, 1 baixa e 37 sem classificação documentada. As fases da FUN15 e as seis pendências sem ID não entram separadamente na contagem.
 
 ### Histórico da revisão D.7 de 26/12/2026
 

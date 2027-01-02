@@ -108,6 +108,10 @@ O proprietário aprovou a validação funcional local das duas evoluções e aut
 - **Ativação controlada.** A inclusão exclusiva de `RENDER_TRUST_CF_CONNECTING_IP=1` por **Save and deploy** reutilizou o build. O mesmo SHA permaneceu Live, com Auto-Deploy desativado e sem aviso de conflito. Nas duas etapas, `GET /api/health` retornou HTTP 200 e `{"status":"ok"}`. A referência de rollback é `eb48ce5ede89c02c94da64207ff6b5fd03d984d9`.
 - **Aceite com ressalva.** O proprietário confirmou o acesso por Wi-Fi e rede móvel após a ativação. A separação efetiva das chaves de IP em produção não foi observada diretamente. Considerando os testes locais, as garantias de ingresso, a configuração conferida e a validação funcional, o proprietário dispensou instrumentação adicional e aprovou o encerramento da TEC04 e da AUD-16.
 
+## TEC01
+
+Em 01/01/2027 (Brasília), o proprietário aceitou o [diagnóstico de retenção do Neon Free](Operacao_e_Recuperacao.md#tec01). A consulta das 22h34 confirmou a janela máxima gratuita de seis horas, sujeita ao limite de histórico. Encerramento documental sem restauração, alteração operacional, contratação ou deploy. Produção mantida em `e80002f`. A AUD-08 continua parcial até a validação integral prevista na TEC06.
+
 ## Matriz final da auditoria
 
 Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerramento da AUD-12 em 27/12/2026, passaram a 24 concluídos e quatro parciais. Com o encerramento da AUD-11 em 28/12/2026, havia 25 concluídos e três parciais. Com o encerramento da AUD-13 em 29/12/2026, havia 26 concluídos e dois parciais (AUD-08 e AUD-16). Com o encerramento da AUD-16 em 01/01/2027, há 27 concluídos e um parcial (AUD-08) entre os 28 apontamentos. Nenhuma divergência crítica aberta. O encerramento documental não atesta testes ausentes nem implementa adequações. O [Backlog](Backlog_Evolutivo.md) rege as demandas.
