@@ -1,6 +1,6 @@
 # Operação e recuperação do Bolão Manager
 
-Manual vigente · Base D.7 de 26/12/2026 · Atualização de 29/12/2026. O proprietário autoriza mudanças, acompanha a janela e decide a retomada. Consulte o [Plano](Plano_Implementacao_MVP.md) para a cronologia e o [Backlog](Backlog_Evolutivo.md) para pendências. Os procedimentos abaixo não certificam o estado remoto atual.
+Manual vigente · Base D.7 de 26/12/2026 · Atualização de 01/01/2027. O proprietário autoriza mudanças, acompanha a janela e decide a retomada. Consulte o [Plano](Plano_Implementacao_MVP.md) para a cronologia e o [Backlog](Backlog_Evolutivo.md) para pendências. Os procedimentos abaixo não certificam o estado remoto atual.
 
 ## Ambiente e configuração
 
@@ -21,7 +21,7 @@ O GitHub mantém o código e a CI Quality. No Render, um serviço Docker com Nod
 
 ## Publicação manual no Render
 
-1. Registre responsável, horário e fuso, autorização, SHA completo da main candidata e Quality verde desse SHA. Identifique no Render a revisão em execução, artefato anterior disponível e configuração a recompor. A [publicação de 29/12/2026](Plano_Implementacao_MVP.md#publicação-de-29122026) colocou `eb48ce5ede89c02c94da64207ff6b5fd03d984d9` em produção. A referência para rollback autorizado é `651320cf2d6f444dfc43503f85923d4985a912bb`. O ensaio isolado confirmou leitura e escrita pela versão anterior sem alterar o schema. Essa versão ignora a nova evidência e grava auditoria parcial. Ao retomar a TEC15, preservar esses eventos como parciais, sem preenchimento retroativo. Confirme no painel. Mantenha **Auto-Deploy desativado**.
+1. Registre responsável, horário e fuso, autorização, SHA completo da main candidata e Quality verde desse SHA. Identifique no Render a revisão em execução, artefato anterior disponível e configuração a recompor. A [publicação da TEC04](Plano_Implementacao_MVP.md#tec04) colocou `e80002f93650903be9cf45bc1812c31c5cf11393` em produção. A referência para rollback é `eb48ce5ede89c02c94da64207ff6b5fd03d984d9`. Confira no painel a retenção do artefato e a [política de origem](#origem-das-requisições-e-reversão-da-tec04). Mantenha **Auto-Deploy desativado**.
 2. Compare journal, SQL e migrations aplicadas. Ensaie em cópia isolada a versão nova e a de rollback contra o schema resultante. Registre também a compatibilidade durante a transição. Se houver risco de escrita incompatível, alteração de dados ou schema, abra manutenção, suspenda escritas, confirme o corte e execute o [backup](#backup-operacional). Para publicação sem impacto em dados, registre a justificativa se dispensar nova captura.
 3. Para migrations pendentes, execute apenas o conjunto revisado na ordem do journal, no checkout aprovado com dependências de desenvolvimento, usando `npm run db:migrate` com conexão direta protegida. Confira versões, constraints, contagens e conciliação antes de avançar. Em falha, mantenha a janela, confira o que foi efetivado e interrompa repetições automáticas.
 4. Confira ambiente, instalação pelo lockfile, build com `npm run build` e início com `npm start`. No serviço correto, escolha publicação manual do commit específico, confira o SHA e acompanhe build, inicialização, memória, conexões e erros sanitizados. Pare diante de revisão inesperada.
@@ -37,7 +37,7 @@ Solicite o código no login e use uma única vez em até cinco minutos (seis dí
 
 ### Configuração e limites do backend
 
-Configure as variáveis exclusivamente no backend autorizado. Ausência ou invalidez da configuração mantém a autenticação do participante indisponível e preserva o login administrativo.
+Configure as variáveis exclusivamente no backend autorizado. A falta ou invalidez dos parâmetros obrigatórios de acesso individual mantém essa autenticação indisponível e preserva o login administrativo. As opções de confiança são independentes e têm o tratamento descrito abaixo.
 
 | Variável                                                        | Finalidade                                                                                                                                                                                      |
 | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -46,11 +46,11 @@ Configure as variáveis exclusivamente no backend autorizado. Ausência ou inval
 | `PARTICIPANT_AUTH_SECRET`                                       | Segredo aleatório exclusivo com 32 bytes em hexadecimal, gerado com `openssl rand -hex 32`. A rotação invalida códigos pendentes e reinicia os orçamentos, mas não invalida sessões existentes. |
 | `GMAIL_CLIENT_ID`, `GMAIL_CLIENT_SECRET`, `GMAIL_REFRESH_TOKEN` | Credenciais OAuth mantidas no backend. Autorize exclusivamente o escopo `https://www.googleapis.com/auth/gmail.send`.                                                                           |
 | `GMAIL_FROM`                                                    | Endereço autorizado do remetente Controle de Bolão.                                                                                                                                             |
-| `PARTICIPANT_AUTH_TRUSTED_PROXIES`                              | Endereços e CIDRs confiáveis, separados por vírgula. Vazio usa o endereço do socket.                                                                                                            |
+| `RENDER_TRUST_CF_CONNECTING_IP`                                 | Ativa em produção com `1`. Ausente ou `0` desliga o modo Render.                                                                                                                                |
+| `TRUSTED_PROXIES`                                               | Ausente no Render. Lista alternativa de endereços ou CIDRs confiáveis para os dois fluxos.                                                                                                      |
+| `PARTICIPANT_AUTH_TRUSTED_PROXIES`                              | Ausente no Render. Lista legada que, sozinha, vale apenas para participantes.                                                                                                                   |
 
-Antes de habilitar no Render, confirme a origem dos saltos de proxy e o tratamento de `X-Forwarded-For` na implantação. Valide que clientes externos não conseguem escolher o IP efetivo, inclusive com cabeçalhos forjados. Configure apenas endereços ou redes verificados. Sem configuração confiável, clientes podem compartilhar o limite do proxy. A seleção de IP é exclusiva da autenticação dos participantes.
-
-Mantenha a lista de proxies vazia até validar a cadeia e a identificação de origem em redes distintas (TEC04). Um endereço compartilhado pode consumir a cota de vários usuários. Confira remetente, concessão, escopo e URLs públicas no cadastro OAuth. Transfira credenciais diretamente para campos protegidos, sem registrar valores.
+Confira remetente, concessão, escopo e URLs públicas no cadastro OAuth. Transfira credenciais diretamente para campos protegidos, sem registrar valores.
 
 Valores padrão por janela de 60 minutos a partir da primeira ocorrência, inclusive para endereços desconhecidos. Cada limite é configurável de 1 a 10.000.
 
@@ -64,6 +64,16 @@ A emissão também tem teto global de 200 solicitações admitidas por janela de
 Os limites acima complementam as cinco tentativas por código e os 60 segundos entre emissões para o mesmo endereço. O backend limpa contadores vencidos a cada 15 minutos e elimina códigos e sessões sete dias após o vencimento. O último acesso permanece associado ao cadastro. Uma revogação administrativa é registrada no histórico do bolão.
 
 Em caso de falhas de envio, confira o diagnóstico sanitizado de autorização, quota ou indisponibilidade. Se o Refresh Token tiver sido revogado, repita o procedimento OAuth autorizado antes de substituí-lo. Um timeout pode ocorrer após o aceite do Google. A aplicação aguarda nova solicitação explícita e respeita os limites de emissão. Cada processo aceita até oito envios simultâneos. Em caso de saturação, registra o diagnóstico sem identificar o destinatário. O ensaio automatizado usa remetente simulado e não solicita envio real.
+
+### Origem das requisições e reversão da TEC04
+
+A política ativa pressupõe Web Service Free, domínio padrão `onrender.com`, ingresso público pelo Cloudflare e ausência de ingresso privado. Antes de mudar plano, domínio, proxy ou rede, desative a confiança e reavalie essas garantias. Restrinja o modo Render a esse cenário. Mantenha as duas listas ausentes. Uma lista preenchida em conjunto com o modo Render ativo, listas conflitantes ou configuração inválida fazem ambos os fluxos usarem o endereço imediato e geram aviso sem valores. Se a lista compartilhada estiver explicitamente vazia e a legada preenchida, também há conflito.
+
+1. **Desativação independente.** Com autorização, confira o SHA Live, Auto-Deploy desligado, listas ausentes e ausência de publicação concorrente. Defina `RENDER_TRUST_CF_CONNECTING_IP=0` ou remova a chave. Use [Save and deploy](https://render.com/docs/configure-environment-variables) para reaplicar o build existente. A conexão imediata volta a identificar os clientes e pode concentrar cotas. Para reativar após reavaliação e autorização, use `1` pelo mesmo procedimento.
+2. **Verificação.** Confirme o mesmo SHA Live, ausência de conflitos e HTTP 200 em `/api/health`. A rota dispensa o cabeçalho e não consome cotas. Verifique acessos legítimos em redes distintas, sem registrar IPs ou esgotar limites. A saúde e os acessos não comprovam diretamente a separação das chaves.
+3. **Rollback do código.** Se necessário e autorizado, selecione o evento de `eb48ce5` após conferir o SHA completo acima. Se o artefato expirou, publique manualmente esse SHA específico. Confira e recomponha a configuração salva, inclusive a remoção ou desativação da chave, pois o [rollback do Render](https://render.com/docs/rollbacks) não sobrescreve permanentemente as variáveis salvas. Reconfirme saúde, SHA e Auto-Deploy desligado. A TEC04 não exige reversão de schema.
+
+**Histórico da TEC15.** Na publicação de 29/12/2026, a referência anterior era `651320cf2d6f444dfc43503f85923d4985a912bb`. O ensaio isolado confirmou leitura e escrita pela versão anterior sem alterar o schema. Essa versão ignora a nova evidência e grava auditoria parcial. Ao retomar a TEC15, preservar esses eventos como parciais, sem preenchimento retroativo.
 
 ### Desativação emergencial do acesso individual
 

@@ -68,6 +68,8 @@ Quando o acesso estiver configurado, a entrada principal solicita o e-mail cadas
 
 O código expira em cinco minutos, admite cinco tentativas e só pode ser usado uma vez. Um reenvio substitui o código anterior. O servidor aplica o orçamento de tentativas por e-mail entre emissões e os limites por IP e volume global. Solicitações públicas têm respostas genéricas sem indicação da situação cadastral.
 
+**TEC04 — Limites de autenticação.** O login administrativo, a emissão e a verificação usam a mesma identificação de origem e cotas independentes por IP. O login admite cinco tentativas por janela de 60 segundos. Em uma hora, os limites padrão de emissão são 4 por e-mail, 20 por IP e 120 no total. Na verificação são 5 por e-mail, 60 por IP e 360 no total. A emissão mantém intervalo de 60 segundos por e-mail e teto de 200 em 24 horas. Origens distintas não consomem a cota de IP umas das outras. Uma mesma saída pública pode reunir vários usuários. Os limites globais e por e-mail continuam aplicáveis. Ver [aceite e ressalva da AUD-16](Plano_Implementacao_MVP.md#tec04).
+
 A administração consulta o último acesso bem-sucedido, a quantidade de sessões válidas e pode revogar todas as sessões e códigos pendentes. O envio usa remetente Controle de Bolão, assunto **Seu código de acesso ao Controle de Bolão**, HTML e texto simples. A mensagem destaca a validade e orienta a não compartilhar o código e a ignorar solicitações não reconhecidas.
 
 ### M9.3 — Área do participante (FUN01)

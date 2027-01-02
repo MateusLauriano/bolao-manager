@@ -1,8 +1,8 @@
 # Bolão Manager — Plano de implementação e histórico de entregas
 
-**Atualização de 01/01/2027 · Base D.7 de 26/12/2026 · Revisão publicada `eb48ce5`**
+**Atualização de 01/01/2027 · Base D.7 de 26/12/2026 · Revisão publicada `e80002f`**
 
-O MVP foi aceito em 28/11/2026. O proprietário confirmou o início da utilização real em 30/11/2026 (M7). Após a FUN16 em `43dd02c` e as revisões documentais `9613092` e `8f3b8b3`, a TEC14 e a UX13 foram publicadas e aceitas em `d10cc48`. A TEC13 foi publicada e aceita em `651320c` em 28/12/2026. Após o registro documental `8d8f461`, a TEC15 foi publicada e aceita em `eb48ce5` em 29/12/2026.
+O MVP foi aceito em 28/11/2026. O proprietário confirmou o início da utilização real em 30/11/2026 (M7). Após a FUN16 em `43dd02c` e as revisões documentais `9613092` e `8f3b8b3`, a TEC14 e a UX13 foram publicadas e aceitas em `d10cc48`. A TEC13 foi publicada e aceita em `651320c` em 28/12/2026. Após o registro documental `8d8f461`, a TEC15 foi publicada e aceita em `eb48ce5` em 29/12/2026. Em 01/01/2027, o proprietário aceitou a [TEC04](#tec04) em produção na revisão `e80002f`.
 
 A [EN](Especificacao_Negocial_EN.md) rege o negócio, a [SFS](Especificacao_Funcional_SFS.md) define o aceite e a [ADR](Architecture_Decision_Record_ADR.md) registra as decisões técnicas. As três versões 3.0 foram aprovadas na D.3. Para estados, prioridades e critérios de novas demandas, consultar apenas o [Backlog Evolutivo](Backlog_Evolutivo.md). O [guia operacional](Operacao_e_Recuperacao.md) registra as verificações de implantação e recuperação.
 
@@ -99,9 +99,18 @@ O proprietário aprovou a validação funcional local das duas evoluções e aut
 
 **Dispensa de deploy.** Os 42 arquivos compilados localmente coincidiram byte a byte com o build local de `eb48ce5`. O build de produção exclui o adaptador demonstrativo. O Render indicava Auto-Deploy desativado e `eb48ce5` Live. Produção mantida em `eb48ce5` e rollback em `651320c`, sem mudança de regras, backend, migrations, dados ou configuração operacional.
 
+## TEC04
+
+**Publicação e aceite de 01/01/2027.** O [commit da TEC04](https://github.com/MateusLauriano/bolao-manager/commit/e80002f93650903be9cf45bc1812c31c5cf11393) centralizou a identificação de origem para as cotas de autenticação. A [ADR](Architecture_Decision_Record_ADR.md#8-segurança) registra as condições de confiança e o [manual](Operacao_e_Recuperacao.md#origem-das-requisições-e-reversão-da-tec04) orienta a reversão.
+
+- **Validação local.** A matriz V01 a V15 foi aprovada. Após a adequação ao Render, passaram os 170 testes locais, incluindo 25 nos dois arquivos específicos, 98 nos demais arquivos do Vitest e 47 de ponta a ponta (30 de interface, 12 com backend local e 5 de PWA). A cobertura com endereços sintéticos verificou a separação de origens e cotas, o retorno à conexão imediata e a saúde sem consumo de cotas. Build e [Quality 53226046776](https://github.com/MateusLauriano/bolao-manager/actions/runs/53226046776) aprovados. Os achados moderados foram incorporados à TEC09.
+- **Publicação conservadora.** O proprietário confirmou o backup preventivo e a conferência dos dois arquivos por SHA-256. O deploy manual pelo SHA `e80002f93650903be9cf45bc1812c31c5cf11393` incluiu os commits acumulados aprovados desde `eb48ce5`, sem migrations. As três variáveis de confiança estavam ausentes. O proprietário aceitou o funcionamento antes da ativação.
+- **Ativação controlada.** A inclusão exclusiva de `RENDER_TRUST_CF_CONNECTING_IP=1` por **Save and deploy** reutilizou o build. O mesmo SHA permaneceu Live, com Auto-Deploy desativado e sem aviso de conflito. Nas duas etapas, `GET /api/health` retornou HTTP 200 e `{"status":"ok"}`. A referência de rollback é `eb48ce5ede89c02c94da64207ff6b5fd03d984d9`.
+- **Aceite com ressalva.** O proprietário confirmou o acesso por Wi-Fi e rede móvel após a ativação. A separação efetiva das chaves de IP em produção não foi observada diretamente. Considerando os testes locais, as garantias de ingresso, a configuração conferida e a validação funcional, o proprietário dispensou instrumentação adicional e aprovou o encerramento da TEC04 e da AUD-16.
+
 ## Matriz final da auditoria
 
-Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerramento da AUD-12 em 27/12/2026, passaram a 24 concluídos e quatro parciais. Com o encerramento da AUD-11 em 28/12/2026, havia 25 concluídos e três parciais. Com o encerramento da AUD-13 em 29/12/2026, são 26 concluídos e dois parciais (AUD-08 e AUD-16) entre os 28 apontamentos. Nenhuma divergência crítica aberta. O encerramento documental não atesta testes ausentes nem implementa adequações. O [Backlog](Backlog_Evolutivo.md) rege as demandas.
+Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerramento da AUD-12 em 27/12/2026, passaram a 24 concluídos e quatro parciais. Com o encerramento da AUD-11 em 28/12/2026, havia 25 concluídos e três parciais. Com o encerramento da AUD-13 em 29/12/2026, havia 26 concluídos e dois parciais (AUD-08 e AUD-16). Com o encerramento da AUD-16 em 01/01/2027, há 27 concluídos e um parcial (AUD-08) entre os 28 apontamentos. Nenhuma divergência crítica aberta. O encerramento documental não atesta testes ausentes nem implementa adequações. O [Backlog](Backlog_Evolutivo.md) rege as demandas.
 
 | ID | Apontamento | Situação | Tratamento ou ressalva |
 | --- | --- | --- | --- |
@@ -120,7 +129,7 @@ Em 26/12/2026, havia 23 apontamentos concluídos e cinco parciais. Com o encerra
 | AUD-13 | Auditoria de VP e D | Concluído | TEC15 e DN-04, aceite prospectivo em produção em `eb48ce5` em 29/12/2026 |
 | AUD-14 | Finalizações legadas sem obrigação | Concluído | D.3, exceção histórica preservada |
 | AUD-15 | Duração da sessão administrativa | Concluído | D.3 |
-| AUD-16 | Identificação do IP | Parcial | TEC04 |
+| AUD-16 | Identificação do IP | Concluído | [TEC04](#tec04), aceite em Wi-Fi e rede móvel. Separação das chaves de IP em produção sem observação direta. Proprietário dispensou instrumentação adicional. |
 | AUD-17 | Decisões adotadas descritas como propostas | Concluído | D.3 |
 | AUD-18 | Ciclo de vida da PWA | Concluído | D.3 |
 | AUD-19 | Suíte PWA ausente no README | Concluído | D.4 |
